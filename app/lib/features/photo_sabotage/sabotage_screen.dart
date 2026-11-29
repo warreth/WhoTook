@@ -12,6 +12,7 @@ import '../../core/models/models.dart';
 import '../../core/theme/game_skin.dart';
 import '../../core/theme/responsive_game_layout.dart';
 import '../../core/theme/whotook_theme.dart';
+import '../../engine/host_game_engine.dart';
 import '../../l10n/l10n.dart';
 import '../../state/match_coordinator.dart';
 import '../../state/providers.dart';
@@ -20,7 +21,9 @@ import '../../ui/widgets/game_background.dart';
 import '../../ui/widgets/game_widgets.dart';
 import '../../ui/widgets/host_controls.dart';
 import '../../ui/widgets/photo_precache.dart';
+import '../../ui/widgets/ranked_standings_card.dart';
 import '../../ui/widgets/safety_controls.dart';
+import '../../ui/widgets/waiting_on_pill.dart';
 import 'sabotage_art.dart';
 import 'sabotage_painter.dart';
 import 'sabotage_stroke_utils.dart';
@@ -164,6 +167,28 @@ class _SabotageSnapshot {
 
 class _SabotageEditorState extends State<_SabotageEditor> {
   static const List<double> _brushWidths = <double>[0.006, 0.012, 0.024];
+  static const List<String> _partyEmojis = <String>[
+    '😂',
+    '💀',
+    '🤡',
+    '👀',
+    '🔥',
+    '👑',
+    '💩',
+    '🚩',
+    '😈',
+    '🤯',
+    '🤮',
+    '💋',
+    '🕶️',
+    '🚨',
+    '💸',
+    '👽',
+    '❤️',
+    '🎉',
+    '🤫',
+    '🫠',
+  ];
   static const List<Offset> _dropOffsets = <Offset>[
     Offset(0.5, 0.44),
     Offset(0.38, 0.36),
@@ -178,7 +203,7 @@ class _SabotageEditorState extends State<_SabotageEditor> {
   SabotageStroke? _live;
   int _colorIndex = 0;
   int _widthIndex = 1;
-  bool _showStickers = false;
+  bool _showStickers = true;
   int? _selectedStickerIndex;
   int? _draggingStickerIndex;
   Offset _dragGrabDelta = Offset.zero;
@@ -233,6 +258,57 @@ class _SabotageEditorState extends State<_SabotageEditor> {
       _stickers.add(SabotageSticker(kind: kind, x: drop.dx, y: drop.dy));
       _selectedStickerIndex = _stickers.length - 1;
     });
+  }
+
+  void _addEmojiSticker(String emoji) {
+    if (widget.state.memeSubmitted) return;
+    _pushHistory();
+    final drop = _dropOffsets[_stickers.length % _dropOffsets.length];
+    setState(() {
+      _stickers.add(
+        SabotageSticker(
+          kind: SabotageStickerKind.emoji,
+          x: drop.dx,
+          y: drop.dy,
+          emoji: emoji,
+        ),
+      );
+      _selectedStickerIndex = _stickers.length - 1;
+    });
+  }
+
+  void _addSpeechBubble(String text) {
+    if (widget.state.memeSubmitted) return;
+    _pushHistory();
+    final drop = _dropOffsets[_stickers.length % _dropOffsets.length];
+    setState(() {
+      _stickers.add(
+        SabotageSticker(
+          kind: SabotageStickerKind.speechBubble,
+          x: drop.dx,
+          y: drop.dy,
+          text: text,
+        ),
+      );
+      _selectedStickerIndex = _stickers.length - 1;
+    });
+  }
+
+  Future<void> _openCustomTextOrEmojiDialog() async {
+    if (widget.state.memeSubmitted) return;
+    final submitted = await showDialog<String>(
+      context: context,
+      builder: (_) => const _CustomStickerDialog(),
+    );
+    if (!mounted || submitted == null) return;
+    final trimmed = submitted.trim();
+    if (trimmed.isEmpty) return;
+    final hasWordChars = RegExp(r'[A-Za-z0-9\u00C0-\u024F]').hasMatch(trimmed);
+    if (!hasWordChars && trimmed.runes.length <= 4) {
+      _addEmojiSticker(trimmed);
+    } else {
+      _addSpeechBubble(trimmed);
+    }
   }
 
   void _resizeSelectedSticker(double delta) {
@@ -537,16 +613,17 @@ class _SabotageEditorState extends State<_SabotageEditor> {
             widthIndex: _widthIndex,
             showStickers: _showStickers,
             stickerSelected: _selectedStickerIndex != null,
-            selectedStickerKind:
+            selectedSticker:
                 _selectedStickerIndex != null &&
                     _selectedStickerIndex! < _stickers.length
-                ? _stickers[_selectedStickerIndex!].kind
+                ? _stickers[_selectedStickerIndex!]
                 : null,
             canUndo: _history.isNotEmpty,
             canClear: _strokes.isNotEmpty || _stickers.isNotEmpty,
             canSwap: state.memeSwapsLeft > 0 && !_sending,
             sending: _sending,
             swapsLeft: state.memeSwapsLeft,
+            partyEmojis: _partyEmojis,
             onColor: (index) => setState(() {
               _colorIndex = index;
               _selectedStickerIndex = null;
@@ -558,6 +635,8 @@ class _SabotageEditorState extends State<_SabotageEditor> {
             onToggleStickers: () => setState(() {
               _showStickers = !_showStickers;
             }),
+            onCustomTextEmoji: () => unawaited(_openCustomTextOrEmojiDialog()),
+            onAddEmoji: _addEmojiSticker,
             onAddSticker: _addSticker,
             onUndo: _undo,
             onClear: _clear,
@@ -569,6 +648,8 @@ class _SabotageEditorState extends State<_SabotageEditor> {
             onSend: () => _send(),
           ),
         ],
+        const SizedBox(height: 4),
+        WaitingOnPill(state: state, localDone: state.memeSubmitted),
       ],
     );
   }
@@ -634,7 +715,12 @@ class _StickerSelectionBar extends StatelessWidget {
           children: <Widget>[
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: SabotageStickerIcon(kind: sticker.kind, size: 22),
+              child: SabotageStickerIcon(
+                kind: sticker.kind,
+                emoji: sticker.emoji,
+                text: sticker.text,
+                size: 22,
+              ),
             ),
             IconButton(
               tooltip: l10n.sabotageStickerSmaller,
@@ -685,15 +771,18 @@ class _Toolbar extends StatelessWidget {
     required this.widthIndex,
     required this.showStickers,
     required this.stickerSelected,
-    required this.selectedStickerKind,
+    required this.selectedSticker,
     required this.canUndo,
     required this.canClear,
     required this.canSwap,
     required this.sending,
     required this.swapsLeft,
+    required this.partyEmojis,
     required this.onColor,
     required this.onWidth,
     required this.onToggleStickers,
+    required this.onCustomTextEmoji,
+    required this.onAddEmoji,
     required this.onAddSticker,
     required this.onUndo,
     required this.onClear,
@@ -705,15 +794,18 @@ class _Toolbar extends StatelessWidget {
   final int widthIndex;
   final bool showStickers;
   final bool stickerSelected;
-  final SabotageStickerKind? selectedStickerKind;
+  final SabotageSticker? selectedSticker;
   final bool canUndo;
   final bool canClear;
   final bool canSwap;
   final bool sending;
   final int swapsLeft;
+  final List<String> partyEmojis;
   final ValueChanged<int> onColor;
   final VoidCallback onWidth;
   final VoidCallback onToggleStickers;
+  final VoidCallback onCustomTextEmoji;
+  final ValueChanged<String> onAddEmoji;
   final ValueChanged<SabotageStickerKind> onAddSticker;
   final VoidCallback onUndo;
   final VoidCallback onClear;
@@ -816,11 +908,30 @@ class _Toolbar extends StatelessWidget {
             child: ListView(
               scrollDirection: Axis.horizontal,
               children: <Widget>[
-                for (final kind in SabotageStickerKind.values) ...<Widget>[
+                _CustomBubbleButton(
+                  label: l10n.sabotageAddTextOrEmoji,
+                  onTap: onCustomTextEmoji,
+                ),
+                const SizedBox(width: 6),
+                for (final emoji in partyEmojis) ...<Widget>[
+                  _EmojiTrayButton(
+                    emoji: emoji,
+                    highlighted:
+                        selectedSticker?.kind == SabotageStickerKind.emoji &&
+                        selectedSticker?.emoji == emoji,
+                    onTap: () => onAddEmoji(emoji),
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                for (final kind in SabotageStickerKind.values.where(
+                  (k) =>
+                      k != SabotageStickerKind.emoji &&
+                      k != SabotageStickerKind.speechBubble,
+                )) ...<Widget>[
                   _StickerTrayButton(
                     kind: kind,
                     label: _stickerLabel(l10n, kind),
-                    highlighted: selectedStickerKind == kind,
+                    highlighted: selectedSticker?.kind == kind,
                     onTap: () => onAddSticker(kind),
                   ),
                   const SizedBox(width: 6),
@@ -855,6 +966,91 @@ class _Toolbar extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+class _CustomBubbleButton extends StatelessWidget {
+  const _CustomBubbleButton({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = WhoTookColors.of(context);
+    return Material(
+      color: GamePalette.gold,
+      borderRadius: BorderRadius.circular(AppRadii.rControl),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadii.rControl),
+        child: Container(
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadii.rControl),
+            border: Border.all(color: colors.ink, width: 2),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              const Icon(
+                Icons.chat_bubble_outline_rounded,
+                size: 16,
+                color: GamePalette.onGold,
+              ),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: GamePalette.onGold,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EmojiTrayButton extends StatelessWidget {
+  const _EmojiTrayButton({
+    required this.emoji,
+    required this.highlighted,
+    required this.onTap,
+  });
+
+  final String emoji;
+  final bool highlighted;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = WhoTookColors.of(context);
+    return Material(
+      color: highlighted ? colors.accent.withValues(alpha: 0.14) : colors.card,
+      borderRadius: BorderRadius.circular(AppRadii.rControl),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadii.rControl),
+        child: Container(
+          width: 44,
+          height: 44,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadii.rControl),
+            border: Border.all(
+              color: highlighted ? colors.accent : colors.ink,
+              width: highlighted ? 2.5 : 2,
+            ),
+          ),
+          child: Text(emoji, style: const TextStyle(fontSize: 22, height: 1.0)),
+        ),
+      ),
     );
   }
 }
@@ -931,6 +1127,8 @@ String _stickerLabel(AppLocalizations l10n, SabotageStickerKind kind) =>
       SabotageStickerKind.devilHorns => l10n.sabotageStickerDevilHorns,
       SabotageStickerKind.halo => l10n.sabotageStickerHalo,
       SabotageStickerKind.partyHat => l10n.sabotageStickerPartyHat,
+      SabotageStickerKind.emoji => l10n.sabotageStickerEmoji,
+      SabotageStickerKind.speechBubble => l10n.sabotageStickerCustomText,
     };
 
 String _sabotagePrompt(AppLocalizations l10n, int index) => switch (index % 8) {
@@ -1105,6 +1303,7 @@ class _SabotageVotingState extends ConsumerState<_SabotageVoting> {
                     child: _VoteButton(
                       icon: Icons.thumb_up_alt_outlined,
                       label: l10n.memeVotesUp,
+                      points: '+${HostGameEngine.memeUpPoints}',
                       onTap: () => unawaited(
                         state.isHosting
                             ? coordinator.voteMeme(card.id, MemeVote.up)
@@ -1117,6 +1316,7 @@ class _SabotageVotingState extends ConsumerState<_SabotageVoting> {
                     child: _VoteButton(
                       icon: Icons.remove_circle_outline,
                       label: l10n.memeVotesMeh,
+                      points: '${HostGameEngine.memeMehPoints}',
                       onTap: () => unawaited(
                         state.isHosting
                             ? coordinator.voteMeme(card.id, MemeVote.meh)
@@ -1129,6 +1329,7 @@ class _SabotageVotingState extends ConsumerState<_SabotageVoting> {
                     child: _VoteButton(
                       icon: Icons.thumb_down_alt_outlined,
                       label: l10n.memeVotesDown,
+                      points: '${HostGameEngine.memeDownPoints}',
                       onTap: () => unawaited(
                         state.isHosting
                             ? coordinator.voteMeme(card.id, MemeVote.down)
@@ -1143,6 +1344,8 @@ class _SabotageVotingState extends ConsumerState<_SabotageVoting> {
                 message: l10n.lockedInWaiting,
                 icon: Icons.hourglass_empty,
               ),
+            const SizedBox(height: 4),
+            WaitingOnPill(state: state, localDone: voted || card.isOwn),
             if (state.isHosting) ...<Widget>[
               const SizedBox(height: 5),
               GameButton(
@@ -1190,11 +1393,13 @@ class _VoteButton extends StatelessWidget {
   const _VoteButton({
     required this.icon,
     required this.label,
+    required this.points,
     required this.onTap,
   });
 
   final IconData icon;
   final String label;
+  final String points;
   final VoidCallback onTap;
 
   @override
@@ -1207,7 +1412,7 @@ class _VoteButton extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppRadii.rControl),
         child: Container(
-          height: 48,
+          height: 54,
           decoration: BoxDecoration(
             color: colors.card,
             borderRadius: BorderRadius.circular(AppRadii.rControl),
@@ -1223,12 +1428,24 @@ class _VoteButton extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
-              Icon(icon, size: 18, color: colors.ink),
+              Icon(icon, size: 17, color: colors.ink),
               Text(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 9, color: colors.ink2),
+                style: TextStyle(
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w700,
+                  color: colors.ink,
+                ),
+              ),
+              Text(
+                points,
+                style: TextStyle(
+                  fontFamily: 'JetBrainsMono',
+                  fontSize: 8.5,
+                  color: colors.ink2,
+                ),
               ),
             ],
           ),
@@ -1258,18 +1475,33 @@ class _SabotageRevealState extends ConsumerState<_SabotageReveal> {
     final coordinator = ref.read(matchCoordinatorProvider);
     final reveal = state.lastMemeReveal;
     if (reveal == null || reveal.entries.isEmpty) {
-      return Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+      return ListView(
+        padding: const EdgeInsets.only(bottom: AppSpacing.s16),
         children: <Widget>[
           EmptyState(
             title: l10n.sabotageNoSubmissions,
             body: l10n.nextRoundInMoment,
           ),
+          if (state.players.isNotEmpty) ...<Widget>[
+            const SizedBox(height: AppSpacing.s12),
+            RankedStandingsCard(
+              players: state.players,
+              scoreDeltas: reveal?.scoreDeltas ?? const <String, int>{},
+              state: state,
+            ),
+          ],
+          const SizedBox(height: AppSpacing.s12),
           if (state.isHosting)
             GameButton(
               label: l10n.nextRound,
               icon: Icons.arrow_forward,
               onPressed: () => unawaited(coordinator.advanceMemeReveal()),
+              fullWidth: true,
+            )
+          else
+            NoticeBanner(
+              message: l10n.waitingForHostToContinue,
+              icon: Icons.hourglass_empty,
             ),
         ],
       );
@@ -1427,6 +1659,21 @@ class _SabotageRevealState extends ConsumerState<_SabotageReveal> {
                           ),
                   ),
                   const SizedBox(width: AppSpacing.s8),
+                  PlayerAvatar(
+                    initial: entry.authorName,
+                    avatar:
+                        state.players
+                            .where((p) => p.id == entry.authorId)
+                            .firstOrNull
+                            ?.avatar ??
+                        '',
+                    photoBase64: state.safeAvatarPhoto(
+                      entry.authorId,
+                      entry.authorName,
+                    ),
+                    size: 28,
+                  ),
+                  const SizedBox(width: AppSpacing.s8),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1468,6 +1715,12 @@ class _SabotageRevealState extends ConsumerState<_SabotageReveal> {
             ),
         ],
         const SizedBox(height: AppSpacing.s12),
+        RankedStandingsCard(
+          players: state.players,
+          scoreDeltas: reveal.scoreDeltas,
+          state: state,
+        ),
+        const SizedBox(height: AppSpacing.s12),
         if (state.isHosting)
           GameButton(
             label: l10n.nextRound,
@@ -1491,5 +1744,51 @@ Uint8List? _decode(String value) {
     return base64Decode(value);
   } on FormatException {
     return null;
+  }
+}
+
+class _CustomStickerDialog extends StatefulWidget {
+  const _CustomStickerDialog();
+
+  @override
+  State<_CustomStickerDialog> createState() => _CustomStickerDialogState();
+}
+
+class _CustomStickerDialogState extends State<_CustomStickerDialog> {
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return AlertDialog(
+      title: Text(l10n.sabotageAddTextTitle),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        maxLength: 36,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: InputDecoration(
+          hintText: l10n.sabotageAddTextHint,
+          counterText: '',
+        ),
+        onSubmitted: (value) => Navigator.of(context).pop(value),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_controller.text),
+          child: Text(l10n.done),
+        ),
+      ],
+    );
   }
 }

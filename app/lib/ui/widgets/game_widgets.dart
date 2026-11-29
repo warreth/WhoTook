@@ -1156,6 +1156,165 @@ class MemeCanvas extends StatelessWidget {
                         ],
                       ),
                     ),
+                  if (template == MemeTemplate.dating) ...<Widget>[
+                    Positioned(
+                      left: 10,
+                      top: 10,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFE8436D),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: const Icon(
+                              Icons.local_fire_department_rounded,
+                              size: 13,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.62),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(color: Colors.white24),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                const DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: Color(0xFF39D353),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: SizedBox(width: 7, height: 7),
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  context.l10n.datingDistance,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontFamily: 'JetBrainsMono',
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              stops: const <double>[0.4, 0.72, 1.0],
+                              colors: <Color>[
+                                Colors.transparent,
+                                Colors.black.withValues(alpha: 0.64),
+                                Colors.black.withValues(alpha: 0.9),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 12,
+                      right: 12,
+                      bottom: 10,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          if (topText.trim().isNotEmpty)
+                            Row(
+                              children: <Widget>[
+                                Flexible(
+                                  child: Text(
+                                    topText,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 18,
+                                      height: 1.12,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                                const Icon(
+                                  Icons.verified_rounded,
+                                  size: 16,
+                                  color: Color(0xFF38BDF8),
+                                ),
+                              ],
+                            ),
+                          if (bottomText.trim().isNotEmpty) ...<Widget>[
+                            const SizedBox(height: 5),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.16),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: Colors.white24),
+                              ),
+                              child: Text(
+                                bottomText,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  height: 1.25,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 7),
+                          const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: <Widget>[
+                              _DatingSwipeCircle(
+                                icon: Icons.close_rounded,
+                                color: Color(0xFFFF5A5F),
+                              ),
+                              SizedBox(width: 12),
+                              _DatingSwipeCircle(
+                                icon: Icons.star_rounded,
+                                color: Color(0xFF38BDF8),
+                              ),
+                              SizedBox(width: 12),
+                              _DatingSwipeCircle(
+                                icon: Icons.favorite_rounded,
+                                color: Color(0xFF34D399),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   if (showWatermark)
                     Positioned(
                       right: 8,
@@ -1331,6 +1490,7 @@ String memeTemplateLabel(AppLocalizations l10n, MemeTemplate template) =>
       MemeTemplate.poster => l10n.memeTemplatePoster,
       MemeTemplate.snap => l10n.memeTemplateSnap,
       MemeTemplate.split => l10n.memeTemplateSplit,
+      MemeTemplate.dating => l10n.templateDating,
     };
 
 String memeTemplateGlyph(MemeTemplate template) => switch (template) {
@@ -1341,7 +1501,31 @@ String memeTemplateGlyph(MemeTemplate template) => switch (template) {
   MemeTemplate.poster => 'POST',
   MemeTemplate.snap => 'SNAP',
   MemeTemplate.split => '2×',
+  MemeTemplate.dating => '♥',
 };
+
+class _DatingSwipeCircle extends StatelessWidget {
+  const _DatingSwipeCircle({required this.icon, required this.color});
+
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 28,
+      height: 28,
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.94),
+        shape: BoxShape.circle,
+        boxShadow: const <BoxShadow>[
+          BoxShadow(color: Colors.black38, blurRadius: 4, offset: Offset(0, 2)),
+        ],
+      ),
+      child: Icon(icon, size: 16, color: color),
+    );
+  }
+}
 
 /// Captures a meme canvas and writes it to the device gallery. Returns false
 /// when the platform has no gallery permission or the plugin is unavailable.

@@ -456,6 +456,7 @@ void main() {
       await sim.host.skipRound();
       await _waitForPhase(sim.host, RoundPhase.captionReveal);
       expect(sim.host.state.memeRevealCards, isEmpty);
+      await sim.host.advanceMemeReveal();
 
       await waitFor(
         () =>

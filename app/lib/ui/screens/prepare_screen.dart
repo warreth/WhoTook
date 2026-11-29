@@ -17,6 +17,7 @@ import '../widgets/game_background.dart';
 import '../widgets/game_widgets.dart';
 import '../widgets/host_controls.dart';
 import '../widgets/photo_precache.dart';
+import '../widgets/waiting_on_pill.dart';
 import 'settings_screen.dart';
 
 /// Contact sheet: every player approves their own photos and can reroll as
@@ -291,6 +292,8 @@ class PrepareScreen extends ConsumerWidget {
                       icon: Icons.error_outline,
                     ),
                   ],
+                  const SizedBox(height: AppSpacing.s12),
+                  WaitingOnPill(state: state, localDone: state.localReady),
                 ],
               ),
             ),

@@ -29,8 +29,56 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 20));
   }
 
-  test('uses the documented channel name', () {
+  test('uses separate event and probe channel names', () async {
     expect(ScreenshotDetector.channelName, 'app.whotook/screenshots');
+    expect(
+      ScreenshotDetector.probeChannelName,
+      'app.whotook/screenshots_probe',
+    );
+    expect(
+      ScreenshotDetector.probeChannelName,
+      isNot(ScreenshotDetector.channelName),
+    );
+
+    final eventCalls = <String>[];
+    final probeCalls = <String>[];
+    registerChannel(ScreenshotDetector.channelName, (call) async {
+      eventCalls.add(call.method);
+      return null;
+    });
+    registerChannel(ScreenshotDetector.probeChannelName, (call) async {
+      probeCalls.add(call.method);
+      return true;
+    });
+    addTearDown(() {
+      registerChannel(ScreenshotDetector.channelName, (call) async => null);
+      registerChannel(
+        ScreenshotDetector.probeChannelName,
+        (call) async => null,
+      );
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel(ScreenshotDetector.channelName),
+            null,
+          );
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel(ScreenshotDetector.probeChannelName),
+            null,
+          );
+    });
+
+    final detector = ScreenshotDetector();
+    var hits = 0;
+    await detector.start(() => hits++);
+    expect(detector.isListening, isTrue);
+    expect(probeCalls, ['isSupported']);
+    expect(eventCalls, ['listen']);
+
+    await pushEvent(ScreenshotDetector.channelName, 1234567890);
+    expect(hits, 1);
+
+    await detector.dispose();
   });
 
   test('a missing plugin is a quiet no-op', () async {

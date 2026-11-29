@@ -89,9 +89,7 @@ class _ScreenshotAlertToastState extends ConsumerState<ScreenshotAlertToast> {
                     PlayerAvatar(
                       initial: name,
                       avatar: player?.avatar ?? '',
-                      photoBase64: player == null
-                          ? null
-                          : state?.avatarPhotos[player.id],
+                      photoBase64: state?.safeAvatarPhoto(player?.id, name),
                       size: 28,
                     ),
                     const SizedBox(width: AppSpacing.s8),

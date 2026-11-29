@@ -10,6 +10,7 @@ class ScreenshotDetector {
     : _channel = channel ?? const EventChannel(channelName);
 
   static const String channelName = 'app.whotook/screenshots';
+  static const String probeChannelName = 'app.whotook/screenshots_probe';
 
   final EventChannel _channel;
   StreamSubscription<dynamic>? _subscription;
@@ -61,8 +62,11 @@ class ScreenshotDetector {
   /// `FlutterError.reportError` and leaves the stream open, so the channel is
   /// probed with a plain method call first.
   Future<bool> _channelAvailable() async {
+    final targetProbeName = _channel.name == channelName
+        ? probeChannelName
+        : _channel.name;
     final probe = MethodChannel(
-      _channel.name,
+      targetProbeName,
       _channel.codec,
       _channel.binaryMessenger,
     );

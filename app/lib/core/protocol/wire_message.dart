@@ -50,6 +50,7 @@ abstract final class WireType {
   static const String stateSync = 'state_sync';
   static const String ping = 'ping';
   static const String pong = 'pong';
+  static const String pendingUpdate = 'pending_update';
   static const String roomClosed = 'room_closed';
   static const String errorNotice = 'error_notice';
 
@@ -99,6 +100,7 @@ abstract final class WireType {
     stateSync,
     ping,
     pong,
+    pendingUpdate,
     roomClosed,
     errorNotice,
   };

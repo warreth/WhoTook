@@ -10,6 +10,7 @@ import 'package:whotook/core/models/models.dart';
 import 'package:whotook/core/protocol/wire_message.dart';
 import 'package:whotook/core/storage/last_room_repository.dart';
 import 'package:whotook/core/storage/settings_repository.dart';
+import 'package:whotook/engine/host_game_engine.dart';
 import 'package:whotook/state/match_coordinator.dart';
 import 'package:whotook/transport/game_transport.dart';
 import 'package:whotook/transport/hybrid_connector.dart';
@@ -276,7 +277,7 @@ void main() {
     final own = hostOwned!.guesses.firstWhere((g) => g.playerId == 'host');
     expect(own.isOwnPhoto, isTrue);
     expect(own.isCorrect, isTrue);
-    expect(own.pointsAwarded, greaterThanOrEqualTo(500));
+    expect(own.pointsAwarded, greaterThanOrEqualTo(HostGameEngine.correctBasePoints));
     expect(
       host.state.players.firstWhere((p) => p.id == 'host').streak,
       greaterThan(0),
@@ -1277,6 +1278,289 @@ void main() {
       await _waitFor(() => host.state.phase == RoundPhase.podium);
     },
     timeout: const Timeout(Duration(seconds: 20)),
+  );
+
+  test(
+    'late joiner enters the very next round mid-match and receives avatars',
+    () async {
+      final localHub = LoopbackHub();
+      final matchHost = MatchCoordinator(
+        photos: TestPhotoLibrary(seed: 75),
+        settings: SettingsRepository(),
+        lastRooms: LastRoomRepository.memory(),
+        hostTransportFactory: (roomId, secret, lan) =>
+            LoopbackHostTransport(localHub),
+        includeOnlineTransport: false,
+        platformServices: false,
+        roundDuration: const Duration(seconds: 5),
+        countdownDuration: Duration.zero,
+      );
+      final c1 = _client(localHub, seed: 76);
+      final lateSettings = SettingsRepository();
+      await lateSettings.save(
+        const AppSettings(
+          nickname: 'LateFriend',
+          avatar: 'star',
+          avatarPhoto: 'latePhotoBase64',
+        ),
+      );
+      final late = MatchCoordinator(
+        photos: TestPhotoLibrary(seed: 77),
+        settings: lateSettings,
+        lastRooms: LastRoomRepository(storageKey: 'whotook.test.room.77'),
+        playerIdOverride: 'p77',
+        playerTokenOverride: 'token-77',
+        connector: HybridConnector(
+          onlineClientFactory: () => LoopbackClientTransport(localHub),
+        ),
+        countdownDuration: Duration.zero,
+      );
+      addTearDown(() async {
+        await late.dispose();
+        await c1.dispose();
+        await matchHost.dispose();
+        await localHub.dispose();
+      });
+      await matchHost.loadSettings();
+      await c1.loadSettings();
+      await late.loadSettings();
+
+      await matchHost.hostMatch(
+        config: const MatchConfig(mode: GameMode.classic, roundsK: 3),
+      );
+      await c1.joinMatch(matchHost.state.inviteUrl!);
+      await _waitFor(() => matchHost.state.players.length == 2);
+      await matchHost.startPrepare();
+      await _waitFor(() => c1.state.candidates.isNotEmpty);
+      await matchHost.markLocalReady();
+      await c1.clientMarkReady();
+      await _waitFor(() => matchHost.state.phase == RoundPhase.guessing);
+
+      await late.joinMatch(matchHost.state.inviteUrl!);
+      await _waitFor(() => late.state.waitingForMatch);
+      expect(matchHost.state.players.length, 2);
+      expect(matchHost.state.waitingPlayersCount, 1);
+
+      // Finish Round 1 and tap Next -> late joiner promotes for Round 2!
+      await matchHost.submitGuess('host');
+      await c1.clientSubmitGuess('host');
+      await _waitFor(() => matchHost.state.phase == RoundPhase.reveal);
+      await matchHost.skipRound();
+
+      await _waitFor(
+        () =>
+            matchHost.state.currentRound == 2 &&
+            matchHost.state.phase == RoundPhase.guessing &&
+            !late.state.waitingForMatch,
+      );
+      expect(matchHost.state.players.length, 3);
+      expect(matchHost.state.waitingPlayersCount, 0);
+      expect(
+        matchHost.state.avatarPhotos[late.state.localPlayerId],
+        'latePhotoBase64',
+      );
+      expect(late.state.phase, RoundPhase.guessing);
+
+      final round2Owner = matchHost.engine!.currentEntry!.ownerId;
+      await late.clientSubmitGuess(round2Owner);
+      await _waitFor(() => late.state.lockedGuessOwnerId == round2Owner);
+    },
+    timeout: const Timeout(Duration(seconds: 30)),
+  );
+
+  test(
+    'host reveal does not auto-advance when host is online with default timeout',
+    () async {
+      final localHub = LoopbackHub();
+      final stayHost = MatchCoordinator(
+        photos: TestPhotoLibrary(seed: 81),
+        settings: SettingsRepository(),
+        lastRooms: LastRoomRepository.memory(),
+        hostTransportFactory: (roomId, secret, lan) =>
+            LoopbackHostTransport(localHub),
+        includeOnlineTransport: false,
+        platformServices: false,
+        roundDuration: const Duration(milliseconds: 500),
+        countdownDuration: Duration.zero,
+        // Default hostAfkRevealTimeout (Duration.zero) and production 6s reveal.
+      );
+      final guest = _client(localHub, seed: 82);
+      addTearDown(() async {
+        await guest.dispose();
+        await stayHost.dispose();
+        await localHub.dispose();
+      });
+      await stayHost.loadSettings();
+      await guest.loadSettings();
+      await stayHost.hostMatch(
+        config: const MatchConfig(mode: GameMode.classic, roundsK: 2),
+      );
+      await guest.joinMatch(stayHost.state.inviteUrl!);
+      await _waitFor(() => stayHost.state.players.length == 2);
+      await stayHost.startPrepare();
+      await _waitFor(() => guest.state.candidates.isNotEmpty);
+      await stayHost.markLocalReady();
+      await guest.clientMarkReady();
+      await _waitFor(() => stayHost.state.phase == RoundPhase.guessing);
+
+      await stayHost.submitGuess('host');
+      await guest.clientSubmitGuess('host');
+      await _waitFor(() => stayHost.state.phase == RoundPhase.reveal);
+
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      expect(stayHost.state.phase, RoundPhase.reveal);
+      expect(guest.state.phase, RoundPhase.reveal);
+
+      await stayHost.skipRound();
+      await _waitFor(() => stayHost.state.phase == RoundPhase.guessing);
+      expect(stayHost.state.currentRound, 2);
+    },
+    timeout: const Timeout(Duration(seconds: 20)),
+  );
+
+  test(
+    'host resumeHostedRoom restores roomId, secret, and saved player scores',
+    () async {
+      final localHub = LoopbackHub();
+      final hostRooms = LastRoomRepository.memory();
+      final hostSettings = SettingsRepository();
+      await hostSettings.save(const AppSettings(nickname: 'HostBram'));
+      final guestSettings = SettingsRepository();
+      await guestSettings.save(const AppSettings(nickname: 'GuestLotte'));
+      final h1 = MatchCoordinator(
+        photos: TestPhotoLibrary(seed: 91),
+        settings: hostSettings,
+        lastRooms: hostRooms,
+        hostTransportFactory: (roomId, secret, lan) =>
+            LoopbackHostTransport(localHub),
+        includeOnlineTransport: false,
+        platformServices: false,
+        roundDuration: const Duration(milliseconds: 500),
+        countdownDuration: Duration.zero,
+        revealDuration: const Duration(milliseconds: 50),
+      );
+      final guest = MatchCoordinator(
+        photos: TestPhotoLibrary(seed: 92),
+        settings: guestSettings,
+        lastRooms: LastRoomRepository(storageKey: 'whotook.test.room.92'),
+        playerIdOverride: 'p92',
+        playerTokenOverride: 'token-92',
+        connector: HybridConnector(
+          onlineClientFactory: () => LoopbackClientTransport(localHub),
+        ),
+        countdownDuration: Duration.zero,
+      );
+      await h1.loadSettings();
+      await guest.loadSettings();
+
+      await h1.hostMatch(
+        config: const MatchConfig(mode: GameMode.classic, roundsK: 3),
+      );
+      final originalRoomId = h1.state.roomId!;
+      await guest.joinMatch(h1.state.inviteUrl!);
+      await _waitFor(() => h1.state.players.length == 2);
+      await h1.startPrepare();
+      await _waitFor(() => guest.state.candidates.isNotEmpty);
+      await h1.markLocalReady();
+      await guest.clientMarkReady();
+      await _waitFor(() => h1.state.phase == RoundPhase.guessing);
+
+      final owner1 = h1.engine!.currentEntry!.ownerId;
+      await h1.submitGuess(owner1);
+      await guest.clientSubmitGuess(owner1);
+      await _waitFor(() => h1.state.phase == RoundPhase.reveal);
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+
+      final savedHostScore =
+          h1.state.players.firstWhere((p) => p.id == 'host').score;
+      final savedGuestScore =
+          h1.state.players.firstWhere((p) => p.id == 'p92').score;
+      expect(savedHostScore, greaterThan(0));
+      expect(savedGuestScore, greaterThan(0));
+
+      // Simulate unexpected host process restart (dispose preserves LastRoom).
+      await h1.dispose();
+      final savedRoom = await hostRooms.load();
+      expect(savedRoom, isNotNull);
+      expect(savedRoom!.isHost, isTrue);
+      expect(savedRoom.roomId, originalRoomId);
+      expect(savedRoom.savedScores['host'], savedHostScore);
+
+      // Reopen a fresh LoopbackHub + coordinator for the resumed host.
+      final resumedHub = LoopbackHub();
+      final h2 = MatchCoordinator(
+        photos: TestPhotoLibrary(seed: 91),
+        settings: SettingsRepository(),
+        lastRooms: hostRooms,
+        hostTransportFactory: (roomId, secret, lan) =>
+            LoopbackHostTransport(resumedHub),
+        includeOnlineTransport: false,
+        platformServices: false,
+        countdownDuration: Duration.zero,
+      );
+      final g2Settings = SettingsRepository();
+      await g2Settings.save(const AppSettings(nickname: 'GuestLotte'));
+      final g2 = MatchCoordinator(
+        photos: TestPhotoLibrary(seed: 92),
+        settings: g2Settings,
+        lastRooms: LastRoomRepository(storageKey: 'whotook.test.room.92b'),
+        playerIdOverride: 'p92',
+        playerTokenOverride: 'token-92',
+        connector: HybridConnector(
+          onlineClientFactory: () => LoopbackClientTransport(resumedHub),
+        ),
+        countdownDuration: Duration.zero,
+      );
+      addTearDown(() async {
+        await g2.dispose();
+        await h2.dispose();
+        await resumedHub.dispose();
+        await guest.dispose();
+        await localHub.dispose();
+      });
+      await h2.loadSettings();
+      await g2.loadSettings();
+
+      await h2.resumeHostedRoom(savedRoom);
+      expect(h2.state.isHosting, isTrue);
+      expect(h2.state.roomId, originalRoomId);
+      expect(
+        h2.state.players.firstWhere((p) => p.id == 'host').score,
+        savedHostScore,
+      );
+
+      await g2.joinMatch(h2.state.inviteUrl!);
+      await _waitFor(() => h2.state.players.length == 2);
+      expect(
+        h2.state.players.firstWhere((p) => p.id == 'p92').score,
+        savedGuestScore,
+      );
+      expect(
+        h2.state.players.firstWhere((p) => p.id == 'p92').name,
+        'GuestLotte',
+      );
+    },
+    timeout: const Timeout(Duration(seconds: 25)),
+  );
+
+  test(
+    'screenshot alerts reach both the host and all clients including the taker',
+    () async {
+      await clientOne.notifyScreenshot();
+      await _waitFor(() => host.state.screenshotAlerts.isNotEmpty);
+      await _waitFor(() => clientOne.state.screenshotAlerts.isNotEmpty);
+      await _waitFor(() => clientTwo.state.screenshotAlerts.isNotEmpty);
+      expect(
+        clientOne.state.screenshotAlerts.last.playerId,
+        clientOne.state.localPlayerId,
+      );
+
+      await host.notifyScreenshot();
+      await _waitFor(() => host.state.screenshotAlerts.length >= 2);
+      await _waitFor(() => clientOne.state.screenshotAlerts.length >= 2);
+      expect(clientOne.state.screenshotAlerts.last.playerId, 'host');
+    },
+    timeout: const Timeout(Duration(seconds: 15)),
   );
 }
 

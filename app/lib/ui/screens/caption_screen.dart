@@ -13,6 +13,8 @@ import '../../state/providers.dart';
 import '../widgets/common.dart';
 import '../widgets/game_background.dart';
 import '../widgets/host_controls.dart';
+import '../widgets/ranked_standings_card.dart';
+import '../widgets/waiting_on_pill.dart';
 
 /// Caption This: write, vote, then watch the authors get exposed.
 class CaptionScreen extends ConsumerStatefulWidget {
@@ -143,6 +145,8 @@ class _CaptionWriting extends StatelessWidget {
                   : () => onSubmit(value.text),
             ),
           ),
+        const SizedBox(height: AppSpacing.s8),
+        WaitingOnPill(state: state, localDone: state.captionSubmitted),
         if (state.errorMessage != null) ...<Widget>[
           const SizedBox(height: AppSpacing.s12),
           NoticeBanner(
@@ -151,6 +155,8 @@ class _CaptionWriting extends StatelessWidget {
             icon: Icons.error_outline,
           ),
         ],
+        const SizedBox(height: AppSpacing.s8),
+        WaitingOnPill(state: state, localDone: state.votedCaptionId != null),
       ],
     );
   }
@@ -287,6 +293,8 @@ class _CaptionVotingState extends State<_CaptionVoting> {
             icon: Icons.error_outline,
           ),
         ],
+        const SizedBox(height: AppSpacing.s8),
+        WaitingOnPill(state: state, localDone: state.votedCaptionId != null),
       ],
     );
   }
@@ -363,6 +371,13 @@ class _CaptionReveal extends StatelessWidget {
             ),
           ),
         ],
+        const SizedBox(height: AppSpacing.s12),
+        RankedStandingsCard(
+          players: state.players,
+          scoreDeltas: reveal.scoreDeltas,
+          state: state,
+          ownerId: reveal.ownerId,
+        ),
         const SizedBox(height: AppSpacing.s12),
         Text(
           l10n.nextRoundInMoment,

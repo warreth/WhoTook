@@ -43,9 +43,9 @@ class MainActivity : FlutterActivity() {
                 }
             },
         )
-        // The Dart side probes the channel before subscribing, so a platform
-        // without the bridge is a quiet no-op instead of a crash.
-        MethodChannel(messenger, SCREENSHOT_CHANNEL).setMethodCallHandler { call, result ->
+        // The Dart side probes a separate channel before subscribing so the
+        // MethodChannel never overwrites the EventChannel stream handler.
+        MethodChannel(messenger, SCREENSHOT_PROBE_CHANNEL).setMethodCallHandler { call, result ->
             if (call.method == "isSupported") result.success(true) else result.notImplemented()
         }
         MethodChannel(messenger, INSTALL_REFERRER_CHANNEL).setMethodCallHandler { call, result ->
@@ -233,11 +233,14 @@ class MainActivity : FlutterActivity() {
         // MediaStore can report the same insert twice (insert + update).
         if (now - lastScreenshotAt < DEDUPE_WINDOW_MS) return
         lastScreenshotAt = now
-        eventSink?.success(now)
+        runOnUiThread {
+            eventSink?.success(now)
+        }
     }
 
     companion object {
         private const val SCREENSHOT_CHANNEL = "app.whotook/screenshots"
+        private const val SCREENSHOT_PROBE_CHANNEL = "app.whotook/screenshots_probe"
         private const val INSTALL_REFERRER_CHANNEL = "app.whotook/install_referrer"
         private const val DEDUPE_WINDOW_MS = 2_000L
     }

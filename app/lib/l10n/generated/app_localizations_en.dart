@@ -412,7 +412,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get matchInProgressBody =>
-      'You are in the room. The current game is finishing; you join the next one and approve your photos then.';
+      'You are in the room. As soon as this round finishes, you automatically join the next round.';
 
   @override
   String get watchingLive => 'Live from the table';
@@ -2355,28 +2355,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sabotageHoldToCompare => 'Hold photo to compare original';
 
   @override
-  String get sabotagePrompt1 => 'Turn someone into a supervillain';
+  String get sabotagePrompt1 => 'Turn this photo into a cringe dating profile';
 
   @override
-  String get sabotagePrompt2 => 'Hide a weird creature in the background';
+  String get sabotagePrompt2 =>
+      'Expose their secret inner thoughts with a speech bubble';
 
   @override
-  String get sabotagePrompt3 => 'Make it look like a movie poster';
+  String get sabotagePrompt3 => 'Headline for a tabloid gossip magazine';
 
   @override
-  String get sabotagePrompt4 => 'Give someone a completely wrong expression';
+  String get sabotagePrompt4 => 'Secret undercover villain disguise';
 
   @override
-  String get sabotagePrompt5 => 'Add an unexpected weather disaster';
+  String get sabotagePrompt5 => 'Point out the biggest red flag in this photo';
 
   @override
-  String get sabotagePrompt6 => 'Turn a random object into the hero';
+  String get sabotagePrompt6 => 'Caught doing something wildly illegal';
 
   @override
-  String get sabotagePrompt7 => 'Make it look like breaking news';
+  String get sabotagePrompt7 => 'Breaking news disaster happening right here';
 
   @override
-  String get sabotagePrompt8 => 'Add a terribly suspicious disguise';
+  String get sabotagePrompt8 => 'Ruin the vibe with chaos, emojis and text';
 
   @override
   String get standingsLabel => 'Final standings';
@@ -2585,4 +2586,71 @@ class AppLocalizationsEn extends AppLocalizations {
   String hostMigratedNotice(String name) {
     return '$name is the host now. All scores were kept.';
   }
+
+  @override
+  String get roundStandingsTitle => 'Standings';
+
+  @override
+  String waitingOnPlayers(String names) {
+    return 'Waiting on: $names';
+  }
+
+  @override
+  String revealCorrectCount(int correct, int total) {
+    return '$correct of $total guessed right';
+  }
+
+  @override
+  String get countdownHintZoomOut => 'Guess early while the photo zooms out';
+
+  @override
+  String get countdownHintMakeItMeme => 'Write the funniest meme for the photo';
+
+  @override
+  String get countdownHintPhotoSabotage =>
+      'Sabotage the photo with text, emojis and markers';
+
+  @override
+  String get countdownHintCaptionThis =>
+      'Write the funniest caption for the photo';
+
+  @override
+  String get countdownHintTimeTraveler =>
+      'Guess the month and year this photo was taken';
+
+  @override
+  String get templateDating => 'Dating';
+
+  @override
+  String get memeDatingTopLabel => 'Opening line / Name';
+
+  @override
+  String get memeDatingBottomLabel => 'Bio / Tagline';
+
+  @override
+  String get sabotageAddTextOrEmoji => 'Text / Emoji';
+
+  @override
+  String get sabotageAddTextTitle => 'Add speech bubble or emoji';
+
+  @override
+  String get sabotageAddTextHint => 'Type a funny line or pick any emoji...';
+
+  @override
+  String get sabotageStickerCustomText => 'Speech bubble';
+
+  @override
+  String get sabotageStickerEmoji => 'Emoji';
+
+  @override
+  String get resumeHostedRoom => 'Previous hosted room';
+
+  @override
+  String get resumeRoom => 'Resume';
+
+  @override
+  String get youTag => 'You';
+
+  @override
+  String get datingDistance => '2 km away';
 }

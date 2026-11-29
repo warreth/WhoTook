@@ -827,7 +827,7 @@ abstract class AppLocalizations {
   /// No description provided for @matchInProgressBody.
   ///
   /// In en, this message translates to:
-  /// **'You are in the room. The current game is finishing; you join the next one and approve your photos then.'**
+  /// **'You are in the room. As soon as this round finishes, you automatically join the next round.'**
   String get matchInProgressBody;
 
   /// No description provided for @watchingLive.
@@ -4090,49 +4090,49 @@ abstract class AppLocalizations {
   /// No description provided for @sabotagePrompt1.
   ///
   /// In en, this message translates to:
-  /// **'Turn someone into a supervillain'**
+  /// **'Turn this photo into a cringe dating profile'**
   String get sabotagePrompt1;
 
   /// No description provided for @sabotagePrompt2.
   ///
   /// In en, this message translates to:
-  /// **'Hide a weird creature in the background'**
+  /// **'Expose their secret inner thoughts with a speech bubble'**
   String get sabotagePrompt2;
 
   /// No description provided for @sabotagePrompt3.
   ///
   /// In en, this message translates to:
-  /// **'Make it look like a movie poster'**
+  /// **'Headline for a tabloid gossip magazine'**
   String get sabotagePrompt3;
 
   /// No description provided for @sabotagePrompt4.
   ///
   /// In en, this message translates to:
-  /// **'Give someone a completely wrong expression'**
+  /// **'Secret undercover villain disguise'**
   String get sabotagePrompt4;
 
   /// No description provided for @sabotagePrompt5.
   ///
   /// In en, this message translates to:
-  /// **'Add an unexpected weather disaster'**
+  /// **'Point out the biggest red flag in this photo'**
   String get sabotagePrompt5;
 
   /// No description provided for @sabotagePrompt6.
   ///
   /// In en, this message translates to:
-  /// **'Turn a random object into the hero'**
+  /// **'Caught doing something wildly illegal'**
   String get sabotagePrompt6;
 
   /// No description provided for @sabotagePrompt7.
   ///
   /// In en, this message translates to:
-  /// **'Make it look like breaking news'**
+  /// **'Breaking news disaster happening right here'**
   String get sabotagePrompt7;
 
   /// No description provided for @sabotagePrompt8.
   ///
   /// In en, this message translates to:
-  /// **'Add a terribly suspicious disguise'**
+  /// **'Ruin the vibe with chaos, emojis and text'**
   String get sabotagePrompt8;
 
   /// No description provided for @standingsLabel.
@@ -4488,6 +4488,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name} is the host now. All scores were kept.'**
   String hostMigratedNotice(String name);
+
+  /// No description provided for @roundStandingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Standings'**
+  String get roundStandingsTitle;
+
+  /// No description provided for @waitingOnPlayers.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting on: {names}'**
+  String waitingOnPlayers(String names);
+
+  /// No description provided for @revealCorrectCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{correct} of {total} guessed right'**
+  String revealCorrectCount(int correct, int total);
+
+  /// No description provided for @countdownHintZoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Guess early while the photo zooms out'**
+  String get countdownHintZoomOut;
+
+  /// No description provided for @countdownHintMakeItMeme.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the funniest meme for the photo'**
+  String get countdownHintMakeItMeme;
+
+  /// No description provided for @countdownHintPhotoSabotage.
+  ///
+  /// In en, this message translates to:
+  /// **'Sabotage the photo with text, emojis and markers'**
+  String get countdownHintPhotoSabotage;
+
+  /// No description provided for @countdownHintCaptionThis.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the funniest caption for the photo'**
+  String get countdownHintCaptionThis;
+
+  /// No description provided for @countdownHintTimeTraveler.
+  ///
+  /// In en, this message translates to:
+  /// **'Guess the month and year this photo was taken'**
+  String get countdownHintTimeTraveler;
+
+  /// No description provided for @templateDating.
+  ///
+  /// In en, this message translates to:
+  /// **'Dating'**
+  String get templateDating;
+
+  /// No description provided for @memeDatingTopLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening line / Name'**
+  String get memeDatingTopLabel;
+
+  /// No description provided for @memeDatingBottomLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Bio / Tagline'**
+  String get memeDatingBottomLabel;
+
+  /// No description provided for @sabotageAddTextOrEmoji.
+  ///
+  /// In en, this message translates to:
+  /// **'Text / Emoji'**
+  String get sabotageAddTextOrEmoji;
+
+  /// No description provided for @sabotageAddTextTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add speech bubble or emoji'**
+  String get sabotageAddTextTitle;
+
+  /// No description provided for @sabotageAddTextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a funny line or pick any emoji...'**
+  String get sabotageAddTextHint;
+
+  /// No description provided for @sabotageStickerCustomText.
+  ///
+  /// In en, this message translates to:
+  /// **'Speech bubble'**
+  String get sabotageStickerCustomText;
+
+  /// No description provided for @sabotageStickerEmoji.
+  ///
+  /// In en, this message translates to:
+  /// **'Emoji'**
+  String get sabotageStickerEmoji;
+
+  /// No description provided for @resumeHostedRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous hosted room'**
+  String get resumeHostedRoom;
+
+  /// No description provided for @resumeRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get resumeRoom;
+
+  /// No description provided for @youTag.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get youTag;
+
+  /// No description provided for @datingDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'2 km away'**
+  String get datingDistance;
 }
 
 class _AppLocalizationsDelegate

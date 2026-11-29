@@ -411,7 +411,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get matchInProgressBody =>
-      'Je zit in de room. Het huidige spel rondt af; daarna doe je mee en keur je je foto\'s goed.';
+      'Je zit in de room. Zodra deze ronde klaar is, speel je vanaf de volgende ronde automatisch mee.';
 
   @override
   String get watchingLive => 'Live vanaf tafel';
@@ -2364,29 +2364,29 @@ class AppLocalizationsNl extends AppLocalizations {
   String get sabotageHoldToCompare => 'Houd ingedrukt voor het origineel';
 
   @override
-  String get sabotagePrompt1 => 'Maak een superschurk van iemand op de foto';
+  String get sabotagePrompt1 => 'Maak hier een tenenkrommend datingprofiel van';
 
   @override
-  String get sabotagePrompt2 => 'Verstop een vreemd wezen op de achtergrond';
+  String get sabotagePrompt2 =>
+      'Onthul hun geheime gedachten met een tekstballon';
 
   @override
-  String get sabotagePrompt3 => 'Maak hier een dramatische filmposter van';
+  String get sabotagePrompt3 => 'Voorpagina van een roddelblad';
 
   @override
-  String get sabotagePrompt4 => 'Geef iemand een compleet andere uitdrukking';
+  String get sabotagePrompt4 => 'Geheime undercover schurken-vermomming';
 
   @override
-  String get sabotagePrompt5 => 'Voeg een onverwachte weerramp toe';
+  String get sabotagePrompt5 => 'Wijs de grootste red flag op deze foto aan';
 
   @override
-  String get sabotagePrompt6 =>
-      'Maak de hoofdrolspeler van een random voorwerp';
+  String get sabotagePrompt6 => 'Betrapt op iets totaal illegaals';
 
   @override
-  String get sabotagePrompt7 => 'Laat dit op groot nieuws lijken';
+  String get sabotagePrompt7 => 'Breaking news: complete chaos op beeld';
 
   @override
-  String get sabotagePrompt8 => 'Geef iemand een verdachte vermomming';
+  String get sabotagePrompt8 => 'Verpest de sfeer met emoji\'s en tekst';
 
   @override
   String get standingsLabel => 'Eindstand';
@@ -2597,4 +2597,72 @@ class AppLocalizationsNl extends AppLocalizations {
   String hostMigratedNotice(String name) {
     return '$name is nu de nieuwe host. Alle punten zijn bewaard.';
   }
+
+  @override
+  String get roundStandingsTitle => 'Tussenstand';
+
+  @override
+  String waitingOnPlayers(String names) {
+    return 'Wachten op: $names';
+  }
+
+  @override
+  String revealCorrectCount(int correct, int total) {
+    return '$correct van $total goed geraden';
+  }
+
+  @override
+  String get countdownHintZoomOut =>
+      'Raad zo snel mogelijk terwijl de foto uitzoomt';
+
+  @override
+  String get countdownHintMakeItMeme => 'Verzin de grappigste meme bij de foto';
+
+  @override
+  String get countdownHintPhotoSabotage =>
+      'Saboteer de foto met tekst, emoji\'s en stiften';
+
+  @override
+  String get countdownHintCaptionThis =>
+      'Schrijf het grappigste bijschrift bij de foto';
+
+  @override
+  String get countdownHintTimeTraveler =>
+      'Raad in welke maand en welk jaar de foto werd genomen';
+
+  @override
+  String get templateDating => 'Dating';
+
+  @override
+  String get memeDatingTopLabel => 'Openingszin / Naam';
+
+  @override
+  String get memeDatingBottomLabel => 'Bio / Ondertitel';
+
+  @override
+  String get sabotageAddTextOrEmoji => 'Tekst / Emoji';
+
+  @override
+  String get sabotageAddTextTitle => 'Tekstballon of emoji toevoegen';
+
+  @override
+  String get sabotageAddTextHint => 'Typ een grappige zin of kies een emoji...';
+
+  @override
+  String get sabotageStickerCustomText => 'Tekstballon';
+
+  @override
+  String get sabotageStickerEmoji => 'Emoji';
+
+  @override
+  String get resumeHostedRoom => 'Vorige gehoste kamer';
+
+  @override
+  String get resumeRoom => 'Hervatten';
+
+  @override
+  String get youTag => 'Jij';
+
+  @override
+  String get datingDistance => '2 km';
 }

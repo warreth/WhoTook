@@ -163,6 +163,8 @@ void main() {
       'relayStatusRelay',
       'soundboardTitle',
       'soundVineBoom',
+      'templateDating',
+      'sabotageStickerEmoji',
     };
     final untranslated = <String>[];
     for (final key in en.keys) {

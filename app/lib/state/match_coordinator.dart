@@ -271,6 +271,7 @@ class MatchUiState {
     this.migratingHost = false,
     this.waitingForMatch = false,
     this.waitingPlayersCount = 0,
+    this.pendingPlayerIds = const <String>[],
     this.reconnectSecondsLeft = 0,
     this.hostMigratedNotice,
     this.roomThemeId = kDefaultRoomThemeId,
@@ -384,6 +385,7 @@ class MatchUiState {
   /// normal photo check instead of desynchronising the active round.
   final bool waitingForMatch;
   final int waitingPlayersCount;
+  final List<String> pendingPlayerIds;
 
   /// Shared premium theme selected by a Party Pass holder. Applies to every
   /// phone for the duration of the match.
@@ -535,6 +537,7 @@ class MatchUiState {
     String? hostMigratedNotice,
     bool? waitingForMatch,
     int? waitingPlayersCount,
+    List<String>? pendingPlayerIds,
     String? roomThemeId,
     SoundEffectEvent? lastSoundEffect,
     bool? firewallPrompt,
@@ -709,6 +712,7 @@ class MatchUiState {
     migratingHost: migratingHost ?? this.migratingHost,
     waitingForMatch: waitingForMatch ?? this.waitingForMatch,
     waitingPlayersCount: waitingPlayersCount ?? this.waitingPlayersCount,
+    pendingPlayerIds: pendingPlayerIds ?? this.pendingPlayerIds,
     reconnectSecondsLeft: reconnectSecondsLeft ?? this.reconnectSecondsLeft,
     hostMigratedNotice: clearHostMigratedNotice
         ? null
@@ -756,7 +760,7 @@ class MatchCoordinator {
     this.migrationFollowerDelay = const Duration(milliseconds: 2200),
     this.heartbeatInterval = const Duration(seconds: 6),
     this.heartbeatTimeout = const Duration(seconds: 15),
-    this.hostAfkRevealTimeout = const Duration(seconds: 30),
+    this.hostAfkRevealTimeout = Duration.zero,
     Duration? roundDuration,
     this.countdownDuration = const Duration(seconds: 3),
     this.vaultFallbackDelay = const Duration(seconds: 10),
@@ -942,6 +946,7 @@ class MatchCoordinator {
       <StreamSubscription<dynamic>>[];
   String? _pendingInviteUrl;
   String? _pendingRoomId;
+  String? _hostRoomSecret;
   String? _pendingPlayerId;
   String? _pendingPlayerToken;
   String? _currentPlayerId;
@@ -1184,6 +1189,56 @@ class MatchCoordinator {
   }
 
   Future<void> hostMatch({MatchConfig config = const MatchConfig()}) async {
+    final roomId = _randomToken(8);
+    final secret = _randomToken(24);
+    await _openHostRoom(roomId: roomId, secret: secret, config: config);
+  }
+
+  /// Re-opens a previously hosted room with its original room ID, secret,
+  /// config and saved scores so disconnected friends can rejoin automatically.
+  Future<void> resumeHostedRoom(LastRoom room) async {
+    if (!room.isHost || room.roomId.isEmpty || room.roomSecret.isEmpty) {
+      return;
+    }
+    final config = room.configJson != null
+        ? MatchConfig.fromJson(room.configJson!)
+        : _state.config;
+    final hostScore = room.savedScores['host'] ?? 0;
+    final restoredHost = Player(
+      id: 'host',
+      name: _displayName,
+      avatar: _settingsValue.avatar,
+      avatarColorIndex: _settingsValue.avatarColorIndex,
+      isHost: true,
+      score: hostScore,
+    );
+    final restoredPeers = <String, Player>{
+      for (final entry in room.savedScores.entries)
+        if (entry.key != 'host')
+          entry.key: Player(
+            id: entry.key,
+            name: _l10n.player,
+            score: entry.value,
+          ),
+    };
+    await _openHostRoom(
+      roomId: room.roomId,
+      secret: room.roomSecret,
+      config: config,
+      roomThemeId: room.roomThemeId,
+      restoredHost: restoredHost,
+      restoredPeers: restoredPeers,
+    );
+  }
+
+  Future<void> _openHostRoom({
+    required String roomId,
+    required String secret,
+    required MatchConfig config,
+    String roomThemeId = kDefaultRoomThemeId,
+    Player? restoredHost,
+    Map<String, Player> restoredPeers = const <String, Player>{},
+  }) async {
     PhotoMemoryCache.instance.clear();
     _vaultPreloaded = false;
     _markingReady = false;
@@ -1195,6 +1250,9 @@ class MatchCoordinator {
     _waitingPlayers.clear();
     _waitingClientIds.clear();
     _blockedPlayers.clear();
+    _migratedScores
+      ..clear()
+      ..addAll(restoredPeers);
     _avatarPhotos.clear();
     final ownAvatarPhoto = _settingsValue.avatarPhoto;
     if (ownAvatarPhoto != null && ownAvatarPhoto.isNotEmpty) {
@@ -1206,8 +1264,7 @@ class MatchCoordinator {
         clearError: true,
       ),
     );
-    final roomId = _randomToken(8);
-    final secret = _randomToken(24);
+    _hostRoomSecret = secret;
     final engine = HostGameEngine(
       config: config,
       random: random == null ? null : Random(random!.nextInt(1 << 32)),
@@ -1287,29 +1344,89 @@ class MatchCoordinator {
       await transport.start();
     }
 
-    final player = engine.addPlayer(
-      id: 'host',
-      name: _displayName,
-      avatar: _settingsValue.avatar,
-      isHost: true,
-    );
+    final player = restoredHost != null
+        ? engine.addMigratedPlayer(restoredHost, id: 'host', isHost: true)
+        : engine.addPlayer(
+            id: 'host',
+            name: _displayName,
+            avatar: _settingsValue.avatar,
+            isHost: true,
+          );
     await _startPlatformServices();
+
+    final effectiveTheme = RoomThemeId.fromWire(roomThemeId).premium &&
+            !_partyPassActive
+        ? kDefaultRoomThemeId
+        : RoomThemeId.fromWire(roomThemeId).wireId;
+    final inviteUrl = encodeInviteUrl(invite, baseUrl: kInviteBaseUrl);
+    _pendingInviteUrl = inviteUrl;
+    _pendingRoomId = roomId;
 
     _emit(
       _state.copyWith(
         isHosting: true,
         roomId: roomId,
-        inviteUrl: encodeInviteUrl(invite, baseUrl: kInviteBaseUrl),
+        inviteUrl: inviteUrl,
         localPlayerId: player.id,
         phase: RoundPhase.lobby,
         players: engine.players,
         avatarPhotos: Map<String, String>.unmodifiable(_avatarPhotos),
+        pendingPlayerIds: const <String>[],
         config: config,
+        roomThemeId: effectiveTheme,
         connectionMode: ConnectionMode.localLan,
         clearLoading: true,
       ),
     );
     await _broadcastLobby();
+    unawaited(_persistHostLastRoom());
+  }
+
+  Future<void> _persistHostLastRoom() async {
+    final secret = _hostRoomSecret;
+    final roomId = _state.roomId;
+    final inviteUrl = _state.inviteUrl;
+    if (!_state.isHosting ||
+        secret == null ||
+        secret.isEmpty ||
+        roomId == null ||
+        roomId.isEmpty ||
+        inviteUrl == null ||
+        inviteUrl.isEmpty) {
+      return;
+    }
+    final players = _engine?.players ?? _state.players;
+    final scores = <String, int>{
+      for (final p in players) p.id: p.score,
+    };
+    await _lastRooms.remember(
+      LastRoom(
+        inviteUrl: inviteUrl,
+        roomId: roomId,
+        playerId: 'host',
+        playerToken: secret,
+        joinedAtUtc: DateTime.now().toUtc(),
+        isHost: true,
+        roomSecret: secret,
+        configJson: (_engine?.config ?? _state.config).toJson(),
+        savedScores: scores,
+        roomThemeId: _state.roomThemeId,
+      ),
+    );
+  }
+
+  Future<void> _broadcastPendingPlayers() async {
+    final engine = _engine;
+    if (engine == null) return;
+    final pending = engine.pendingPlayerIds(memeFocusId: _currentMemeFocusId);
+    _emit(_state.copyWith(pendingPlayerIds: pending));
+    await _hostTransport?.broadcast(
+      WireMessage(
+        type: WireType.pendingUpdate,
+        seq: _nextSeq(),
+        payload: <String, dynamic>{'playerIds': pending},
+      ),
+    );
   }
 
   final List<String> _lanAddresses = const <String>[];
@@ -1522,6 +1639,7 @@ class MatchCoordinator {
         payload: <String, dynamic>{
           'awards': awards.map((a) => a.toJson()).toList(),
           'players': engine.players.map((p) => p.toJson()).toList(),
+          'avatarPhotos': _avatarPhotos,
           'topMemes': topMemes.map((card) => card.toJson()).toList(),
           'waitingCount': _connectedWaitingCount,
         },
@@ -1535,6 +1653,7 @@ class MatchCoordinator {
   /// scan can spectate instead of staring at an empty card until the next
   /// round. Later rounds arrive through the normal roundShow broadcast.
   Future<void> _sendSpectatorSnapshot(String clientId) async {
+    final engine = _engine;
     final state = _state;
     if (state.phase == RoundPhase.podium) {
       await _sendPodiumSnapshot(clientId);
@@ -1566,6 +1685,11 @@ class MatchCoordinator {
           'totalRounds': state.totalRounds,
           if (photoId != null) 'photoId': photoId,
           'isPanorama': state.activePhotoIsPanorama,
+          'spectator': true,
+          'players': (engine?.players ?? state.players)
+              .map((player) => player.toJson())
+              .toList(),
+          'avatarPhotos': _avatarPhotos,
           // Count down from what is left, not from the full round.
           'durationMs': state.remainingMs > 0
               ? state.remainingMs
@@ -1680,6 +1804,9 @@ class MatchCoordinator {
       'lockedTimelineMonth': timelineGuess?.month,
       'awards': _state.awards.map((award) => award.toJson()).toList(),
       'hostDeciding': _state.hostDeciding,
+      'pendingPlayerIds': engine.pendingPlayerIds(
+        memeFocusId: _currentMemeFocusId,
+      ),
       'screenshotAlerts': _state.screenshotAlerts
           .map((banner) => banner.toJson())
           .toList(),
@@ -1811,10 +1938,14 @@ class MatchCoordinator {
             case RoundPhase.extendPrompt:
               if (engine.checkExtensionReady()) {
                 await _maybeCommitExtension();
+        if (engine.phase == RoundPhase.extendPrompt) {
+          await _broadcastPendingPlayers();
+        }
               }
             default:
               break;
           }
+          await _broadcastPendingPlayers();
         }
         await _broadcastLobby();
       }),
@@ -2146,7 +2277,14 @@ class MatchCoordinator {
         try {
           final migrated = _migratedScores.remove(playerId);
           if (migrated != null) {
-            engine.addMigratedPlayer(migrated, id: playerId, isHost: false);
+            final joined = engine.addMigratedPlayer(
+              migrated,
+              id: playerId,
+              isHost: false,
+            );
+            joined.name = name;
+            joined.avatar = normalizeAvatar(payload['avatar'] as String?);
+            joined.avatarColorIndex = payload['avatarColorIndex'] as int? ?? 0;
           } else {
             engine.addPlayer(
               id: playerId,
@@ -2265,6 +2403,7 @@ class MatchCoordinator {
         await _afterReadinessChanged();
         if (engine.phase == RoundPhase.preparing) {
           await _broadcastLobby();
+          await _broadcastPendingPlayers();
         }
       case WireType.plantPhoto:
         final playerId = _playerIdFor(clientId);
@@ -2419,6 +2558,9 @@ class MatchCoordinator {
           return;
         }
         await _maybeCommitExtension();
+        if (engine.phase == RoundPhase.extendPrompt) {
+          await _broadcastPendingPlayers();
+        }
       case WireType.captionSubmit:
         try {
           engine.submitCaption(
@@ -2439,6 +2581,8 @@ class MatchCoordinator {
         _emit(_state.copyWith(captionsSubmitted: engine.captionCount));
         if (engine.allCaptionsSubmitted) {
           await _startCaptionVoting();
+        } else {
+          await _broadcastPendingPlayers();
         }
       case WireType.captionVote:
         try {
@@ -2460,6 +2604,8 @@ class MatchCoordinator {
         _emit(_state.copyWith(votesSubmitted: engine.captionVoteCount));
         if (engine.allCaptionVotesSubmitted) {
           await _finishCaptionRound();
+        } else {
+          await _broadcastPendingPlayers();
         }
       case WireType.memeSubmit:
         final playerId = _playerIdFor(clientId);
@@ -2507,6 +2653,8 @@ class MatchCoordinator {
         );
         if (engine.allMemesSubmitted) {
           await _startMemeVoting();
+        } else {
+          await _broadcastPendingPlayers();
         }
       case WireType.memeVote:
         final voteName = payload['vote'] as String?;
@@ -2533,6 +2681,7 @@ class MatchCoordinator {
         }
         if (_memeTallying) return;
         await _publishMemeFocus();
+        await _broadcastPendingPlayers();
         if (engine.allVotesFor(_currentMemeFocusId)) {
           await _startMemeTally();
         }
@@ -2573,6 +2722,8 @@ class MatchCoordinator {
         _emit(_state.copyWith(timelineGuesses: engine.timelineGuessCount));
         if (engine.allTimelineGuessed) {
           await _finishTimelineRound();
+        } else {
+          await _broadcastPendingPlayers();
         }
     }
   }
@@ -2816,6 +2967,10 @@ class MatchCoordinator {
         isFinalDoubleRound: isFinalDouble,
         remainingMs: ms,
         activeMode: nextMode,
+        players: engine.players,
+        waitingPlayersCount: _connectedWaitingCount,
+        pendingPlayerIds: const <String>[],
+        avatarPhotos: Map<String, String>.unmodifiable(_avatarPhotos),
         clearGuess: true,
         lockedGuessOwnerId: null,
       ),
@@ -2830,6 +2985,8 @@ class MatchCoordinator {
           'isFinalDoubleRound': isFinalDouble,
           'durationMs': ms,
           'mode': nextMode.name,
+          'players': engine.players.map((p) => p.toJson()).toList(),
+          'avatarPhotos': _avatarPhotos,
         },
       ),
     );
@@ -2911,6 +3068,8 @@ class MatchCoordinator {
           'zoomAnchorX': entry.zoomAnchorX,
           'zoomAnchorY': entry.zoomAnchorY,
           'durationMs': duration.inMilliseconds,
+          'players': engine.players.map((p) => p.toJson()).toList(),
+          'avatarPhotos': _avatarPhotos,
           'options': engine.players.map((p) => p.toJson()).toList(),
         },
       ),
@@ -2923,6 +3082,10 @@ class MatchCoordinator {
         currentRound: entry.roundNumber,
         totalRounds: engine.totalRounds,
         isFinalDoubleRound: engine.isFinalDoubleRound,
+        players: engine.players,
+        waitingPlayersCount: _connectedWaitingCount,
+        pendingPlayerIds: engine.pendingPlayerIds(),
+        avatarPhotos: Map<String, String>.unmodifiable(_avatarPhotos),
         activePhotoBytes: bytes,
         activePhotoId: entry.photo.photoId,
         activePhotoIsPanorama: entry.photo.isPanorama,
@@ -2940,6 +3103,7 @@ class MatchCoordinator {
         lockedGuessOwnerId: null,
       ),
     );
+    await _broadcastPendingPlayers();
 
     _roundTimer?.cancel();
     final timerGrace = duration >= const Duration(seconds: 5)
@@ -3508,6 +3672,7 @@ class MatchCoordinator {
       if (!player.connected) continue;
       await _sendMemeOptions(player.id);
     }
+    await _broadcastPendingPlayers();
   }
 
   Future<void> _startMemeTally() async {
@@ -3534,6 +3699,7 @@ class MatchCoordinator {
     if (_memeFocusIndex + 1 < _memeFocusOrder.length) {
       _memeFocusIndex += 1;
       await _publishMemeFocus();
+      await _broadcastPendingPlayers();
       if (engine.allVotesFor(_currentMemeFocusId)) {
         await _startMemeTally();
       }
@@ -3572,6 +3738,7 @@ class MatchCoordinator {
           ...reveal.toJson(),
           'cards': cards.map((card) => card.toJson()).toList(),
           'players': engine.players.map((player) => player.toJson()).toList(),
+          'avatarPhotos': _avatarPhotos,
           'topMemes': topMemes.map((card) => card.toJson()).toList(),
         },
       ),
@@ -3595,19 +3762,22 @@ class MatchCoordinator {
         memeTallyDown: 0,
         clearMemeFocus: true,
         players: engine.players,
+        pendingPlayerIds: const <String>[],
         topMemes: _topMemeCards(),
         remainingMs: 0,
       ),
     );
-    // Meme reveals wait for the host. Everyone gets time to laugh at the
-    // winning meme, and the host decides when the room moves on. A round with
-    // zero memes advances promptly; non-empty reveals still auto-advance if
-    // the host stays away past hostAfkRevealTimeout.
+    unawaited(_persistHostLastRoom());
+    // Reveals wait for the host so the match never advances behind their back.
     _captionRevealTimer?.cancel();
-    if (cards.isEmpty) {
+    if (autoAdvanceReveal && cards.isEmpty) {
       _memesEmptyAdvanceTimer?.cancel();
       _memesEmptyAdvanceTimer = Timer(emptyMemeAdvanceDuration, () {
         if (!_leaving && !_disposed) unawaited(advanceMemeReveal());
+      });
+    } else if (autoAdvanceReveal) {
+      _captionRevealTimer = Timer(captionRevealDuration, () {
+        if (!_leaving && !_disposed) unawaited(_advanceAfterReveal());
       });
     } else if (hostAfkRevealTimeout > Duration.zero) {
       _captionRevealTimer = Timer(hostAfkRevealTimeout, () {
@@ -3653,7 +3823,11 @@ class MatchCoordinator {
         clearError: true,
       ),
     );
-    if (engine.allMemesSubmitted) await _startMemeVoting();
+    if (engine.allMemesSubmitted) {
+      await _startMemeVoting();
+    } else {
+      await _broadcastPendingPlayers();
+    }
   }
 
   Future<void> submitSabotage(
@@ -3686,7 +3860,11 @@ class MatchCoordinator {
         clearError: true,
       ),
     );
-    if (engine.allMemesSubmitted) await _startMemeVoting();
+    if (engine.allMemesSubmitted) {
+      await _startMemeVoting();
+    } else {
+      await _broadcastPendingPlayers();
+    }
   }
 
   Future<void> clientSubmitSabotage(
@@ -3778,6 +3956,7 @@ class MatchCoordinator {
     );
     if (_memeTallying) return;
     await _publishMemeFocus();
+    await _broadcastPendingPlayers();
     if (engine.allVotesFor(_currentMemeFocusId)) {
       await _startMemeTally();
     }
@@ -3851,6 +4030,7 @@ class MatchCoordinator {
         ),
       );
     }
+    await _broadcastPendingPlayers();
   }
 
   Future<void> _finishCaptionRound() async {
@@ -3872,7 +4052,10 @@ class MatchCoordinator {
       WireMessage(
         type: WireType.captionReveal,
         seq: _nextSeq(),
-        payload: reveal.toJson(),
+        payload: <String, dynamic>{
+          ...reveal.toJson(),
+          'avatarPhotos': _avatarPhotos,
+        },
       ),
     );
     _emit(
@@ -3880,15 +4063,24 @@ class MatchCoordinator {
         phase: RoundPhase.captionReveal,
         lastCaptionReveal: reveal,
         players: engine.players,
+        pendingPlayerIds: const <String>[],
         captionOptions: const <CaptionOption>[],
         remainingMs: 0,
       ),
     );
+    unawaited(_persistHostLastRoom());
     _captionRevealTimer?.cancel();
-    _captionRevealTimer = Timer(
-      captionRevealDuration,
-      () => unawaited(_advanceAfterReveal()),
-    );
+    if (autoAdvanceReveal || captionRevealDuration < const Duration(seconds: 6)) {
+      _captionRevealTimer = Timer(
+        captionRevealDuration,
+        () => unawaited(_advanceAfterReveal()),
+      );
+    } else if (hostAfkRevealTimeout > Duration.zero) {
+      _captionRevealTimer = Timer(
+        hostAfkRevealTimeout,
+        () => unawaited(_advanceAfterReveal()),
+      );
+    }
   }
 
   Future<void> _finishTimelineRound() async {
@@ -3908,7 +4100,10 @@ class MatchCoordinator {
       WireMessage(
         type: WireType.timelineReveal,
         seq: _nextSeq(),
-        payload: reveal.toJson(),
+        payload: <String, dynamic>{
+          ...reveal.toJson(),
+          'avatarPhotos': _avatarPhotos,
+        },
       ),
     );
     _emit(
@@ -3916,13 +4111,18 @@ class MatchCoordinator {
         phase: RoundPhase.timelineReveal,
         lastTimelineReveal: reveal,
         players: engine.players,
+        pendingPlayerIds: const <String>[],
         remainingMs: 0,
       ),
     );
-    // The host decides when the group moves on, with an AFK safety timer so
-    // an unresponsive host never freezes the room forever.
+    unawaited(_persistHostLastRoom());
+    // The host decides when the group moves on.
     _timelineRevealTimer?.cancel();
-    if (hostAfkRevealTimeout > Duration.zero) {
+    if (autoAdvanceReveal) {
+      _timelineRevealTimer = Timer(timelineRevealDuration, () {
+        if (!_leaving && !_disposed) unawaited(_advanceAfterReveal());
+      });
+    } else if (hostAfkRevealTimeout > Duration.zero) {
       _timelineRevealTimer = Timer(hostAfkRevealTimeout, () {
         if (!_leaving && !_disposed) unawaited(_advanceAfterReveal());
       });
@@ -3950,6 +4150,8 @@ class MatchCoordinator {
     );
     if (engine.allCaptionsSubmitted) {
       await _startCaptionVoting();
+    } else {
+      await _broadcastPendingPlayers();
     }
   }
 
@@ -3972,6 +4174,8 @@ class MatchCoordinator {
     );
     if (engine.allCaptionVotesSubmitted) {
       await _finishCaptionRound();
+    } else {
+      await _broadcastPendingPlayers();
     }
   }
 
@@ -4002,6 +4206,8 @@ class MatchCoordinator {
     );
     if (engine.allTimelineGuessed) {
       await _finishTimelineRound();
+    } else {
+      await _broadcastPendingPlayers();
     }
   }
 
@@ -4011,6 +4217,8 @@ class MatchCoordinator {
     _emit(_state.copyWith(players: engine.players));
     if (engine.allGuessed) {
       await _finishRound();
+    } else {
+      await _broadcastPendingPlayers();
     }
   }
 
@@ -4027,7 +4235,10 @@ class MatchCoordinator {
       WireMessage(
         type: WireType.roundReveal,
         seq: _nextSeq(),
-        payload: reveal.toJson(),
+        payload: <String, dynamic>{
+          ...reveal.toJson(),
+          'avatarPhotos': _avatarPhotos,
+        },
       ),
     );
     _emit(
@@ -4035,9 +4246,11 @@ class MatchCoordinator {
         phase: RoundPhase.reveal,
         lastReveal: reveal,
         players: engine.players,
+        pendingPlayerIds: const <String>[],
         activePhotoBytes: _state.activePhotoBytes,
       ),
     );
+    unawaited(_persistHostLastRoom());
     _revealAutoTimer?.cancel();
     if (autoAdvanceReveal || revealDuration < const Duration(seconds: 6)) {
       _revealAutoTimer = Timer(
@@ -4081,6 +4294,7 @@ class MatchCoordinator {
           payload: <String, dynamic>{
             'awards': awards.map((a) => a.toJson()).toList(),
             'players': engine.players.map((p) => p.toJson()).toList(),
+            'avatarPhotos': _avatarPhotos,
             'topMemes': topMemes.map((card) => card.toJson()).toList(),
             'waitingCount': _connectedWaitingCount,
           },
@@ -4092,14 +4306,34 @@ class MatchCoordinator {
           awards: awards,
           players: engine.players,
           waitingPlayersCount: _connectedWaitingCount,
+          pendingPlayerIds: const <String>[],
           hostDeciding: true,
           activePhotoBytes: null,
           topMemes: topMemes,
         ),
       );
+      unawaited(_persistHostLastRoom());
       return;
     }
-    _emit(_state.copyWith(phase: RoundPhase.countdown));
+    if (engine.phase == RoundPhase.countdown && _waitingPlayers.isNotEmpty) {
+      final waiting = List<Player>.of(_waitingPlayers.values);
+      _waitingPlayers.clear();
+      _waitingClientIds.clear();
+      for (final player in waiting) {
+        if (player.connected) {
+          engine.promoteWaitingPlayerForNextRound(player);
+        }
+      }
+    }
+    _emit(
+      _state.copyWith(
+        phase: RoundPhase.countdown,
+        players: engine.players,
+        waitingPlayersCount: _connectedWaitingCount,
+        pendingPlayerIds: const <String>[],
+        avatarPhotos: Map<String, String>.unmodifiable(_avatarPhotos),
+      ),
+    );
     await _enterRoundCountdown();
   }
 
@@ -4307,6 +4541,9 @@ class MatchCoordinator {
       await _topUpHostCandidates(engine.photosNeeded);
     }
     _emit(_state.copyWith(clearLoading: true));
+    if (engine.phase == RoundPhase.preparing) {
+      await _broadcastPendingPlayers();
+    }
   }
 
   Future<void> _topUpHostCandidates(int target) async {
@@ -4490,6 +4727,7 @@ class MatchCoordinator {
     await _maybeStartMatch();
     if (engine.phase == RoundPhase.preparing) {
       await _broadcastLobby();
+      await _broadcastPendingPlayers();
     }
   }
 
@@ -4616,6 +4854,7 @@ class MatchCoordinator {
     );
     await _drawExtensionCandidates(extraPhotos);
     _startExtendTicker(deadline);
+    await _broadcastPendingPlayers();
   }
 
   Future<void> _drawExtensionCandidates(int count) async {
@@ -4651,6 +4890,9 @@ class MatchCoordinator {
     }
     _emit(_state.copyWith(extensionApproved: true, clearError: true));
     await _maybeCommitExtension();
+    if (engine.phase == RoundPhase.extendPrompt) {
+      await _broadcastPendingPlayers();
+    }
   }
 
   void _startExtendTicker(int deadlineMs) {
@@ -4713,6 +4955,7 @@ class MatchCoordinator {
         payload: <String, dynamic>{
           'awards': awards.map((a) => a.toJson()).toList(),
           'players': engine.players.map((p) => p.toJson()).toList(),
+          'avatarPhotos': _avatarPhotos,
           'topMemes': topMemes.map((card) => card.toJson()).toList(),
           'waitingCount': _connectedWaitingCount,
         },
@@ -4724,6 +4967,7 @@ class MatchCoordinator {
         awards: awards,
         players: engine.players,
         waitingPlayersCount: _connectedWaitingCount,
+        pendingPlayerIds: const <String>[],
         hostDeciding: false,
         topMemes: topMemes,
         activePhotoBytes: null,
@@ -4731,6 +4975,7 @@ class MatchCoordinator {
         extensionCandidates: const <PhotoCandidate>[],
       ),
     );
+    unawaited(_persistHostLastRoom());
   }
 
   /// Host escape hatch: end the current timed screen and move on. It never
@@ -4831,6 +5076,7 @@ class MatchCoordinator {
       ),
     );
     await _broadcastLobby();
+    unawaited(_persistHostLastRoom());
   }
 
   Future<void> _broadcastLobby() async {
@@ -4859,6 +5105,7 @@ class MatchCoordinator {
         waitingPlayersCount: _connectedWaitingCount,
       ),
     );
+    unawaited(_persistHostLastRoom());
   }
 
   Future<void> joinMatch(String rawInvite) async {
@@ -4897,6 +5144,7 @@ class MatchCoordinator {
       _pendingPlayerId = identityOverride;
       _pendingPlayerToken = tokenOverride;
     } else if (previousRoom != null &&
+        !previousRoom.isHost &&
         previousRoom.roomId == invite.roomId &&
         previousRoom.playerId.isNotEmpty &&
         previousRoom.playerToken.isNotEmpty) {
@@ -5452,6 +5700,15 @@ class MatchCoordinator {
     switch (message.type) {
       case WireType.pong:
         break;
+      case WireType.pendingUpdate:
+        final ids = <String>[
+          for (final value
+              in (payload['playerIds'] as List<dynamic>? ?? const []))
+            if (value is String) value,
+        ];
+        _emit(
+          _state.copyWith(pendingPlayerIds: List<String>.unmodifiable(ids)),
+        );
       case WireType.joinAck:
         _reconnectAck?.complete();
         final acknowledgedId = payload['playerId'] as String?;
@@ -5584,6 +5841,14 @@ class MatchCoordinator {
         final lastReveal = payload['lastReveal'];
         final captionReveal = payload['lastCaptionReveal'];
         final timelineReveal = payload['lastTimelineReveal'];
+        final pendingIds = <String>[
+          for (final value
+              in (payload['pendingPlayerIds'] as List<dynamic>? ?? const []))
+            if (value is String) value,
+        ];
+        final isActiveMember =
+            _state.localPlayerId != null &&
+            players.any((player) => player.id == _state.localPlayerId);
         _stopClientPhaseTicker();
         _assemblers.clear();
         _emit(
@@ -5593,7 +5858,13 @@ class MatchCoordinator {
                 ? MatchConfig.fromJson(config)
                 : _state.config,
             players: players,
-            avatarPhotos: avatarPhotos,
+            avatarPhotos: _mergeAvatarPhotos(avatarPhotos),
+            pendingPlayerIds: List<String>.unmodifiable(pendingIds),
+            waitingForMatch:
+                _state.waitingForMatch &&
+                !isActiveMember &&
+                phase != RoundPhase.lobby &&
+                phase != RoundPhase.podium,
             currentRound:
                 payload['currentRound'] as int? ?? _state.currentRound,
             totalRounds: payload['totalRounds'] as int? ?? _state.totalRounds,
@@ -5762,13 +6033,7 @@ class MatchCoordinator {
             !_state.plantUsed &&
             players.length >= 2 &&
             players.any((p) => !p.ready);
-        final avatarPhotos = <String, String>{
-          for (final entry
-              in (payload['avatarPhotos'] as Map<String, dynamic>? ??
-                      const <String, dynamic>{})
-                  .entries)
-            if (entry.value is String) entry.key: entry.value as String,
-        };
+        final avatarPhotos = _mergeAvatarPhotos(payload['avatarPhotos']);
         final lobbyInviteUrl = payload['inviteUrl'] as String?;
         if (lobbyInviteUrl != null && lobbyInviteUrl.isNotEmpty) {
           _pendingInviteUrl = lobbyInviteUrl;
@@ -5918,6 +6183,16 @@ class MatchCoordinator {
           (value) => value.name == payload['mode'],
           orElse: () => _state.activeMode,
         );
+        final rawPlayers = payload['players'] as List<dynamic>?;
+        final updatedPlayers = rawPlayers == null
+            ? _state.players
+            : <Player>[
+                for (final entry in rawPlayers)
+                  if (entry is Map<String, dynamic>) Player.fromJson(entry),
+              ];
+        final isActiveMember =
+            _state.localPlayerId != null &&
+            updatedPlayers.any((p) => p.id == _state.localPlayerId);
         _emit(
           _state.copyWith(
             phase: RoundPhase.countdown,
@@ -5926,6 +6201,11 @@ class MatchCoordinator {
             isFinalDoubleRound: payload['isFinalDoubleRound'] as bool? ?? false,
             remainingMs: payload['durationMs'] as int? ?? 0,
             activeMode: countdownMode,
+            players: updatedPlayers,
+            avatarPhotos: _mergeAvatarPhotos(payload['avatarPhotos']),
+            pendingPlayerIds: const <String>[],
+            waitingForMatch: isActiveMember ? false : _state.waitingForMatch,
+            waitingPlayersCount: isActiveMember ? 0 : _state.waitingPlayersCount,
             clearGuess: true,
             lockedGuessOwnerId: null,
           ),
@@ -5954,6 +6234,19 @@ class MatchCoordinator {
               in (payload['options'] as List<dynamic>? ?? const []))
             if (entry is Map<String, dynamic>) Player.fromJson(entry),
         ];
+        final rawPlayers = payload['players'] as List<dynamic>?;
+        final updatedPlayers = rawPlayers == null
+            ? _state.players
+            : <Player>[
+                for (final entry in rawPlayers)
+                  if (entry is Map<String, dynamic>) Player.fromJson(entry),
+              ];
+        final isSpectator = payload['spectator'] == true;
+        final isActiveMember =
+            !isSpectator &&
+            _state.localPlayerId != null &&
+            (updatedPlayers.any((p) => p.id == _state.localPlayerId) ||
+                options.any((p) => p.id == _state.localPlayerId));
         final photoId = payload['photoId'] as String?;
         final mode = GameMode.values.firstWhere(
           (value) => value.name == payload['mode'],
@@ -5974,6 +6267,9 @@ class MatchCoordinator {
           _state.copyWith(
             phase: phase,
             activeMode: mode,
+            players: updatedPlayers,
+            avatarPhotos: _mergeAvatarPhotos(payload['avatarPhotos']),
+            waitingForMatch: isActiveMember ? false : _state.waitingForMatch,
             currentRound: payload['roundNumber'] as int? ?? 0,
             totalRounds: payload['totalRounds'] as int? ?? _state.totalRounds,
             isFinalDoubleRound: payload['isFinalDoubleRound'] as bool? ?? false,
@@ -6014,7 +6310,10 @@ class MatchCoordinator {
             if (reveal.scoreDeltas.containsKey(player.id) ||
                 reveal.streaks.containsKey(player.id))
               (Player.fromJson(player.toJson())
-                ..score = player.score + (reveal.scoreDeltas[player.id] ?? 0)
+                ..score = max(
+                  0,
+                  player.score + (reveal.scoreDeltas[player.id] ?? 0),
+                )
                 ..streak = reveal.streaks[player.id] ?? player.streak
                 ..longestStreak =
                     player.longestStreak <
@@ -6029,6 +6328,8 @@ class MatchCoordinator {
             phase: RoundPhase.reveal,
             lastReveal: reveal,
             players: updated,
+            avatarPhotos: _mergeAvatarPhotos(payload['avatarPhotos']),
+            pendingPlayerIds: const <String>[],
           ),
         );
       case WireType.captionOptions:
@@ -6059,6 +6360,8 @@ class MatchCoordinator {
             phase: RoundPhase.captionReveal,
             lastCaptionReveal: reveal,
             players: _playersWithDeltas(reveal.scoreDeltas),
+            avatarPhotos: _mergeAvatarPhotos(payload['avatarPhotos']),
+            pendingPlayerIds: const <String>[],
             captionOptions: const <CaptionOption>[],
             remainingMs: 0,
           ),
@@ -6152,6 +6455,8 @@ class MatchCoordinator {
             memeVotedIds: const <String>{},
             memeVotesSubmitted: 0,
             players: players,
+            avatarPhotos: _mergeAvatarPhotos(payload['avatarPhotos']),
+            pendingPlayerIds: const <String>[],
             topMemes: topMemes,
             remainingMs: 0,
           ),
@@ -6166,6 +6471,8 @@ class MatchCoordinator {
             phase: RoundPhase.timelineReveal,
             lastTimelineReveal: reveal,
             players: _playersWithDeltas(reveal.scoreDeltas),
+            avatarPhotos: _mergeAvatarPhotos(payload['avatarPhotos']),
+            pendingPlayerIds: const <String>[],
             remainingMs: 0,
           ),
         );
@@ -6235,8 +6542,10 @@ class MatchCoordinator {
             phase: RoundPhase.podium,
             waitingForMatch: false,
             waitingPlayersCount: payload['waitingCount'] as int? ?? 0,
+            pendingPlayerIds: const <String>[],
             awards: awards,
             players: players,
+            avatarPhotos: _mergeAvatarPhotos(payload['avatarPhotos']),
             activePhotoBytes: null,
             topMemes: topMemes,
           ),
@@ -6254,11 +6563,23 @@ class MatchCoordinator {
     }
   }
 
+  Map<String, String> _mergeAvatarPhotos(dynamic raw) {
+    final next = Map<String, String>.of(_state.avatarPhotos);
+    if (raw is Map<String, dynamic>) {
+      for (final entry in raw.entries) {
+        if (entry.value is String && (entry.value as String).isNotEmpty) {
+          next[entry.key] = entry.value as String;
+        }
+      }
+    }
+    return Map<String, String>.unmodifiable(next);
+  }
+
   List<Player> _playersWithDeltas(Map<String, int> deltas) => <Player>[
     for (final player in _state.players)
       if (deltas.containsKey(player.id))
         (Player.fromJson(player.toJson())
-          ..score = player.score + (deltas[player.id] ?? 0))
+          ..score = max(0, player.score + (deltas[player.id] ?? 0)))
       else
         player,
   ];
@@ -6746,14 +7067,14 @@ class MatchCoordinator {
     ).join();
   }
 
-  Future<void> leaveMatch() async {
+  Future<void> leaveMatch({bool forgetRoom = true}) async {
     if (_leaving) return;
     _leaving = true;
     _vaultWatchdog?.cancel();
     _vaultWatchdog = null;
     _clientReadyRetry?.cancel();
     _clientReadyRetry = null;
-    if (_state.isHosting && _hostTransport != null) {
+    if (_state.isHosting && _hostTransport != null && forgetRoom) {
       try {
         await _hostTransport?.broadcast(
           WireMessage(type: WireType.roomClosed, seq: _nextSeq()),
@@ -6762,9 +7083,10 @@ class MatchCoordinator {
         // Closing the room matters more than the courtesy message.
       }
     }
-    final forgetRoom = !_state.isHosting && _state.roomId != null;
+    final shouldForgetRoom = forgetRoom && _state.roomId != null;
     _pendingInviteUrl = null;
     _pendingRoomId = null;
+    _hostRoomSecret = null;
     await _stopPlatformServices();
     for (final timer in _timers) {
       timer.cancel();
@@ -6836,7 +7158,7 @@ class MatchCoordinator {
     _partyPassPlayers.clear();
     _localSoundGate.clear();
     _remoteSoundGate.clear();
-    if (forgetRoom) {
+    if (shouldForgetRoom) {
       await _lastRooms.forget();
     }
     PhotoMemoryCache.instance.clear();
@@ -6851,7 +7173,7 @@ class MatchCoordinator {
     _clientReadyRetry?.cancel();
     _heartbeatTimer?.cancel();
     _migrationDelayTimer?.cancel();
-    await leaveMatch();
+    await leaveMatch(forgetRoom: false);
     await _states.close();
   }
 }

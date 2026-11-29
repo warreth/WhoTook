@@ -18,6 +18,8 @@ import '../widgets/common.dart';
 import '../widgets/game_background.dart';
 import '../widgets/game_widgets.dart';
 import '../widgets/host_controls.dart';
+import '../widgets/ranked_standings_card.dart';
+import '../widgets/waiting_on_pill.dart';
 
 /// Time Traveler: a decade, a year, a month, then the evidence timeline.
 class TimelineScreen extends ConsumerStatefulWidget {
@@ -283,6 +285,8 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen> {
               fullWidth: true,
               icon: Icons.lock_outline,
             ),
+          const SizedBox(height: 4),
+          WaitingOnPill(state: state, localDone: submitted),
         ],
       ),
     );
@@ -538,6 +542,13 @@ class _TimelineRevealView extends StatelessWidget {
                       ),
                     ),
                   ],
+                ),
+                const SizedBox(height: AppSpacing.s12),
+                RankedStandingsCard(
+                  players: state.players,
+                  scoreDeltas: reveal.scoreDeltas,
+                  state: state,
+                  ownerId: reveal.ownerId,
                 ),
               ],
             ),

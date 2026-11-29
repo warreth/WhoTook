@@ -10,13 +10,16 @@ import '../../core/theme/game_skin.dart';
 import '../../core/theme/responsive_game_layout.dart';
 import '../../core/theme/whotook_theme.dart';
 import '../../l10n/l10n.dart';
+import '../../state/match_coordinator.dart';
 import '../../state/providers.dart';
 import '../widgets/common.dart';
 import '../widgets/game_background.dart';
 import '../widgets/game_widgets.dart';
 import '../widgets/host_controls.dart';
 import '../widgets/mode_picker.dart';
+import '../widgets/ranked_standings_card.dart';
 import '../widgets/safety_controls.dart';
+import '../widgets/waiting_on_pill.dart';
 
 /// One photo, one timer, and every player in the room as a button, including
 /// yourself, so a glance at a screen never gives the owner away.
@@ -97,6 +100,7 @@ class RoundScreen extends ConsumerWidget {
                   else if (showingReveal)
                     Expanded(
                       child: _RevealBlock(
+                        state: state,
                         reveal: reveal,
                         players: state.players,
                         avatarPhotos: state.visibleAvatarPhotos,
@@ -169,6 +173,11 @@ class RoundScreen extends ConsumerWidget {
                         textAlign: TextAlign.center,
                         style: TextStyle(fontSize: 13, color: colors.ink2),
                       ),
+                    const SizedBox(height: AppSpacing.s4),
+                    WaitingOnPill(
+                      state: state,
+                      localDone: state.lockedGuessOwnerId != null,
+                    ),
                   ],
                 ],
               ),
@@ -292,7 +301,14 @@ class _CountdownView extends StatelessWidget {
                 ),
               const SizedBox(height: AppSpacing.s12),
               Text(
-                l10n.tapWhoTook,
+                switch (activeMode) {
+                  GameMode.classic || GameMode.mixedParty => l10n.tapWhoTook,
+                  GameMode.zoomOut => l10n.countdownHintZoomOut,
+                  GameMode.makeItMeme => l10n.countdownHintMakeItMeme,
+                  GameMode.photoSabotage => l10n.countdownHintPhotoSabotage,
+                  GameMode.captionThis => l10n.countdownHintCaptionThis,
+                  GameMode.timeTraveler => l10n.countdownHintTimeTraveler,
+                },
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13, color: colors.ink2, height: 1.4),
               ),
@@ -503,6 +519,7 @@ class _GuessGrid extends StatelessWidget {
 
 class _RevealBlock extends StatefulWidget {
   const _RevealBlock({
+    required this.state,
     required this.reveal,
     required this.players,
     required this.avatarPhotos,
@@ -515,6 +532,7 @@ class _RevealBlock extends StatefulWidget {
     this.isFinalDoubleRound = false,
   });
 
+  final MatchUiState state;
   final RoundReveal reveal;
   final List<Player> players;
   final Map<String, String> avatarPhotos;
@@ -577,6 +595,8 @@ class _RevealBlockState extends State<_RevealBlock> {
     final fastest = reveal.microAward?.kind == MicroAwardKind.fastestGuess
         ? reveal.microAward
         : null;
+    final opponentGuesses = reveal.guesses.where((g) => !g.isOwnPhoto).toList();
+    final correctOpponents = opponentGuesses.where((g) => g.isCorrect).length;
     final fooled = reveal.guesses
         .where(
           (g) => !g.isOwnPhoto && !g.isCorrect && g.guessedOwnerId.isNotEmpty,
@@ -631,9 +651,20 @@ class _RevealBlockState extends State<_RevealBlock> {
                 fastest: fastest,
                 fooled: fooled,
                 missed: missed,
+                correctOpponents: correctOpponents,
+                totalOpponents: opponentGuesses.length,
                 nobodyGuessed: reveal.nobodyGuessed,
                 everyoneGuessed: reveal.everyoneGuessed,
               ),
+              if (_shown && widget.players.isNotEmpty) ...<Widget>[
+                const SizedBox(height: AppSpacing.s12),
+                RankedStandingsCard(
+                  players: widget.players,
+                  scoreDeltas: reveal.scoreDeltas,
+                  state: widget.state,
+                  ownerId: reveal.ownerId,
+                ),
+              ],
               if (localResult != null && _shown) ...<Widget>[
                 const SizedBox(height: 6),
                 Row(
@@ -718,6 +749,8 @@ class _RevealHero extends StatelessWidget {
     required this.fastest,
     required this.fooled,
     required this.missed,
+    required this.correctOpponents,
+    required this.totalOpponents,
     required this.nobodyGuessed,
     required this.everyoneGuessed,
     this.photoHidden = false,
@@ -732,6 +765,8 @@ class _RevealHero extends StatelessWidget {
   final MicroAward? fastest;
   final int fooled;
   final int missed;
+  final int correctOpponents;
+  final int totalOpponents;
   final bool nobodyGuessed;
   final bool everyoneGuessed;
 
@@ -744,6 +779,11 @@ class _RevealHero extends StatelessWidget {
       if (fooled > 0) l10n.playersFooled(fooled),
       if (missed > 0) l10n.playersDidNotAnswer(missed),
     ].join(' · ');
+    final fallbackSummary = nobodyGuessed
+        ? l10n.nobodyGuessed
+        : everyoneGuessed
+        ? l10n.everyoneGotItRight
+        : l10n.revealCorrectCount(correctOpponents, totalOpponents);
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
       decoration: BoxDecoration(
@@ -855,7 +895,10 @@ class _RevealHero extends StatelessWidget {
                         ? l10n.everyoneNailedIt
                         : fooled > 0
                         ? l10n.playersFooled(fooled)
-                        : l10n.everyoneGotItRight,
+                        : l10n.revealCorrectCount(
+                            correctOpponents,
+                            totalOpponents,
+                          ),
                   ),
                 if (owner != null) ...<Widget>[
                   const SizedBox(height: 6),
@@ -869,7 +912,7 @@ class _RevealHero extends StatelessWidget {
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
-                          summary.isEmpty ? l10n.everyoneGotItRight : summary,
+                          summary.isEmpty ? fallbackSummary : summary,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(

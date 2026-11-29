@@ -11,6 +11,7 @@ import '../../state/providers.dart';
 import '../widgets/common.dart';
 import '../widgets/game_background.dart';
 import '../widgets/game_widgets.dart';
+import '../widgets/waiting_on_pill.dart';
 
 /// Five more rounds: three fresh frames, a short window to swap them, and one
 /// approve action so nobody stalls the group.
@@ -133,6 +134,8 @@ class ExtendScreen extends ConsumerWidget {
                 icon: Icons.error_outline,
               ),
             ],
+            const SizedBox(height: AppSpacing.s8),
+            WaitingOnPill(state: state, localDone: approved),
           ],
           ),
         ),

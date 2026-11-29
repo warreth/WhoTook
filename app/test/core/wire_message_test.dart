@@ -127,6 +127,7 @@ void main() {
         'extend_submit',
         'game_podium',
         'state_sync',
+        'pending_update',
         'ping',
         'pong',
         'room_closed',

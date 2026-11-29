@@ -57,7 +57,7 @@ class SabotageDrawingPainter extends CustomPainter {
   static int _computeStickerSignature(List<SabotageSticker> stickers) {
     if (stickers.isEmpty) return 0;
     return Object.hashAll(
-      stickers.map((s) => Object.hash(s.kind, s.x, s.y, s.scale)),
+      stickers.map((s) => Object.hash(s.kind, s.x, s.y, s.scale, s.emoji, s.text)),
     );
   }
 
@@ -443,6 +443,83 @@ void paintSabotageSticker(
           ..style = PaintingStyle.stroke
           ..strokeWidth = math.max(1.2, outlineWidth * 0.8),
       );
+    case SabotageStickerKind.emoji:
+      final value = (sticker.emoji != null && sticker.emoji!.isNotEmpty)
+          ? sticker.emoji!
+          : '😂';
+      final tp = TextPainter(
+        text: TextSpan(
+          text: value,
+          style: TextStyle(
+            fontSize: unit * 1.15,
+            height: 1.0,
+            shadows: const <Shadow>[
+              Shadow(
+                color: Colors.black54,
+                blurRadius: 4,
+                offset: Offset(0, 1.5),
+              ),
+            ],
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
+    case SabotageStickerKind.speechBubble:
+      final rawText = (sticker.text ?? '').trim();
+      final label = rawText.isEmpty ? '...' : rawText;
+      final fontSize = unitOverride != null
+          ? unit * 0.42
+          : math.max(11.0, unit * 0.34);
+      final tp = TextPainter(
+        text: TextSpan(
+          text: label,
+          style: TextStyle(
+            fontFamily: 'DMSans',
+            color: ink,
+            fontSize: fontSize,
+            fontWeight: FontWeight.w800,
+            height: 1.12,
+          ),
+        ),
+        textAlign: TextAlign.center,
+        textDirection: TextDirection.ltr,
+        maxLines: 3,
+      )..layout(
+        maxWidth: unitOverride != null
+            ? unit * 2.1
+            : math.max(unit * 2.6, 120.0),
+      );
+      final padX = unit * 0.28;
+      final padY = unit * 0.2;
+      final bubbleW = tp.width + padX * 2;
+      final bubbleH = tp.height + padY * 2;
+      final rect = Rect.fromCenter(
+        center: Offset.zero,
+        width: bubbleW,
+        height: bubbleH,
+      );
+      final radius = math.min(bubbleH * 0.35, unit * 0.35);
+      final rrect = RRect.fromRectAndRadius(rect, Radius.circular(radius));
+      final tailBaseLeft = -bubbleW * 0.22;
+      final tailTipX = -bubbleW * 0.32;
+      final tailTipY = bubbleH / 2 + unit * 0.24;
+      final bubblePath = Path()
+        ..addRRect(rrect)
+        ..moveTo(tailBaseLeft, bubbleH / 2 - 1)
+        ..lineTo(tailTipX, tailTipY)
+        ..lineTo(tailBaseLeft + unit * 0.28, bubbleH / 2 - 1)
+        ..close();
+      canvas.drawPath(bubblePath, Paint()..color = Colors.white);
+      canvas.drawPath(
+        bubblePath,
+        Paint()
+          ..color = ink
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = math.max(1.5, outlineWidth * 0.95)
+          ..strokeJoin = StrokeJoin.round,
+      );
+      tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
   }
   canvas.restore();
 }
@@ -453,39 +530,58 @@ class SabotageStickerIcon extends StatelessWidget {
   const SabotageStickerIcon({
     super.key,
     required this.kind,
+    this.emoji,
+    this.text,
     this.size = 28,
   });
 
   final SabotageStickerKind kind;
+  final String? emoji;
+  final String? text;
   final double size;
 
   @override
   Widget build(BuildContext context) {
+    if (kind == SabotageStickerKind.emoji) {
+      return SizedBox.square(
+        dimension: size,
+        child: Center(
+          child: Text(
+            (emoji != null && emoji!.isNotEmpty) ? emoji! : '😂',
+            style: TextStyle(fontSize: size * 0.72, height: 1.0),
+          ),
+        ),
+      );
+    }
     return SizedBox.square(
       dimension: size,
       child: CustomPaint(
-        painter: _StickerIconPainter(kind: kind),
+        painter: _StickerIconPainter(kind: kind, emoji: emoji, text: text),
       ),
     );
   }
 }
 
 class _StickerIconPainter extends CustomPainter {
-  const _StickerIconPainter({required this.kind});
+  const _StickerIconPainter({required this.kind, this.emoji, this.text});
 
   final SabotageStickerKind kind;
+  final String? emoji;
+  final String? text;
 
   @override
   void paint(Canvas canvas, Size size) {
     paintSabotageSticker(
       canvas,
       size,
-      SabotageSticker(kind: kind, x: 0.5, y: 0.5),
+      SabotageSticker(kind: kind, x: 0.5, y: 0.5, emoji: emoji, text: text),
       unitOverride: size.shortestSide * 0.44,
     );
   }
 
   @override
   bool shouldRepaint(covariant _StickerIconPainter oldDelegate) =>
-      oldDelegate.kind != kind;
+      oldDelegate.kind != kind ||
+      oldDelegate.emoji != emoji ||
+      oldDelegate.text != text;
 }

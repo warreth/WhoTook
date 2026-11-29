@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,7 @@ import '../../core/models/models.dart';
 import '../../core/theme/game_skin.dart';
 import '../../core/theme/responsive_game_layout.dart';
 import '../../core/theme/whotook_theme.dart';
+import '../../engine/host_game_engine.dart';
 import '../../l10n/l10n.dart';
 import '../../state/match_coordinator.dart';
 import '../../state/providers.dart';
@@ -16,7 +18,9 @@ import '../../ui/widgets/common.dart';
 import '../../ui/widgets/game_background.dart';
 import '../../ui/widgets/game_widgets.dart';
 import '../../ui/widgets/host_controls.dart';
+import '../../ui/widgets/ranked_standings_card.dart';
 import '../../ui/widgets/safety_controls.dart';
+import '../../ui/widgets/waiting_on_pill.dart';
 
 /// Adrenaline photo guessing: a detail opens up over fifteen seconds while the
 /// room races to lock the right photographer. A wrong early guess is out.
@@ -106,6 +110,11 @@ class _ZoomOutScreenState extends ConsumerState<ZoomOutScreen> {
                     const SizedBox(height: AppSpacing.s8),
                     _ZoomLockFeedback(state: state),
                     const SizedBox(height: AppSpacing.s4),
+                    WaitingOnPill(
+                      state: state,
+                      localDone: state.lockedGuessOwnerId != null,
+                    ),
+                    const SizedBox(height: AppSpacing.s4),
                     _ZoomAnswerGrid(
                       options: state.activeRoundOptions,
                       avatarPhotos: state.visibleAvatarPhotos,
@@ -187,7 +196,9 @@ class _ZoomPhoto extends StatelessWidget {
     final total = state.phaseDurationMs > 0 ? state.phaseDurationMs : 15000;
     final remaining = state.remainingMs.clamp(0, total);
     final scale = (1 + 5 * (remaining / total)).clamp(1.0, 6.0);
-    final potential = 300 + (700 * remaining) ~/ total;
+    final potential =
+        HostGameEngine.zoomBasePoints +
+        (HostGameEngine.zoomEarlyPoints * remaining) ~/ total;
     final photoId = state.activePhotoId ?? '';
     final bytes =
         state.activePhotoBytes ?? PhotoMemoryCache.instance.bytesFor(photoId);
@@ -202,70 +213,88 @@ class _ZoomPhoto extends StatelessWidget {
       container: true,
       image: true,
       label: l10n.gamePhoto,
-      child: Stack(
-        fit: StackFit.expand,
-        children: <Widget>[
-          Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppRadii.rCard),
-              border: Border.all(color: colors.ink, width: 2),
-              boxShadow: <BoxShadow>[
-                BoxShadow(
-                  color: colors.ink,
-                  offset: const Offset(0, 5),
-                  blurRadius: 0,
-                ),
-              ],
-            ),
-              clipBehavior: Clip.antiAlias,
-              child: ClipRect(
-                child: bytes == null
-                    ? ColoredBox(
-                        color: colors.raised,
-                        child: Center(
-                          child: Icon(
-                            Icons.photo_outlined,
-                            size: 42,
-                            color: colors.ink3,
-                          ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // Lock the viewport to a 1:1 square so tall phones, narrow phones
+          // and iPads reveal the exact same cropped rectangle.
+          final rawSide = math.min(constraints.maxWidth, constraints.maxHeight);
+          final side = rawSide.isFinite && rawSide > 0 ? rawSide : 260.0;
+          return Center(
+            child: SizedBox.square(
+              dimension: side,
+              child: Stack(
+                fit: StackFit.expand,
+                children: <Widget>[
+                  Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(AppRadii.rCard),
+                      border: Border.all(color: colors.ink, width: 2),
+                      boxShadow: <BoxShadow>[
+                        BoxShadow(
+                          color: colors.ink,
+                          offset: const Offset(0, 5),
+                          blurRadius: 0,
                         ),
-                      )
-                    : Transform.scale(
-                        scale: scale,
-                        alignment: Alignment(anchorX * 2 - 1, anchorY * 2 - 1),
-                        child: Image.memory(
-                          bytes,
-                          key: ValueKey<String>('zoom-$photoId'),
-                          fit: BoxFit.cover,
-                          gaplessPlayback: true,
-                          semanticLabel: l10n.gamePhoto,
-                        ),
-                      ),
+                      ],
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: ClipRect(
+                      child: bytes == null
+                          ? ColoredBox(
+                              color: colors.raised,
+                              child: Center(
+                                child: Icon(
+                                  Icons.photo_outlined,
+                                  size: 42,
+                                  color: colors.ink3,
+                                ),
+                              ),
+                            )
+                          : Transform.scale(
+                              scale: scale,
+                              alignment: Alignment(
+                                anchorX * 2 - 1,
+                                anchorY * 2 - 1,
+                              ),
+                              child: Image.memory(
+                                bytes,
+                                key: ValueKey<String>('zoom-$photoId'),
+                                fit: BoxFit.cover,
+                                width: side,
+                                height: side,
+                                gaplessPlayback: true,
+                                semanticLabel: l10n.gamePhoto,
+                              ),
+                            ),
+                    ),
+                  ),
+                  Positioned(
+                    top: AppSpacing.s8,
+                    left: AppSpacing.s8,
+                    child: StickerBadge(
+                      label: '${scale.toStringAsFixed(1)}x',
+                      background: colors.ink,
+                      foreground: Colors.white,
+                      angle: -0.05,
+                      icon: Icons.zoom_in,
+                    ),
+                  ),
+                  Positioned(
+                    top: AppSpacing.s8,
+                    right: AppSpacing.s8,
+                    child: StickerBadge(
+                      label: l10n.zoomPotential(potential),
+                      background: GamePalette.gold,
+                      foreground: GamePalette.onGold,
+                      angle: 0.04,
+                    ),
+                  ),
+                ],
               ),
             ),
-            Positioned(
-              top: AppSpacing.s8,
-              left: AppSpacing.s8,
-              child: StickerBadge(
-                label: '${scale.toStringAsFixed(1)}x',
-                background: colors.ink,
-                foreground: Colors.white,
-                angle: -0.05,
-                icon: Icons.zoom_in,
-              ),
-            ),
-            Positioned(
-              top: AppSpacing.s8,
-              right: AppSpacing.s8,
-              child: StickerBadge(
-                label: l10n.zoomPotential(potential),
-                background: GamePalette.gold,
-                foreground: GamePalette.onGold,
-                angle: 0.04,
-              ),
-            ),
-          ],
-        ),
+          );
+        },
+      ),
     );
   }
 }
@@ -506,6 +535,13 @@ class _ZoomReveal extends ConsumerWidget {
               ? l10n.zoomNoEagleEye
               : l10n.zoomEagleEye(eagleName, '${scale.toStringAsFixed(1)}x'),
           icon: Icons.visibility_outlined,
+        ),
+        const SizedBox(height: AppSpacing.s12),
+        RankedStandingsCard(
+          players: state.players,
+          scoreDeltas: reveal.scoreDeltas,
+          state: state,
+          ownerId: reveal.ownerId,
         ),
         const SizedBox(height: AppSpacing.s16),
         if (state.isHosting)

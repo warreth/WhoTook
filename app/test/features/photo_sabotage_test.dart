@@ -131,15 +131,24 @@ void main() {
     expect(GamePace.slow.sabotageSeconds, 120);
   });
 
-  test('all 10 sabotage sticker kinds survive JSON roundtrip', () {
-    expect(SabotageStickerKind.values, hasLength(10));
+  test('all sabotage sticker kinds survive JSON roundtrip', () {
+    expect(SabotageStickerKind.values, hasLength(12));
     for (final kind in SabotageStickerKind.values) {
-      final sticker = SabotageSticker(kind: kind, x: 0.35, y: 0.65, scale: 1.4);
+      final sticker = SabotageSticker(
+        kind: kind,
+        x: 0.35,
+        y: 0.65,
+        scale: 1.4,
+        emoji: kind == SabotageStickerKind.emoji ? '💀' : null,
+        text: kind == SabotageStickerKind.speechBubble ? 'Betrapt!' : null,
+      );
       final restored = SabotageSticker.fromJson(sticker.toJson());
       expect(restored.kind, kind);
       expect(restored.x, closeTo(0.35, 0.001));
       expect(restored.y, closeTo(0.65, 0.001));
       expect(restored.scale, closeTo(1.4, 0.01));
+      expect(restored.emoji, sticker.emoji);
+      expect(restored.text, sticker.text);
     }
   });
 
@@ -200,14 +209,17 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Open the sticker tray and verify icon previews replace text labels.
-      await tester.tap(find.byTooltip('Stickers'));
+      // Tray starts open with emoji picks and custom text/emoji button.
+      expect(find.text('Text / Emoji'), findsOneWidget);
+      expect(find.text('😂'), findsOneWidget);
+      expect(find.byType(ChoiceChip), findsNothing);
+
+      // Scroll the horizontal tray to reach Googly Eyes and drop it.
+      final trayFinder = find.byType(ListView).first;
+      await tester.drag(trayFinder, const Offset(-900, 0));
       await tester.pumpAndSettle();
       expect(find.byType(SabotageStickerIcon), findsWidgets);
-      expect(find.byType(ChoiceChip), findsNothing);
-      expect(find.text('Mustache'), findsNothing);
 
-      // Drop a Googly Eyes sticker onto the canvas.
       await tester.tap(find.byTooltip('Eyes'));
       await tester.pumpAndSettle();
 

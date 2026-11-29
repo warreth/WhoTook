@@ -2,10 +2,12 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../party_pass/room_theme.dart';
+
 const String kLastRoomStorageKey = 'whotook.last_room.v1';
 
-/// The last room this phone joined, kept across restarts so the player can
-/// step back in without scanning the same QR again.
+/// The last room this phone joined or hosted, kept across restarts so the
+/// player or host can step back in without scanning the same QR again.
 class LastRoom {
   const LastRoom({
     required this.inviteUrl,
@@ -13,6 +15,11 @@ class LastRoom {
     required this.playerId,
     required this.playerToken,
     required this.joinedAtUtc,
+    this.isHost = false,
+    this.roomSecret = '',
+    this.configJson,
+    this.savedScores = const <String, int>{},
+    this.roomThemeId = RoomThemeIds.classicParty,
   });
 
   final String inviteUrl;
@@ -20,6 +27,11 @@ class LastRoom {
   final String playerId;
   final String playerToken;
   final DateTime joinedAtUtc;
+  final bool isHost;
+  final String roomSecret;
+  final Map<String, dynamic>? configJson;
+  final Map<String, int> savedScores;
+  final String roomThemeId;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
     'inviteUrl': inviteUrl,
@@ -27,17 +39,38 @@ class LastRoom {
     'playerId': playerId,
     'playerToken': playerToken,
     'joinedAtUtc': joinedAtUtc.toIso8601String(),
+    if (isHost) 'isHost': true,
+    if (roomSecret.isNotEmpty) 'roomSecret': roomSecret,
+    if (configJson != null) 'configJson': configJson,
+    if (savedScores.isNotEmpty) 'savedScores': savedScores,
+    if (roomThemeId != RoomThemeIds.classicParty) 'roomThemeId': roomThemeId,
   };
 
-  factory LastRoom.fromJson(Map<String, dynamic> json) => LastRoom(
-    inviteUrl: json['inviteUrl'] as String,
-    roomId: json['roomId'] as String,
-    playerId: (json['playerId'] as String?) ?? '',
-    playerToken: (json['playerToken'] as String?) ?? '',
-    joinedAtUtc:
-        DateTime.tryParse(json['joinedAtUtc'] as String? ?? '')?.toUtc() ??
-        DateTime.now().toUtc(),
-  );
+  factory LastRoom.fromJson(Map<String, dynamic> json) {
+    final rawScores = json['savedScores'];
+    final scores = <String, int>{
+      if (rawScores is Map<String, dynamic>)
+        for (final entry in rawScores.entries)
+          if (entry.value is num) entry.key: (entry.value as num).toInt(),
+    };
+    return LastRoom(
+      inviteUrl: json['inviteUrl'] as String,
+      roomId: json['roomId'] as String,
+      playerId: (json['playerId'] as String?) ?? '',
+      playerToken: (json['playerToken'] as String?) ?? '',
+      joinedAtUtc:
+          DateTime.tryParse(json['joinedAtUtc'] as String? ?? '')?.toUtc() ??
+          DateTime.now().toUtc(),
+      isHost: json['isHost'] as bool? ?? false,
+      roomSecret: (json['roomSecret'] as String?) ?? '',
+      configJson: json['configJson'] is Map<String, dynamic>
+          ? Map<String, dynamic>.from(json['configJson'] as Map<String, dynamic>)
+          : null,
+      savedScores: scores,
+      roomThemeId:
+          RoomThemeId.fromWire(json['roomThemeId'] as String?).wireId,
+    );
+  }
 }
 
 class LastRoomRepository {

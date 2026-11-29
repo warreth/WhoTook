@@ -59,11 +59,22 @@ class HostGameEngine {
 
   static const int minPhotosNeeded = 6;
   static const int maxPhotosNeeded = 12;
-  static const int mysteryBonusPerFooledOpponent = 150;
-  static const int streakBonusCap = 400;
-  static const int streakBonusStep = 100;
-  static const int correctBasePoints = 500;
-  static const int correctSpeedPoints = 500;
+  static const int mysteryBonusPerFooledOpponent = 3;
+  static const int streakBonusCap = 6;
+  static const int streakBonusStep = 2;
+  static const int correctBasePoints = 10;
+  static const int correctSpeedPoints = 5;
+  static const int zoomBasePoints = 10;
+  static const int zoomEarlyPoints = 10;
+  static const int memeUpPoints = 10;
+  static const int memeMehPoints = 0;
+  static const int memeDownPoints = -5;
+  static const int memeWinnerBonus = 5;
+  static const int captionVotePoints = 10;
+  static const int captionWinnerBonus = 5;
+  static const int timelineAccuracyPoints = 20;
+  static const int timelinePenaltyPerMonth = 1;
+  static const int timelineSpeedPoints = 5;
   static const int extendWindowMs = 10000;
   static const int defaultExtraRounds = 5;
   static const int defaultExtraPhotos = 3;
@@ -331,6 +342,104 @@ class HostGameEngine {
     _activeHeldPhotos.remove(playerId);
     _memeSkippedThisRound.remove(playerId);
     _memeAssignments.remove(playerId);
+  }
+
+  /// Adds a player who joined mid-match right as the next round countdown
+  /// begins, so they can play all remaining rounds immediately.
+  void promoteWaitingPlayerForNextRound(Player player) {
+    if (_phase != RoundPhase.countdown) {
+      throw const EngineException(
+        'wrong_phase',
+        'can only join mid-match between rounds',
+      );
+    }
+    if (!player.connected || _players.containsKey(player.id)) {
+      return;
+    }
+    _players[player.id] = Player(
+      id: player.id,
+      name: player.name,
+      avatar: player.avatar,
+      avatarColorIndex: player.avatarColorIndex,
+      isHost: player.isHost,
+      connected: true,
+      ready: true,
+    );
+    _memeSwaps[player.id] = 5;
+  }
+
+  /// Connected players who still need to act in the current phase.
+  List<String> pendingPlayerIds({String? memeFocusId}) {
+    final connected = _players.values.where((p) => p.connected);
+    switch (_phase) {
+      case RoundPhase.preparing:
+        return <String>[
+          for (final p in connected)
+            if (!p.ready) p.id,
+        ];
+      case RoundPhase.guessing:
+        return <String>[
+          for (final p in connected)
+            if (!_guesses.containsKey(p.id) && !_zoomLockedOut.contains(p.id))
+              p.id,
+        ];
+      case RoundPhase.captionWriting:
+        final isMemeStyle =
+            _activeMode == GameMode.makeItMeme ||
+            _activeMode == GameMode.photoSabotage;
+        return <String>[
+          for (final p in connected)
+            if (isMemeStyle
+                ? !_memes.containsKey(p.id)
+                : !_captions.containsKey(p.id))
+              p.id,
+        ];
+      case RoundPhase.captionVoting:
+        final isMemeStyle =
+            _activeMode == GameMode.makeItMeme ||
+            _activeMode == GameMode.photoSabotage;
+        if (isMemeStyle) {
+          if (memeFocusId != null && memeFocusId.isNotEmpty) {
+            final authorId = _memePlayerById[memeFocusId];
+            final voters = _memeVotes[memeFocusId] ?? const <String, MemeVote>{};
+            return <String>[
+              for (final p in connected)
+                if (p.id != authorId && !voters.containsKey(p.id)) p.id,
+            ];
+          }
+          final memeIds = _memePlayerById.keys.toList();
+          return <String>[
+            for (final p in connected)
+              if (memeIds.any(
+                (id) =>
+                    _memePlayerById[id] != p.id &&
+                    !(_memeVotes[id]?.containsKey(p.id) ?? false),
+              ))
+                p.id,
+          ];
+        }
+        return <String>[
+          for (final p in connected)
+            if (!_captionVotes.containsKey(p.id)) p.id,
+        ];
+      case RoundPhase.timelineGuessing:
+        return <String>[
+          for (final p in connected)
+            if (!_timelineGuesses.containsKey(p.id)) p.id,
+        ];
+      case RoundPhase.extendPrompt:
+        return <String>[
+          for (final p in connected)
+            if (!_pendingExtension.containsKey(p.id)) p.id,
+        ];
+      case RoundPhase.lobby:
+      case RoundPhase.countdown:
+      case RoundPhase.reveal:
+      case RoundPhase.captionReveal:
+      case RoundPhase.timelineReveal:
+      case RoundPhase.podium:
+        return const <String>[];
+    }
   }
 
   /// Adds a player who scanned in while a match was running once the match
@@ -833,10 +942,12 @@ class HostGameEngine {
     if (isCorrect) {
       final remaining = totalMs - clamped;
       if (_activeMode == GameMode.zoomOut) {
-        // High-risk early lock-in: 1000 at the start, 300 at the buzzer, plus
+        // High-risk early lock-in: 20 at the start, 10 at the buzzer, plus
         // any active streak bonus.
         points =
-            300 + (700 * remaining) ~/ totalMs + _streakBonus(player.streak);
+            zoomBasePoints +
+            (zoomEarlyPoints * remaining) ~/ totalMs +
+            _streakBonus(player.streak);
       } else {
         points =
             correctBasePoints +
@@ -1009,7 +1120,8 @@ class HostGameEngine {
       if (author == null) continue;
       final votes = votesById[mapEntry.key] ?? 0;
       final points =
-          votes * 100 + (maxVotes > 0 && votes == maxVotes ? 200 : 0);
+          votes * captionVotePoints +
+          (maxVotes > 0 && votes == maxVotes ? captionWinnerBonus : 0);
       deltas[author.id] = (deltas[author.id] ?? 0) + points;
       entries.add(
         CaptionEntry(
@@ -1032,7 +1144,7 @@ class HostGameEngine {
       entries.insert(0, winner);
     }
     for (final player in _players.values) {
-      player.score += deltas[player.id] ?? 0;
+      player.score = max(0, player.score + (deltas[player.id] ?? 0));
     }
     final winners = maxVotes <= 0
         ? const <String>[]
@@ -1382,7 +1494,8 @@ class HostGameEngine {
       final up = votes.values.where((vote) => vote == MemeVote.up).length;
       final meh = votes.values.where((vote) => vote == MemeVote.meh).length;
       final down = votes.values.where((vote) => vote == MemeVote.down).length;
-      final basePoints = up * 250 + meh * 50 - down * 50;
+      final basePoints =
+          up * memeUpPoints + meh * memeMehPoints + down * memeDownPoints;
       _memeUpVotesByPlayer[author.id] =
           (_memeUpVotesByPlayer[author.id] ?? 0) + up;
       scored.add((
@@ -1402,7 +1515,7 @@ class HostGameEngine {
     for (final item in scored) {
       var points = item.basePoints;
       if (topBase > 0 && item.basePoints == topBase) {
-        points += 150;
+        points += memeWinnerBonus;
       }
       if (isFinalDoubleRound && points > 0) {
         points *= 2;
@@ -1445,7 +1558,7 @@ class HostGameEngine {
           ]
         : const <String>[];
     for (final player in _players.values) {
-      player.score += deltas[player.id] ?? 0;
+      player.score = max(0, player.score + (deltas[player.id] ?? 0));
     }
     _memeHistory.addAll(entries);
     final reveal = MemeReveal(
@@ -1533,10 +1646,15 @@ class HostGameEngine {
       }
       final monthsOff =
           ((guess.year - actualYear) * 12 + (guess.month - actualMonth)).abs();
-      final accuracy = max(0, 1000 - monthsOff * 35);
+      final accuracy = max(
+        0,
+        timelineAccuracyPoints - monthsOff * timelinePenaltyPerMonth,
+      );
       final speed = max(
         0,
-        200 - ((guess.elapsedMs / max(1, durationMs)) * 200).round(),
+        timelineSpeedPoints -
+            ((guess.elapsedMs / max(1, durationMs)) * timelineSpeedPoints)
+                .round(),
       );
       final points = accuracy + speed;
       deltas[player.id] = points;
@@ -1568,7 +1686,7 @@ class HostGameEngine {
       }
     }
     for (final player in _players.values) {
-      player.score += deltas[player.id] ?? 0;
+      player.score = max(0, player.score + (deltas[player.id] ?? 0));
     }
     entries.sort((a, b) {
       if (a.isOwner != b.isOwner) return a.isOwner ? 1 : -1;
@@ -1630,10 +1748,11 @@ class HostGameEngine {
     }
 
     final opponentGuesses = guesses.where((g) => !g.isOwnPhoto).toList();
-    final nobodyGuessed =
-        opponentGuesses.isNotEmpty && fooled == opponentGuesses.length;
+    final correctOpponents = opponentGuesses.where((g) => g.isCorrect).length;
+    final nobodyGuessed = opponentGuesses.isNotEmpty && correctOpponents == 0;
     final everyoneGuessed =
-        opponentGuesses.isNotEmpty && opponentGuesses.every((g) => g.isCorrect);
+        opponentGuesses.isNotEmpty &&
+        correctOpponents == opponentGuesses.length;
 
     MicroAward? micro;
     if (fastest != null) {
@@ -1810,7 +1929,11 @@ class HostGameEngine {
       return awards;
     }
 
-    final champion = _best(all, (p) => p.score);
+    final champion = _best(
+      all.where((p) => p.score > 0).toList(),
+      (p) => p.score,
+      tieBreaker: (p) => p.correctCount * 1000 + p.longestStreak,
+    );
     if (champion != null) {
       awards.add(
         MatchAward(
@@ -1822,10 +1945,18 @@ class HostGameEngine {
       );
     }
 
+    final multiCorrect = all
+        .where((p) => p.correctCount >= 2 && (p.averageCorrectMs ?? 0) > 0)
+        .toList();
+    final singleCorrect = all
+        .where((p) => p.correctCount > 0 && (p.averageCorrectMs ?? 0) > 0)
+        .toList();
+    final quickPool = multiCorrect.isNotEmpty ? multiCorrect : singleCorrect;
     final quick = _best(
-      all.where((p) => p.correctCount > 0).toList(),
+      quickPool,
       (p) => p.averageCorrectMs!,
       lowerIsBetter: true,
+      tieBreaker: (p) => p.correctCount,
     );
     if (quick != null) {
       awards.add(
@@ -1839,8 +1970,9 @@ class HostGameEngine {
     }
 
     final unstoppable = _best(
-      all.where((p) => p.longestStreak > 0).toList(),
+      all.where((p) => p.longestStreak >= 2).toList(),
       (p) => p.longestStreak,
+      tieBreaker: (p) => p.correctCount,
     );
     if (unstoppable != null) {
       awards.add(
@@ -1856,6 +1988,7 @@ class HostGameEngine {
     final mystery = _best(
       all.where((p) => p.wrongGuessCount > 0).toList(),
       (p) => p.wrongGuessCount,
+      tieBreaker: (p) => p.score,
     );
     if (mystery != null) {
       awards.add(
@@ -1871,6 +2004,7 @@ class HostGameEngine {
     final paparazzi = _best(
       all.where((p) => p.screenshotCount > 0).toList(),
       (p) => p.screenshotCount,
+      tieBreaker: (p) => p.score,
     );
     if (paparazzi != null) {
       awards.add(
@@ -1898,8 +2032,9 @@ class HostGameEngine {
     }
 
     final crowdFavorite = _best(
-      all.where((p) => (_memeUpVotesByPlayer[p.id] ?? 0) >= 2).toList(),
+      all.where((p) => (_memeUpVotesByPlayer[p.id] ?? 0) >= 1).toList(),
       (p) => _memeUpVotesByPlayer[p.id] ?? 0,
+      tieBreaker: (p) => p.score,
     );
     if (crowdFavorite != null) {
       awards.add(
@@ -1914,20 +2049,29 @@ class HostGameEngine {
     return List<MatchAward>.unmodifiable(awards);
   }
 
-  /// Highest value wins; ties go to the earliest joined player. When
-  /// [lowerIsBetter] the smallest value wins.
+  /// Highest value wins; ties use [tieBreaker] (higher wins) so the host does
+  /// not win every tie automatically. When [lowerIsBetter] the smallest value
+  /// wins.
   Player? _best(
     List<Player> candidates,
     int Function(Player) value, {
     bool lowerIsBetter = false,
+    int Function(Player)? tieBreaker,
   }) {
     Player? best;
     var bestValue = 0;
+    var bestTie = 0;
     for (final candidate in candidates) {
       final v = value(candidate);
-      if (best == null || (lowerIsBetter ? v < bestValue : v > bestValue)) {
+      final t = tieBreaker?.call(candidate) ?? 0;
+      final better =
+          best == null ||
+          (lowerIsBetter ? v < bestValue : v > bestValue) ||
+          (v == bestValue && t > bestTie);
+      if (better) {
         best = candidate;
         bestValue = v;
+        bestTie = t;
       }
     }
     return best;

@@ -24,7 +24,7 @@ import UIKit
     )
     channel.setStreamHandler(handler)
     FlutterMethodChannel(
-      name: "app.whotook/screenshots",
+      name: "app.whotook/screenshots_probe",
       binaryMessenger: messenger
     ).setMethodCallHandler { call, result in
       if call.method == "isSupported" {
@@ -81,7 +81,10 @@ private final class ScreenshotStreamHandler: NSObject, FlutterStreamHandler {
       object: nil,
       queue: .main
     ) { [weak self] _ in
-      self?.eventSink?(Int(Date().timeIntervalSince1970 * 1000))
+      let timestamp = Int(Date().timeIntervalSince1970 * 1000)
+      DispatchQueue.main.async {
+        self?.eventSink?(timestamp)
+      }
     }
     return nil
   }

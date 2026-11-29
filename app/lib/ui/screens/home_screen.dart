@@ -44,7 +44,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Future<void> _rejoin(LastRoom room) async {
     if (_rejoining) return;
     setState(() => _rejoining = true);
-    await ref.read(matchCoordinatorProvider).joinMatch(room.inviteUrl);
+    final coordinator = ref.read(matchCoordinatorProvider);
+    if (room.isHost && room.roomSecret.isNotEmpty) {
+      await coordinator.resumeHostedRoom(room);
+    } else {
+      await coordinator.joinMatch(room.inviteUrl);
+    }
     if (!mounted) return;
     setState(() => _rejoining = false);
   }
@@ -283,14 +288,18 @@ class _RejoinCard extends StatelessWidget {
       ),
       child: Row(
         children: <Widget>[
-          Icon(Icons.meeting_room_outlined, size: 20, color: colors.accent),
+          Icon(
+            room.isHost ? Icons.replay_rounded : Icons.meeting_room_outlined,
+            size: 20,
+            color: colors.accent,
+          ),
           const SizedBox(width: AppSpacing.s8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  l10n.lastRoom,
+                  room.isHost ? l10n.resumeHostedRoom : l10n.lastRoom,
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
@@ -312,7 +321,7 @@ class _RejoinCard extends StatelessWidget {
                     dimension: 16,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : Text(l10n.rejoin),
+                : Text(room.isHost ? l10n.resumeRoom : l10n.rejoin),
           ),
           IconButton(
             tooltip: l10n.forgetRoom,

@@ -601,7 +601,7 @@ class CaptionReveal {
   );
 }
 
-enum MemeTemplate { classic, pov, breaking, live, poster, snap, split }
+enum MemeTemplate { classic, pov, breaking, live, poster, snap, split, dating }
 
 /// One marker stroke on a sabotaged photo. Every point is normalized to the
 /// photo frame (0..1), so the same JSON paints identically on every screen.
@@ -655,6 +655,8 @@ enum SabotageStickerKind {
   devilHorns,
   halo,
   partyHat,
+  emoji,
+  speechBubble,
 }
 
 /// One placed sticker on a sabotaged photo, normalized to 0..1 coordinates.
@@ -664,23 +666,31 @@ class SabotageSticker {
     required this.x,
     required this.y,
     this.scale = 1.0,
+    this.emoji,
+    this.text,
   });
 
   final SabotageStickerKind kind;
   final double x;
   final double y;
   final double scale;
+  final String? emoji;
+  final String? text;
 
   SabotageSticker copyWith({
     SabotageStickerKind? kind,
     double? x,
     double? y,
     double? scale,
+    String? emoji,
+    String? text,
   }) => SabotageSticker(
     kind: kind ?? this.kind,
     x: x ?? this.x,
     y: y ?? this.y,
     scale: (scale ?? this.scale).clamp(0.5, 2.2),
+    emoji: emoji ?? this.emoji,
+    text: text ?? this.text,
   );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -688,6 +698,8 @@ class SabotageSticker {
     'x': double.parse(x.clamp(0.0, 1.0).toStringAsFixed(4)),
     'y': double.parse(y.clamp(0.0, 1.0).toStringAsFixed(4)),
     's': double.parse(scale.clamp(0.5, 2.2).toStringAsFixed(2)),
+    if (emoji != null && emoji!.isNotEmpty) 'e': emoji,
+    if (text != null && text!.isNotEmpty) 't': text,
   };
 
   factory SabotageSticker.fromJson(Map<String, dynamic> json) =>
@@ -699,6 +711,8 @@ class SabotageSticker {
         x: ((json['x'] as num?) ?? 0.5).toDouble().clamp(0.0, 1.0),
         y: ((json['y'] as num?) ?? 0.5).toDouble().clamp(0.0, 1.0),
         scale: ((json['s'] as num?) ?? 1.0).toDouble().clamp(0.5, 2.2),
+        emoji: json['e'] as String?,
+        text: json['t'] as String?,
       );
 }
 

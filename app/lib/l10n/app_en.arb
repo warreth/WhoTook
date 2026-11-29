@@ -176,7 +176,7 @@
   "hostStartsPhotoCheck": "The host starts the photo check when everyone is here.",
   "waitingForHostToStart": "Waiting for the host to start",
   "matchInProgressTitle": "Match in progress",
-  "matchInProgressBody": "You are in the room. The current game is finishing; you join the next one and approve your photos then.",
+  "matchInProgressBody": "You are in the room. As soon as this round finishes, you automatically join the next round.",
   "watchingLive": "Live from the table",
   "watchingRound": "Watching round {current} of {total}",
   "@watchingRound": {
@@ -1317,14 +1317,14 @@
   "sabotageStickerCensor": "Censor",
   "sabotageStickerHeart": "Heart",
   "sabotageHoldToCompare": "Hold photo to compare original",
-  "sabotagePrompt1": "Turn someone into a supervillain",
-  "sabotagePrompt2": "Hide a weird creature in the background",
-  "sabotagePrompt3": "Make it look like a movie poster",
-  "sabotagePrompt4": "Give someone a completely wrong expression",
-  "sabotagePrompt5": "Add an unexpected weather disaster",
-  "sabotagePrompt6": "Turn a random object into the hero",
-  "sabotagePrompt7": "Make it look like breaking news",
-  "sabotagePrompt8": "Add a terribly suspicious disguise",
+  "sabotagePrompt1": "Turn this photo into a cringe dating profile",
+  "sabotagePrompt2": "Expose their secret inner thoughts with a speech bubble",
+  "sabotagePrompt3": "Headline for a tabloid gossip magazine",
+  "sabotagePrompt4": "Secret undercover villain disguise",
+  "sabotagePrompt5": "Point out the biggest red flag in this photo",
+  "sabotagePrompt6": "Caught doing something wildly illegal",
+  "sabotagePrompt7": "Breaking news disaster happening right here",
+  "sabotagePrompt8": "Ruin the vibe with chaos, emojis and text",
   "standingsLabel": "Final standings",
   "finalRoundDoubleBadge": "2X FINAL ROUND",
   "memeYourOwn": "Your own sabotage. Waiting for votes.",
@@ -1422,5 +1422,38 @@
         "type": "String"
       }
     }
-  }
+  },
+  "roundStandingsTitle": "Standings",
+  "waitingOnPlayers": "Waiting on: {names}",
+  "@waitingOnPlayers": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "revealCorrectCount": "{correct} of {total} guessed right",
+  "@revealCorrectCount": {
+    "placeholders": {
+      "correct": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "countdownHintZoomOut": "Guess early while the photo zooms out",
+  "countdownHintMakeItMeme": "Write the funniest meme for the photo",
+  "countdownHintPhotoSabotage": "Sabotage the photo with text, emojis and markers",
+  "countdownHintCaptionThis": "Write the funniest caption for the photo",
+  "countdownHintTimeTraveler": "Guess the month and year this photo was taken",
+  "templateDating": "Dating",
+  "memeDatingTopLabel": "Opening line / Name",
+  "memeDatingBottomLabel": "Bio / Tagline",
+  "sabotageAddTextOrEmoji": "Text / Emoji",
+  "sabotageAddTextTitle": "Add speech bubble or emoji",
+  "sabotageAddTextHint": "Type a funny line or pick any emoji...",
+  "sabotageStickerCustomText": "Speech bubble",
+  "sabotageStickerEmoji": "Emoji",
+  "resumeHostedRoom": "Previous hosted room",
+  "resumeRoom": "Resume",
+  "youTag": "You",
+  "datingDistance": "2 km away"
 }
