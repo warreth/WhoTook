@@ -20,6 +20,7 @@ class SetupScaffold extends StatelessWidget {
     this.primaryEnabled = true,
     this.busy = false,
     this.notice,
+    this.fitViewport = false,
   });
 
   final int step;
@@ -31,6 +32,7 @@ class SetupScaffold extends StatelessWidget {
   final bool primaryEnabled;
   final bool busy;
   final Widget? notice;
+  final bool fitViewport;
 
   @override
   Widget build(BuildContext context) {
@@ -91,39 +93,87 @@ class SetupScaffold extends StatelessWidget {
                     child: _StepRail(step: step),
                   ),
                   Expanded(
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.s20,
-                        AppSpacing.s12,
-                        AppSpacing.s20,
-                        AppSpacing.s24,
-                      ),
-                      children: <Widget>[
-                        Text(
-                          title,
-                          style: gameDisplay(
-                            size: 34,
-                            height: 1.02,
-                            color: colors.ink,
-                            letterSpacing: -1,
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final textScale = MediaQuery.textScalerOf(context).scale(1);
+                        final lockViewport =
+                            fitViewport &&
+                            textScale <= 1.3 &&
+                            constraints.maxHeight >= 360;
+                        if (lockViewport) {
+                          return Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSpacing.s20,
+                              AppSpacing.s8,
+                              AppSpacing.s20,
+                              10,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: <Widget>[
+                                Text(
+                                  title,
+                                  style: gameDisplay(
+                                    size: 28,
+                                    height: 1.02,
+                                    color: colors.ink,
+                                    letterSpacing: -0.8,
+                                  ),
+                                ),
+                                const SizedBox(height: AppSpacing.s4),
+                                Text(
+                                  subtitle,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    height: 1.3,
+                                    color: colors.ink2,
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Expanded(child: child),
+                                if (notice != null) ...<Widget>[
+                                  const SizedBox(height: AppSpacing.s8),
+                                  notice!,
+                                ],
+                              ],
+                            ),
+                          );
+                        }
+                        return ListView(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.s20,
+                            AppSpacing.s12,
+                            AppSpacing.s20,
+                            AppSpacing.s24,
                           ),
-                        ),
-                        const SizedBox(height: AppSpacing.s4),
-                        Text(
-                          subtitle,
-                          style: TextStyle(
-                            fontSize: 14,
-                            height: 1.4,
-                            color: colors.ink2,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.s20),
-                        child,
-                        if (notice != null) ...<Widget>[
-                          const SizedBox(height: AppSpacing.s12),
-                          notice!,
-                        ],
-                      ],
+                          children: <Widget>[
+                            Text(
+                              title,
+                              style: gameDisplay(
+                                size: 34,
+                                height: 1.02,
+                                color: colors.ink,
+                                letterSpacing: -1,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.s4),
+                            Text(
+                              subtitle,
+                              style: TextStyle(
+                                fontSize: 14,
+                                height: 1.4,
+                                color: colors.ink2,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.s20),
+                            child,
+                            if (notice != null) ...<Widget>[
+                              const SizedBox(height: AppSpacing.s12),
+                              notice!,
+                            ],
+                          ],
+                        );
+                      },
                     ),
                   ),
                 ],

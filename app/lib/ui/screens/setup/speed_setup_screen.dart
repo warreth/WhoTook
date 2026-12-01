@@ -8,6 +8,7 @@ import '../../../core/models/models.dart';
 import '../../../core/theme/whotook_theme.dart';
 import '../../../l10n/l10n.dart';
 import '../../../state/providers.dart';
+import '../../widgets/game_widgets.dart';
 import 'setup_scaffold.dart';
 
 class SpeedSetupScreen extends ConsumerStatefulWidget {
@@ -81,6 +82,7 @@ String _subtitle(GameMode mode, AppLocalizations l10n) => switch (mode) {
   GameMode.makeItMeme => l10n.paceMemeSubtitle,
   GameMode.photoSabotage => l10n.paceSabotageSubtitle,
   GameMode.timeTraveler => l10n.paceTimelineSubtitle,
+  GameMode.captionMatch => l10n.paceCaptionMatchSubtitle,
   GameMode.mixedParty => l10n.paceMixedSubtitle,
 };
 
@@ -226,6 +228,26 @@ List<_PaceOption> _paceOptions(GameMode mode, AppLocalizations l10n) =>
           icon: Icons.hourglass_empty,
         ),
       ],
+      GameMode.captionMatch => <_PaceOption>[
+        _PaceOption(
+          pace: GamePace.fast,
+          blurb: l10n.paceFastCaptionMatch,
+          seconds: GamePace.fast.captionMatchSeconds,
+          icon: Icons.bolt_outlined,
+        ),
+        _PaceOption(
+          pace: GamePace.normal,
+          blurb: l10n.paceNormalCaptionMatch,
+          seconds: GamePace.normal.captionMatchSeconds,
+          icon: Icons.auto_awesome_outlined,
+        ),
+        _PaceOption(
+          pace: GamePace.slow,
+          blurb: l10n.paceSlowCaptionMatch,
+          seconds: GamePace.slow.captionMatchSeconds,
+          icon: Icons.hourglass_empty,
+        ),
+      ],
       GameMode.mixedParty => <_PaceOption>[
         _PaceOption(
           pace: GamePace.fast,
@@ -263,6 +285,8 @@ class _PaceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = WhoTookColors.of(context);
     final l10n = context.l10n;
+    final ink = selected ? GamePalette.onGold : colors.ink;
+    final ink2 = selected ? GamePalette.onGoldMuted : colors.ink2;
     return Semantics(
       selected: selected,
       button: true,
@@ -273,67 +297,116 @@ class _PaceCard extends StatelessWidget {
             : l10n.secondsShort(option.seconds!),
         option.blurb,
       ),
-      child: Material(
-        color: selected ? colors.raised : colors.card,
-        borderRadius: BorderRadius.circular(AppRadii.rCard),
-        child: InkWell(
-          onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppRadii.rCard),
-          child: Container(
-            height: 76,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppRadii.rCard),
-              border: Border.all(
-                color: selected ? colors.accent : colors.hairline,
-              ),
+          boxShadow: <BoxShadow>[
+            BoxShadow(
+              color: selected ? GamePalette.onGold : colors.ink,
+              offset: const Offset(0, 4),
+              blurRadius: 0,
             ),
-            child: Row(
-              children: <Widget>[
-                Icon(
-                  option.icon,
-                  size: 22,
-                  color: selected ? colors.accent : colors.ink2,
-                ),
-                const SizedBox(width: AppSpacing.s12),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        _paceLabel(l10n, option.pace),
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        option.blurb,
-                        style: TextStyle(fontSize: 12, color: colors.ink2),
-                      ),
-                    ],
-                  ),
-                ),
-                Text(
-                  option.seconds == null
-                      ? l10n.mixed
-                      : l10n.secondsShort(option.seconds!),
-                  style: tabularFigures(
-                    TextStyle(
-                      fontFamily: 'JetBrainsMono',
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                      color: selected ? colors.accent : colors.ink2,
+          ],
+        ),
+        child: Material(
+          color: selected ? GamePalette.gold : colors.card,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadii.rCard),
+            side: BorderSide(color: ink, width: 2),
+          ),
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.s16,
+                vertical: 14,
+              ),
+              child: Row(
+                children: <Widget>[
+                  Container(
+                    width: 38,
+                    height: 38,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: selected ? GamePalette.onGold : colors.raised,
+                      borderRadius: BorderRadius.circular(AppRadii.rSm),
+                    ),
+                    child: Icon(
+                      option.icon,
+                      size: 20,
+                      color: selected ? GamePalette.gold : colors.ink2,
                     ),
                   ),
-                ),
-                if (selected) ...<Widget>[
+                  const SizedBox(width: AppSpacing.s12),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          _paceLabel(l10n, option.pace),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.2,
+                            color: ink,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          option.blurb,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            height: 1.25,
+                            color: ink2,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                   const SizedBox(width: AppSpacing.s8),
-                  Icon(Icons.check, size: 18, color: colors.accent),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: selected ? GamePalette.onGold : colors.raised,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: selected
+                            ? GamePalette.onGold
+                            : colors.hairline,
+                        width: 1.5,
+                      ),
+                    ),
+                    child: Text(
+                      option.seconds == null
+                          ? l10n.mixed
+                          : l10n.secondsShort(option.seconds!),
+                      style: tabularFigures(
+                        TextStyle(
+                          fontFamily: 'JetBrainsMono',
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: selected ? GamePalette.gold : colors.ink,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.s8),
+                  Icon(
+                    selected ? Icons.check_circle : Icons.circle_outlined,
+                    size: 18,
+                    color: selected ? GamePalette.onGold : colors.ink3,
+                  ),
                 ],
-              ],
+              ),
             ),
           ),
         ),

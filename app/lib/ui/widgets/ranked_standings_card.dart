@@ -7,6 +7,15 @@ import '../../state/match_coordinator.dart';
 import 'common.dart';
 import 'game_widgets.dart';
 
+/// Compact per-player round subtitle rendered inside [RankedStandingsCard].
+class StandingDetail {
+  const StandingDetail({required this.label, this.icon, this.color});
+
+  final String label;
+  final IconData? icon;
+  final Color? color;
+}
+
 /// Crystal-clear ranked standings shown at the end of every round across all
 /// modes. Sorted by total points descending so players always know who leads,
 /// even when round deltas are all zero.
@@ -17,12 +26,14 @@ class RankedStandingsCard extends StatelessWidget {
     required this.scoreDeltas,
     required this.state,
     this.ownerId,
+    this.details = const <String, StandingDetail>{},
   });
 
   final List<Player> players;
   final Map<String, int> scoreDeltas;
   final MatchUiState state;
   final String? ownerId;
+  final Map<String, StandingDetail> details;
 
   @override
   Widget build(BuildContext context) {
@@ -86,6 +97,7 @@ class RankedStandingsCard extends StatelessWidget {
                 sorted[i].id,
                 sorted[i].name,
               ),
+              detail: details[sorted[i].id],
             ),
             if (i != sorted.length - 1) const SizedBox(height: 6),
           ],
@@ -104,6 +116,7 @@ class _StandingRow extends StatelessWidget {
     required this.isLocal,
     required this.isOwner,
     required this.avatarPhoto,
+    this.detail,
   });
 
   final int rank;
@@ -113,6 +126,7 @@ class _StandingRow extends StatelessWidget {
   final bool isLocal;
   final bool isOwner;
   final String? avatarPhoto;
+  final StandingDetail? detail;
 
   @override
   Widget build(BuildContext context) {
@@ -183,47 +197,80 @@ class _StandingRow extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Flexible(
-                  child: Text(
-                    player.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: colors.ink,
-                    ),
-                  ),
-                ),
-                if (isLocal) ...<Widget>[
-                  const SizedBox(width: 4),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 5,
-                      vertical: 1,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.accent.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      l10n.youTag,
-                      style: TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w700,
-                        color: colors.accent,
+                Row(
+                  children: <Widget>[
+                    Flexible(
+                      child: Text(
+                        player.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: colors.ink,
+                        ),
                       ),
                     ),
-                  ),
-                ],
-                if (isOwner) ...<Widget>[
-                  const SizedBox(width: 4),
-                  const Icon(
-                    Icons.photo_camera,
-                    size: 12,
-                    color: GamePalette.goldDeep,
+                    if (isLocal) ...<Widget>[
+                      const SizedBox(width: 4),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colors.accent.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          l10n.youTag,
+                          style: TextStyle(
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w700,
+                            color: colors.accent,
+                          ),
+                        ),
+                      ),
+                    ],
+                    if (isOwner) ...<Widget>[
+                      const SizedBox(width: 4),
+                      const Icon(
+                        Icons.photo_camera,
+                        size: 12,
+                        color: GamePalette.goldDeep,
+                      ),
+                    ],
+                  ],
+                ),
+                if (detail != null) ...<Widget>[
+                  const SizedBox(height: 1),
+                  Row(
+                    children: <Widget>[
+                      if (detail!.icon != null) ...<Widget>[
+                        Icon(
+                          detail!.icon,
+                          size: 11,
+                          color: detail!.color ?? colors.ink2,
+                        ),
+                        const SizedBox(width: 3),
+                      ],
+                      Flexible(
+                        child: Text(
+                          detail!.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: detail!.color ?? colors.ink2,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ],

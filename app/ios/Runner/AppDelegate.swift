@@ -1,4 +1,5 @@
 import Flutter
+import StoreKit
 import UIKit
 
 @main
@@ -44,23 +45,61 @@ import UIKit
         result(FlutterMethodNotImplemented)
         return
       }
-      result(self?.receiptEnvironment() ?? "sideloaded")
+      guard let self else {
+        result("sideloaded")
+        return
+      }
+      self.resolveReceiptEnvironment { env in
+        result(env)
+      }
     }
   }
 
-  /// TestFlight installs carry a sandboxReceipt, App Store installs a receipt.
-  /// AltStore/SideStore/TrollStore re-signs have no App Store receipt.
-  private func receiptEnvironment() -> String {
-    guard let receipt = Bundle.main.appStoreReceiptURL else {
-      return "sideloaded"
+  /// TestFlight installs carry a sandboxReceipt or StoreKit 2 sandbox
+  /// AppTransaction, App Store installs carry production receipts.
+  /// AltStore/SideStore/TrollStore re-signs have neither.
+  private func resolveReceiptEnvironment(completion: @escaping (String) -> Void) {
+    if let receipt = Bundle.main.appStoreReceiptURL {
+      if receipt.lastPathComponent == "sandboxReceipt" {
+        completion("testflight")
+        return
+      }
+      if FileManager.default.fileExists(atPath: receipt.path) {
+        completion("app_store")
+        return
+      }
     }
-    if receipt.lastPathComponent == "sandboxReceipt" {
-      return "testflight"
+    if #available(iOS 16.0, *) {
+      Task {
+        do {
+          let verification = try await AppTransaction.shared
+          let tx: AppTransaction
+          switch verification {
+          case .verified(let verified):
+            tx = verified
+          case .unverified(let unverified, _):
+            tx = unverified
+          }
+          let env: String
+          if tx.environment == .production {
+            env = "app_store"
+          } else if tx.environment == .sandbox {
+            env = "testflight"
+          } else {
+            env = "sideloaded"
+          }
+          DispatchQueue.main.async {
+            completion(env)
+          }
+        } catch {
+          DispatchQueue.main.async {
+            completion("sideloaded")
+          }
+        }
+      }
+      return
     }
-    if FileManager.default.fileExists(atPath: receipt.path) {
-      return "app_store"
-    }
-    return "sideloaded"
+    completion("sideloaded")
   }
 }
 

@@ -18,6 +18,7 @@ class WhoTookColors extends ThemeExtension<WhoTookColors> {
     required this.positive,
     required this.negative,
     required this.hairline,
+    this.roomThemeWireId = 'classic_party',
   });
 
   final Color bg;
@@ -36,6 +37,7 @@ class WhoTookColors extends ThemeExtension<WhoTookColors> {
   final Color positive;
   final Color negative;
   final Color hairline;
+  final String roomThemeWireId;
 
   /// Warm Contact Sheet.
   static const WhoTookColors light = WhoTookColors(
@@ -89,6 +91,7 @@ class WhoTookColors extends ThemeExtension<WhoTookColors> {
     Color? positive,
     Color? negative,
     Color? hairline,
+    String? roomThemeWireId,
   }) => WhoTookColors(
     bg: bg ?? this.bg,
     card: card ?? this.card,
@@ -103,6 +106,7 @@ class WhoTookColors extends ThemeExtension<WhoTookColors> {
     positive: positive ?? this.positive,
     negative: negative ?? this.negative,
     hairline: hairline ?? this.hairline,
+    roomThemeWireId: roomThemeWireId ?? this.roomThemeWireId,
   );
 
   @override
@@ -124,6 +128,7 @@ class WhoTookColors extends ThemeExtension<WhoTookColors> {
       positive: Color.lerp(positive, other.positive, t)!,
       negative: Color.lerp(negative, other.negative, t)!,
       hairline: Color.lerp(hairline, other.hairline, t)!,
+      roomThemeWireId: t < 0.5 ? roomThemeWireId : other.roomThemeWireId,
     );
   }
 }

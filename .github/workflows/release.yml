@@ -381,7 +381,19 @@ jobs:
           </plist>
           EOF
 
-      - name: Export the signed App Store IPA from the same archive
+      - name: Build the StoreKit archive for TestFlight and App Store
+        if: needs.gate.outputs.ios_sign == 'true'
+        working-directory: app
+        run: |
+          # Rebuild the signed Store binary with StoreKit billing enabled
+          # (the unsigned FFOSS artifact was already packaged above).
+          rm -rf build/ios/archive
+          flutter build ipa --release --no-codesign \
+            --build-number "$BUILD" \
+            --dart-define=FFOSS_BUILD=false \
+            --dart-define=WHOTOOK_DISTRIBUTION=store
+
+      - name: Export the signed App Store IPA
         id: sign
         if: needs.gate.outputs.ios_sign == 'true'
         run: |

@@ -74,7 +74,7 @@
   },
   "invalidInvite": "That invite is not valid. Scan the QR code again.",
   "chooseGame": "Choose the game",
-  "chooseGameSubtitle": "Classic, Zoom-Out, Make It Meme, Foto-Sabotage, Time Traveler or a bit of everything.",
+  "chooseGameSubtitle": "Pick a single mode or mix your favorites.",
   "nextRounds": "Next: rounds",
   "howManyRounds": "How many rounds?",
   "roundsSubtitle": "Short and sharp. You can always add five more at the podium.",
@@ -481,7 +481,7 @@
   },
   "quickestDraw": "Quickest draw",
   "longestStreak": "Longest streak",
-  "masterOfMystery": "Unguessable Photo 🕵️",
+  "masterOfMystery": "Unguessable Photo",
   "awardWrongGuesses": "{count, plural, =1{1 wrong guess} other{{count} wrong guesses}}",
   "@awardWrongGuesses": {
     "placeholders": {
@@ -498,7 +498,7 @@
       }
     }
   },
-  "guessedWrong": "Guessed {name} ❌",
+  "guessedWrong": "Guessed {name}",
   "@guessedWrong": {
     "placeholders": {
       "name": {
@@ -506,9 +506,9 @@
       }
     }
   },
-  "guessedCorrectly": "Guessed right ✓",
-  "noGuessMade": "No guess ⏳",
-  "tapToZoom": "🔍 Tap to zoom",
+  "guessedCorrectly": "Guessed right",
+  "noGuessMade": "No guess",
+  "tapToZoom": "Tap to zoom",
   "tapToZoomBody": "Pinch to inspect the details",
   "paparazzi": "Paparazzi",
   "smoothPlanter": "Smooth planter",
@@ -776,11 +776,9 @@
   "modeClassicBlurb": "Guess who took it.",
   "modeCaptionThisBlurb": "Write the funniest caption.",
   "modeTimeTravelerBlurb": "Guess the year and month.",
-  "modeMixedPartyBlurb": "All five, shuffled.",
+  "modeMixedPartyBlurb": "All 6 games, shuffled.",
   "modeZoomOutBlurb": "Guess the photo as it zooms out.",
   "modePhotoSabotageBlurb": "Edit the same photo with markers and stickers.",
-  "mixedModesLabel": "Mixed Party modes",
-  "mixedModesHint": "Pick at least two. Rounds stay balanced and never repeat the same mode twice in a row.",
   "mixedModesMinimum": "Keep at least two modes in Mixed Party.",
   "modeSemantic": "{label}. {blurb}",
   "@modeSemantic": {
@@ -1175,7 +1173,7 @@
   },
   "roomThemeFree": "Free for everyone",
   "roomThemePreviewHint": "Tap a theme to preview it live on the lobby.",
-  "roomThemePreviewing": "👀 Previewing \"{theme}\"",
+  "roomThemePreviewing": "Previewing \"{theme}\"",
   "@roomThemePreviewing": {
     "placeholders": {
       "theme": {
@@ -1183,8 +1181,8 @@
       }
     }
   },
-  "roomThemeApply": "✓ Apply Theme to Room",
-  "roomThemeUnlockPass": "🔓 Unlock Party Pass ({price}) to use in match",
+  "roomThemeApply": "Apply Theme to Room",
+  "roomThemeUnlockPass": "Unlock Party Pass ({price}) to use in match",
   "@roomThemeUnlockPass": {
     "placeholders": {
       "price": {
@@ -1455,5 +1453,189 @@
   "resumeHostedRoom": "Previous hosted room",
   "resumeRoom": "Resume",
   "youTag": "You",
-  "datingDistance": "2 km away"
+  "datingDistance": "2 km away",
+  "modeCaptionMatch": "Caption Match",
+  "modeCaptionMatchBlurb": "Pick the funniest photo for the prompt.",
+  "countdownHintCaptionMatch": "Pick the best photo from your hand for the prompt",
+  "paceCaptionMatchSubtitle": "Pick the best match from 4 photos.",
+  "paceFastCaptionMatch": "Instant instinct.",
+  "paceNormalCaptionMatch": "Enough time to zoom and compare.",
+  "paceSlowCaptionMatch": "Examine every pixel.",
+  "captionMatchSplash1": "Which photo fits best?",
+  "captionMatchSplash2": "Find the perfect match!",
+  "captionMatchSplash3": "Caption Match time!",
+  "captionMatchBadge": "CAPTION",
+  "captionMatchLockIn": "Lock in photo",
+  "captionMatchWaitingCount": "Waiting for players: {done}/{total}",
+  "@captionMatchWaitingCount": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "captionMatchSubmitted": "Photo locked in! Waiting for the rest...",
+  "captionMatchPreparing": "Dealing 4 secret photos to your hand...",
+  "captionMatchZoomTooltip": "Zoom photo",
+  "winningCaptionMatchTitle": "BEST MATCH",
+  "captionMatchSave": "Save combo",
+  "captionMatchVoteSubtitle": "Upvote, Meh or Downvote each match.",
+  "mixedPartyCountBlurb": "{count} games shuffled",
+  "@mixedPartyCountBlurb": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "customizeMixedModes": "Customize ({selected}/{total})",
+  "@customizeMixedModes": {
+    "placeholders": {
+      "selected": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "mixedModesSheetTitle": "Customize Mixed Party",
+  "mixedModesSheetSubtitle": "Choose which modes join the shuffle (minimum 2).",
+  "modeNewBadge": "NEW",
+  "captionSpiceLabel": "Caption vibe",
+  "captionSpiceHint": "Pick how bold the Caption Match prompts get.",
+  "captionSpiceFamily": "Family",
+  "captionSpiceFamilyBlurb": "Clean & safe",
+  "captionSpiceParty": "Party",
+  "captionSpicePartyBlurb": "Wild & chaotic",
+  "captionSpiceSpicy": "18+",
+  "captionSpiceSpicyBlurb": "Bold & cheeky",
+  "captionMatchSwapHand": "New 4 photos",
+  "captionMatchPrompt0": "POV: you accidentally sent this to the family group chat",
+  "captionMatchPrompt1": "My last brain cell trying to concentrate",
+  "captionMatchPrompt2": "The real reason I showed up ten minutes late",
+  "captionMatchPrompt3": "When someone says: 'just act totally normal'",
+  "captionMatchPrompt4": "My LinkedIn photo vs. how I actually look",
+  "captionMatchPrompt5": "Expectation vs. reality of my holiday deal",
+  "captionMatchPrompt6": "Live footage from inside my head during a quiz",
+  "captionMatchPrompt7": "Me acting surprised when old gossip comes up",
+  "captionMatchPrompt8": "When someone snaps a photo before you are ready",
+  "captionMatchPrompt9": "Me pretending to listen while completely zoned out",
+  "captionMatchPrompt10": "How my diet is going after two days",
+  "captionMatchPrompt11": "My energy level every Monday at 09:00",
+  "captionMatchPrompt12": "Me waiting at the window for food delivery",
+  "captionMatchPrompt13": "When a friend says 'trust me, I know a shortcut'",
+  "captionMatchPrompt14": "My bank account right after paying rent",
+  "captionMatchPrompt15": "The photo my friends print on my birthday card",
+  "captionMatchPrompt16": "How I mentally leave every boring meeting",
+  "captionMatchPrompt17": "POV: you spot someone you know at the supermarket",
+  "captionMatchPrompt18": "When you open the front camera by accident",
+  "captionMatchPrompt19": "This requires zero further explanation",
+  "captionMatchPrompt20": "Me telling myself just one more episode",
+  "captionMatchPrompt21": "How my posture looks after six hours on the sofa",
+  "captionMatchPrompt22": "Me trying to find my phone while holding it",
+  "captionMatchPrompt23": "What my alarm clock has to look at every morning",
+  "captionMatchPrompt24": "Me checking who took the last slice of pizza",
+  "captionMatchPrompt25": "When the Wi-Fi drops right before winning",
+  "captionMatchPrompt26": "The calm right before a terrible idea",
+  "captionMatchPrompt27": "POV: you dropped your phone straight onto your nose",
+  "captionMatchPrompt28": "My weekend summed up in a single picture",
+  "captionMatchPrompt29": "How I look when someone says 'smile naturally'",
+  "captionMatchPrompt30": "The photo I definitely did not give permission for",
+  "captionMatchPrompt31": "Top 10 moments captured one second before chaos",
+  "captionMatchPrompt32": "Frame this masterpiece and hang it in a museum",
+  "captionMatchPrompt33": "What the webcam witness sees while I type",
+  "captionMatchPrompt34": "Proof that aliens skipped our neighborhood",
+  "captionMatchPrompt35": "What happens after 'let us grab just one quick drink'",
+  "captionMatchPrompt36": "My Uber driver after this exact trip: 1 star",
+  "captionMatchPrompt37": "POV: you open your camera roll on Sunday morning",
+  "captionMatchPrompt38": "Why nobody trusts me with the auxiliary cable anymore",
+  "captionMatchPrompt39": "My biggest red flag captured in high definition",
+  "captionMatchPrompt40": "The last thing my ex saw before getting blocked",
+  "captionMatchPrompt41": "What I text at 2 AM vs. what I regret at 10 AM",
+  "captionMatchPrompt42": "This belongs in the court case against me",
+  "captionMatchPrompt43": "How our polite dinner ended at 4 in the morning",
+  "captionMatchPrompt44": "POV: your friends found your finsta account",
+  "captionMatchPrompt45": "The vibe when someone says 'shots are on me'",
+  "captionMatchPrompt46": "My guardian angel giving up on me right here",
+  "captionMatchPrompt47": "Why my name is whispered in the quiet group chat",
+  "captionMatchPrompt48": "Me trying to act sober in front of security",
+  "captionMatchPrompt49": "The exact face I make when someone pays a round",
+  "captionMatchPrompt50": "What the dating app algorithm refuses to show you",
+  "captionMatchPrompt51": "Zero survival instincts, pure main-character delusion",
+  "captionMatchPrompt52": "Album cover for the most questionable year of my life",
+  "captionMatchPrompt53": "The moment you realize it was sent to 'All Contacts'",
+  "captionMatchPrompt54": "How I explain my Saturday night to human resources",
+  "captionMatchPrompt55": "Me ignoring every single warning label in life",
+  "captionMatchPrompt56": "POV: the bartender takes away your water glass",
+  "captionMatchPrompt57": "The reason we are no longer welcome at that karaoke bar",
+  "captionMatchPrompt58": "My dating profile headline if I stopped lying",
+  "captionMatchPrompt59": "When someone asks 'so what did you two do last night?'",
+  "captionMatchPrompt60": "This photo radiates bad life choices",
+  "captionMatchPrompt61": "Me trying to read the bill after bottomless brunch",
+  "captionMatchPrompt62": "What 'going home early' actually looked like",
+  "captionMatchPrompt63": "POV: your screen time report goes public",
+  "captionMatchPrompt64": "The look of someone who definitely did not stop at two",
+  "captionMatchPrompt65": "Why my neighbors silently judge my Sunday mornings",
+  "captionMatchPrompt66": "Me defending a friend who is completely in the wrong",
+  "captionMatchPrompt67": "When the party lights turn on and reality hits",
+  "captionMatchPrompt68": "True definition of zero shame and questionable pride",
+  "captionMatchPrompt69": "Here is my official alibi, your honor",
+  "captionMatchPrompt70": "POV: walking home at 7 AM in last night's outfit",
+  "captionMatchPrompt71": "What my partner sees at the worst possible angle",
+  "captionMatchPrompt72": "The vibe that got me ghosted before dessert",
+  "captionMatchPrompt73": "My honest reaction to 'come over, nobody is home'",
+  "captionMatchPrompt74": "Proof my browser history should stay encrypted forever",
+  "captionMatchPrompt75": "When you accidentally swipe right on your own friend",
+  "captionMatchPrompt76": "The energy I bring after three tequila shots and no dinner",
+  "captionMatchPrompt77": "POV: checking who stayed over before brushing your teeth",
+  "captionMatchPrompt78": "This picture alone would shock my therapist",
+  "captionMatchPrompt79": "When someone says 'I usually do not do this'",
+  "captionMatchPrompt80": "My toxic trait summed up as a visual warning",
+  "captionMatchPrompt81": "What 'we just cuddled and talked' actually looked like",
+  "captionMatchPrompt82": "The look right before making an unforgivable booty call",
+  "captionMatchPrompt83": "Why my dating profile gets reported for chaos",
+  "captionMatchPrompt84": "POV: you find your match's real height in person",
+  "captionMatchPrompt85": "Me regretting every spicy text from 3:14 AM",
+  "captionMatchPrompt86": "What happens when the hotel key stops working at midnight",
+  "captionMatchPrompt87": "Instant turn-off caught on camera",
+  "captionMatchPrompt88": "The photo I definitely cropped my ex out of",
+  "captionMatchPrompt89": "When 'Netflix and chill' actually includes zero Netflix",
+  "captionMatchPrompt90": "My last ounce of dignity quietly leaving the chat",
+  "captionMatchPrompt91": "POV: hearing footsteps while sneaking out early",
+  "captionMatchPrompt92": "Why I only date people who do not know my backstory",
+  "captionMatchPrompt93": "Me reading a thirsty DM twice just to be sure",
+  "captionMatchPrompt94": "The exact mood after bad flirting still somehow worked",
+  "captionMatchPrompt95": "Warning: zero morals left after midnight",
+  "captionMatchPrompt96": "When your situationship asks 'what are we?'",
+  "captionMatchPrompt97": "This image smells like cheap perfume and bad decisions",
+  "captionMatchPrompt98": "POV: unlocking the hidden album by mistake",
+  "captionMatchPrompt99": "What my camera roll looks like to a detective",
+  "captionMatchPrompt100": "Me pretending that was totally part of the foreplay",
+  "captionMatchPrompt101": "The look you give across a crowded bar at last call",
+  "captionMatchPrompt102": "Proof that my type is strictly red flags",
+  "captionMatchPrompt103": "When the Uber arrives right in the middle of drama",
+  "captionMatchPrompt104": "If my wildest secret had a cover photo",
+  "roomThemeClassicPartyBlurb": "Warm & playful",
+  "roomThemeMidnightArcadeBlurb": "Dark & cyan glow",
+  "roomThemeCyberNeonBlurb": "Hot pink & violet",
+  "roomThemeRetroPolaroidBlurb": "Cream & vintage film",
+  "roomThemePubKroegBlurb": "Amber & pub glow",
+  "roomThemeInspectFull": "Full screen",
+  "roomThemeShowList": "Show themes",
+  "soundboardPreviewHint": "Preview mode: tap a pad to hear it locally. With Party Pass everyone hears it live.",
+  "soundboardPreviewBadge": "PREVIEW",
+  "soundboardLobbyTitle": "Live Soundboard",
+  "soundboardUnlockButton": "Unlock with Party Pass ({price})",
+  "@soundboardUnlockButton": {
+    "description": "Button to unlock Party Pass from the lobby soundboard preview",
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -80,6 +80,8 @@ class MemeCard {
     this.points = 0,
     this.isWinner = false,
     this.isSabotage = false,
+    this.isCaptionMatch = false,
+    this.promptIndex,
     this.strokes = const <SabotageStroke>[],
     this.stickers = const <SabotageSticker>[],
   });
@@ -102,6 +104,8 @@ class MemeCard {
   final int points;
   final bool isWinner;
   final bool isSabotage;
+  final bool isCaptionMatch;
+  final int? promptIndex;
   final List<SabotageStroke> strokes;
   final List<SabotageSticker> stickers;
 
@@ -125,6 +129,8 @@ class MemeCard {
         points: points,
         isWinner: isWinner ?? this.isWinner,
         isSabotage: isSabotage,
+        isCaptionMatch: isCaptionMatch,
+        promptIndex: promptIndex,
         strokes: strokes,
         stickers: stickers,
       );
@@ -148,6 +154,8 @@ class MemeCard {
     'points': points,
     'isWinner': isWinner,
     'isSabotage': isSabotage,
+    if (isCaptionMatch) 'isCaptionMatch': true,
+    if (promptIndex != null) 'promptIndex': promptIndex,
     'strokes': strokes.map((stroke) => stroke.toJson()).toList(),
     'stickers': stickers.map((sticker) => sticker.toJson()).toList(),
   };
@@ -174,6 +182,8 @@ class MemeCard {
     points: json['points'] as int? ?? 0,
     isWinner: json['isWinner'] as bool? ?? false,
     isSabotage: json['isSabotage'] as bool? ?? false,
+    isCaptionMatch: json['isCaptionMatch'] as bool? ?? false,
+    promptIndex: json['promptIndex'] as int?,
     strokes: (json['strokes'] as List<dynamic>? ?? const <dynamic>[])
         .whereType<Map<String, dynamic>>()
         .map(SabotageStroke.fromJson)
@@ -769,6 +779,7 @@ class MatchCoordinator {
     this.captionRevealDuration = const Duration(seconds: 10),
     this.memeTallyDuration = const Duration(milliseconds: 2500),
     Duration? sabotageDuration,
+    Duration? captionMatchDuration,
     this.emptyMemeAdvanceDuration = const Duration(milliseconds: 2500),
     this.timelineRevealDuration = const Duration(seconds: 10),
     this.extendWindow = const Duration(seconds: 10),
@@ -784,7 +795,8 @@ class MatchCoordinator {
            ),
        _screenshots = screenshots ?? ScreenshotDetector(),
        _roundDurationOverride = roundDuration,
-       _sabotageDurationOverride = sabotageDuration;
+       _sabotageDurationOverride = sabotageDuration,
+       _captionMatchDurationOverride = captionMatchDuration;
 
   final PhotoLibraryService _photos;
   final SettingsRepository _settings;
@@ -843,6 +855,7 @@ class MatchCoordinator {
 
   /// Drawing window for Foto-Sabotage, overridden in fast simulation tests.
   final Duration? _sabotageDurationOverride;
+  final Duration? _captionMatchDurationOverride;
   final Duration emptyMemeAdvanceDuration;
   final Duration timelineRevealDuration;
   final Duration extendWindow;
@@ -850,6 +863,12 @@ class MatchCoordinator {
   Duration get sabotageDuration =>
       _sabotageDurationOverride ??
       Duration(seconds: (_engine?.config ?? _state.config).pace.sabotageSeconds);
+
+  Duration get captionMatchDuration =>
+      _captionMatchDurationOverride ??
+      Duration(
+        seconds: (_engine?.config ?? _state.config).pace.captionMatchSeconds,
+      );
 
   /// The live round length, following the lobby timer once the engine exists.
   Duration get effectiveRoundDuration =>
@@ -971,7 +990,9 @@ class MatchCoordinator {
   HostGameEngine? get engine => _engine;
 
   bool _isMemeStyle(GameMode mode) =>
-      mode == GameMode.makeItMeme || mode == GameMode.photoSabotage;
+      mode == GameMode.makeItMeme ||
+      mode == GameMode.photoSabotage ||
+      mode == GameMode.captionMatch;
 
   /// Simulates a network drop without ending the room.
   @visibleForTesting
@@ -1553,6 +1574,7 @@ class MatchCoordinator {
     switch (config.mode) {
       case GameMode.makeItMeme:
       case GameMode.photoSabotage:
+      case GameMode.captionMatch:
       case GameMode.captionThis:
         return true;
       case GameMode.mixedParty:
@@ -1560,6 +1582,7 @@ class MatchCoordinator {
           (mode) =>
               mode == GameMode.makeItMeme ||
               mode == GameMode.photoSabotage ||
+              mode == GameMode.captionMatch ||
               mode == GameMode.captionThis,
         );
       case GameMode.classic:
@@ -1610,7 +1633,8 @@ class MatchCoordinator {
     if (nextIndex < 0 || nextIndex >= engine.deck.length) return;
     final nextEntry = engine.deck[nextIndex];
     if (nextEntry.mode == GameMode.makeItMeme ||
-        nextEntry.mode == GameMode.photoSabotage) {
+        nextEntry.mode == GameMode.photoSabotage ||
+        nextEntry.mode == GameMode.captionMatch) {
       return;
     }
     final bytes = nextEntry.photo.bytes;
@@ -2625,15 +2649,22 @@ class MatchCoordinator {
             if (entry is Map<String, dynamic>) SabotageSticker.fromJson(entry),
         ];
         try {
-          engine.submitMeme(
-            playerId: playerId,
-            template: template,
-            topText: payload['topText'] as String? ?? '',
-            bottomText: payload['bottomText'] as String? ?? '',
-            snapY: (payload['snapY'] as num?)?.toDouble() ?? 48,
-            strokes: strokes,
-            stickers: stickers,
-          );
+          if (payload['captionMatch'] == true) {
+            engine.submitCaptionMatch(
+              playerId: playerId,
+              photoId: payload['photoId'] as String? ?? '',
+            );
+          } else {
+            engine.submitMeme(
+              playerId: playerId,
+              template: template,
+              topText: payload['topText'] as String? ?? '',
+              bottomText: payload['bottomText'] as String? ?? '',
+              snapY: (payload['snapY'] as num?)?.toDouble() ?? 48,
+              strokes: strokes,
+              stickers: stickers,
+            );
+          }
         } on EngineException catch (error) {
           await _hostTransport?.sendToClient(
             clientId,
@@ -2750,10 +2781,15 @@ class MatchCoordinator {
   void _rememberScreenshot(String playerId, HostGameEngine engine) {
     final player = engine.player(playerId);
     if (player == null) return;
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final prevMs = _state.screenshotAlerts.isEmpty
+        ? 0
+        : _state.screenshotAlerts.last.atMs;
+    final atMs = nowMs > prevMs ? nowMs : prevMs + 1;
     final banner = ScreenshotBanner(
       playerId: playerId,
       playerName: player.name,
-      atMs: DateTime.now().millisecondsSinceEpoch,
+      atMs: atMs,
     );
     final alerts = List<ScreenshotBanner>.of(_state.screenshotAlerts)
       ..add(banner);
@@ -3027,7 +3063,8 @@ class MatchCoordinator {
     final bytes = entry.photo.bytes;
     final isMemeRound =
         entry.mode == GameMode.makeItMeme ||
-        entry.mode == GameMode.photoSabotage;
+        entry.mode == GameMode.photoSabotage ||
+        entry.mode == GameMode.captionMatch;
     if (isMemeRound) {
       await _ensureMemePhotoBytes(engine, entry.roundNumber);
     }
@@ -3043,6 +3080,7 @@ class MatchCoordinator {
       GameMode.zoomOut => Duration(seconds: pace.zoomOutSeconds),
       GameMode.makeItMeme => Duration(seconds: pace.memeSeconds),
       GameMode.photoSabotage => sabotageDuration,
+      GameMode.captionMatch => captionMatchDuration,
       GameMode.timeTraveler => Duration(seconds: pace.timelineSeconds),
     };
     if (isMemeRound) {
@@ -3117,6 +3155,7 @@ class MatchCoordinator {
           unawaited(_startCaptionVoting());
         case GameMode.makeItMeme:
         case GameMode.photoSabotage:
+        case GameMode.captionMatch:
           unawaited(_startMemeVoting());
         case GameMode.zoomOut:
           unawaited(_finishRound());
@@ -3310,6 +3349,8 @@ class MatchCoordinator {
           snapY: option.snapY,
           isOwn: engine.isOwnMeme(playerId, option.id),
           isSabotage: option.isSabotage,
+          isCaptionMatch: option.isCaptionMatch,
+          promptIndex: option.promptIndex,
           strokes: option.strokes,
           stickers: option.stickers,
         );
@@ -3346,6 +3387,8 @@ class MatchCoordinator {
           points: entry.points,
           isWinner: reveal.winnerIds.contains(entry.id),
           isSabotage: entry.isSabotage,
+          isCaptionMatch: entry.isCaptionMatch,
+          promptIndex: entry.promptIndex,
           strokes: entry.strokes,
           stickers: entry.stickers,
         );
@@ -3381,6 +3424,8 @@ class MatchCoordinator {
           points: entry.points,
           isWinner: true,
           isSabotage: entry.isSabotage,
+          isCaptionMatch: entry.isCaptionMatch,
+          promptIndex: entry.promptIndex,
           strokes: entry.strokes,
           stickers: entry.stickers,
         );
@@ -3415,22 +3460,34 @@ class MatchCoordinator {
         if (!player.connected) continue;
         final assignment = engine.memeAssignmentFor(player.id);
         if (assignment == null) continue;
-        total++;
-        final bytes = _photoBytesFor(assignment.photoId);
-        if (bytes == null || bytes.isEmpty) {
-          final now = DateTime.now();
-          final due = nextRequest[assignment.photoId];
-          if (due == null || !now.isBefore(due)) {
-            nextRequest[assignment.photoId] = now.add(
-              const Duration(milliseconds: 700),
-            );
-            _photoRequestAttempts.remove(assignment.photoId);
-            _requestPhotoFromOwner(assignment.photoId, assignment.ownerId);
-          }
-        } else {
-          PhotoMemoryCache.instance.put(assignment.photoId, bytes);
-          if (PhotoMemoryCache.instance.hasPhoto(assignment.photoId)) {
-            received++;
+        final items = assignment.hand.isNotEmpty
+            ? assignment.hand
+            : <CaptionMatchHandPhoto>[
+                CaptionMatchHandPhoto(
+                  photoId: assignment.photoId,
+                  ownerId: assignment.ownerId,
+                  ownerName: assignment.ownerName,
+                  isPanorama: assignment.isPanorama,
+                ),
+              ];
+        for (final item in items) {
+          total++;
+          final bytes = _photoBytesFor(item.photoId);
+          if (bytes == null || bytes.isEmpty) {
+            final now = DateTime.now();
+            final due = nextRequest[item.photoId];
+            if (due == null || !now.isBefore(due)) {
+              nextRequest[item.photoId] = now.add(
+                const Duration(milliseconds: 700),
+              );
+              _photoRequestAttempts.remove(item.photoId);
+              _requestPhotoFromOwner(item.photoId, item.ownerId);
+            }
+          } else {
+            PhotoMemoryCache.instance.put(item.photoId, bytes);
+            if (PhotoMemoryCache.instance.hasPhoto(item.photoId)) {
+              received++;
+            }
           }
         }
       }
@@ -3454,16 +3511,27 @@ class MatchCoordinator {
     if (engine == null) return;
     final assignment = engine.memeAssignmentFor(playerId);
     if (assignment == null) return;
-    var bytes = _photoBytesFor(assignment.photoId);
-    if (bytes != null && bytes.isNotEmpty) {
-      _memePhotoBytes[assignment.photoId] = bytes;
-      PhotoMemoryCache.instance.put(assignment.photoId, bytes);
-    } else {
-      bytes = null;
-      _pendingMemeAssignments
-          .putIfAbsent(assignment.photoId, () => <String>{})
-          .add(playerId);
-      _requestPhotoFromOwner(assignment.photoId, assignment.ownerId);
+    final items = assignment.hand.isNotEmpty
+        ? assignment.hand
+        : <CaptionMatchHandPhoto>[
+            CaptionMatchHandPhoto(
+              photoId: assignment.photoId,
+              ownerId: assignment.ownerId,
+              ownerName: assignment.ownerName,
+              isPanorama: assignment.isPanorama,
+            ),
+          ];
+    for (final item in items) {
+      final bytes = _photoBytesFor(item.photoId);
+      if (bytes != null && bytes.isNotEmpty) {
+        _memePhotoBytes[item.photoId] = bytes;
+        PhotoMemoryCache.instance.put(item.photoId, bytes);
+      } else {
+        _pendingMemeAssignments
+            .putIfAbsent(item.photoId, () => <String>{})
+            .add(playerId);
+        _requestPhotoFromOwner(item.photoId, item.ownerId);
+      }
     }
     final payload = <String, dynamic>{
       'assignment': assignment.toJson(),
@@ -3879,6 +3947,47 @@ class MatchCoordinator {
           'sabotage': true,
           'strokes': strokes.map((stroke) => stroke.toJson()).toList(),
           'stickers': stickers.map((sticker) => sticker.toJson()).toList(),
+        },
+      ),
+    );
+    unawaited(GameAudioService.instance.pop());
+    _emit(_state.copyWith(memeSubmitted: true));
+  }
+
+  Future<void> submitCaptionMatch(String photoId) async {
+    final engine = _engine;
+    if (engine == null) return;
+    try {
+      engine.submitCaptionMatch(playerId: 'host', photoId: photoId);
+    } on EngineException catch (error) {
+      _emit(_state.copyWith(errorMessage: _engineError(error)));
+      return;
+    }
+    unawaited(GameAudioService.instance.pop());
+    unawaited(GameHaptics.instance.selection());
+    _emit(
+      _state.copyWith(
+        memeSubmitted: true,
+        memeSubmissions: engine.memeCount,
+        memeVotesSubmitted: engine.memeVoteCount,
+        clearError: true,
+      ),
+    );
+    if (engine.allMemesSubmitted) {
+      await _startMemeVoting();
+    } else {
+      await _broadcastPendingPlayers();
+    }
+  }
+
+  Future<void> clientSubmitCaptionMatch(String photoId) async {
+    await _clientTransport?.send(
+      WireMessage(
+        type: WireType.memeSubmit,
+        seq: _nextSeq(),
+        payload: <String, dynamic>{
+          'captionMatch': true,
+          'photoId': photoId,
         },
       ),
     );
@@ -4462,6 +4571,25 @@ class MatchCoordinator {
     }
     try {
       engine.setMixedModes(normalized);
+    } on EngineException {
+      return;
+    }
+    _emit(_state.copyWith(config: engine.config, clearError: true));
+    await _broadcastLobby();
+  }
+
+  Future<void> setCaptionSpice(CaptionSpice spice) async {
+    final engine = _engine;
+    if (engine == null) {
+      _emit(
+        _state.copyWith(
+          config: _state.config.copyWith(captionSpice: spice),
+        ),
+      );
+      return;
+    }
+    try {
+      engine.setCaptionSpice(spice);
     } on EngineException {
       return;
     }
@@ -6256,7 +6384,8 @@ class MatchCoordinator {
           GameMode.classic || GameMode.zoomOut => RoundPhase.guessing,
           GameMode.captionThis ||
           GameMode.makeItMeme ||
-          GameMode.photoSabotage => RoundPhase.captionWriting,
+          GameMode.photoSabotage ||
+          GameMode.captionMatch => RoundPhase.captionWriting,
           GameMode.timeTraveler => RoundPhase.timelineGuessing,
           GameMode.mixedParty => RoundPhase.guessing,
         };
@@ -6284,15 +6413,21 @@ class MatchCoordinator {
             zoomAnchorY: (payload['zoomAnchorY'] as num?)?.toDouble() ?? 0.5,
             activeRoundOptions: options,
             memeAssignment:
-                mode == GameMode.makeItMeme || mode == GameMode.photoSabotage
+                mode == GameMode.makeItMeme ||
+                    mode == GameMode.photoSabotage ||
+                    mode == GameMode.captionMatch
                 ? _state.memeAssignment
                 : null,
             memePhotoBase64:
-                mode == GameMode.makeItMeme || mode == GameMode.photoSabotage
+                mode == GameMode.makeItMeme ||
+                    mode == GameMode.photoSabotage ||
+                    mode == GameMode.captionMatch
                 ? _state.memePhotoBase64
                 : null,
             memeSwapsLeft:
-                mode == GameMode.makeItMeme || mode == GameMode.photoSabotage
+                mode == GameMode.makeItMeme ||
+                    mode == GameMode.photoSabotage ||
+                    mode == GameMode.captionMatch
                 ? _state.memeSwapsLeft
                 : 5,
             clearGuess: true,
@@ -6386,9 +6521,22 @@ class MatchCoordinator {
               clearError: true,
             ),
           );
-          if ((encoded == null || encoded.isEmpty) &&
-              !PhotoMemoryCache.instance.hasPhoto(assignment.photoId)) {
-            requestPhoto(assignment.photoId);
+          final items = assignment.hand.isNotEmpty
+              ? assignment.hand
+              : <CaptionMatchHandPhoto>[
+                  CaptionMatchHandPhoto(
+                    photoId: assignment.photoId,
+                    ownerId: assignment.ownerId,
+                    ownerName: assignment.ownerName,
+                    isPanorama: assignment.isPanorama,
+                  ),
+                ];
+          for (final item in items) {
+            if ((encoded == null || encoded.isEmpty || assignment.hand.isNotEmpty) &&
+                item.photoId.isNotEmpty &&
+                !PhotoMemoryCache.instance.hasPhoto(item.photoId)) {
+              requestPhoto(item.photoId);
+            }
           }
         }
       case WireType.memeOptions:
@@ -6477,10 +6625,15 @@ class MatchCoordinator {
           ),
         );
       case WireType.screenshotAlert:
+        final nowMs = DateTime.now().millisecondsSinceEpoch;
+        final prevMs = _state.screenshotAlerts.isEmpty
+            ? 0
+            : _state.screenshotAlerts.last.atMs;
+        final atMs = nowMs > prevMs ? nowMs : prevMs + 1;
         final banner = ScreenshotBanner(
           playerId: payload['playerId'] as String? ?? '',
           playerName: payload['playerName'] as String? ?? '',
-          atMs: DateTime.now().millisecondsSinceEpoch,
+          atMs: atMs,
         );
         _emit(
           _state.copyWith(

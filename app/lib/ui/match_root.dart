@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/audio/game_audio_service.dart';
+import '../features/caption_match/caption_match_screen.dart';
+import '../features/caption_match/caption_prompts.dart';
 import '../features/photo_sabotage/sabotage_screen.dart';
 import '../features/zoom_out/zoom_out_screen.dart';
 import '../core/diagnostics/bug_report_service.dart';
@@ -259,6 +261,10 @@ class _MatchRootState extends ConsumerState<MatchRoot>
             RoundPhase.captionReveal =>
               state.activeMode == GameMode.photoSabotage
                   ? const SabotageScreen(key: ValueKey<String>('sabotage'))
+                  : state.activeMode == GameMode.captionMatch
+                  ? const CaptionMatchScreen(
+                      key: ValueKey<String>('caption-match'),
+                    )
                   : state.activeMode == GameMode.makeItMeme
                   ? const MemeScreen(key: ValueKey<String>('meme'))
                   : const CaptionScreen(key: ValueKey<String>('caption')),
@@ -385,6 +391,7 @@ String _diagnosticMode(GameMode mode) => switch (mode) {
   GameMode.makeItMeme => 'Make It Meme',
   GameMode.photoSabotage => 'Foto-Sabotage',
   GameMode.timeTraveler => 'Time Traveler',
+  GameMode.captionMatch => 'Caption Match',
   GameMode.mixedParty => 'Mixed Party',
 };
 
@@ -577,6 +584,7 @@ class _ArcadeSplash extends StatelessWidget {
       GameMode.zoomOut => l10n.modeZoomOutBlurb,
       GameMode.makeItMeme => l10n.modeMakeItMemeBlurb,
       GameMode.photoSabotage => l10n.modePhotoSabotageBlurb,
+      GameMode.captionMatch => captionMatchSplashPrompt(l10n, round),
       _ => l10n.modeClassicBlurb,
     };
 

@@ -20,11 +20,13 @@ enum RoomThemeId {
     wireId: RoomThemeIds.classicParty,
     premium: false,
     forcedBrightness: null,
+    icon: Icons.celebration_rounded,
   ),
   midnightArcade(
     wireId: RoomThemeIds.midnightArcade,
     premium: true,
     forcedBrightness: Brightness.dark,
+    icon: Icons.sports_esports_rounded,
     bg: Color(0xFF080B14),
     card: Color(0xFF111827),
     raised: Color(0xFF1C2436),
@@ -38,11 +40,16 @@ enum RoomThemeId {
     positive: Color(0xFF34D399),
     negative: Color(0xFFFB7185),
     hairline: Color(0x3322D3EE),
+    backdropBase: Color(0xFF070B1A),
+    backdropDeep: Color(0xFF101B38),
+    shapeA: Color(0xFF22D3EE),
+    shapeB: Color(0xFFE879F9),
   ),
   cyberNeon(
     wireId: RoomThemeIds.cyberNeon,
     premium: true,
     forcedBrightness: Brightness.dark,
+    icon: Icons.bolt_rounded,
     bg: Color(0xFF0B0220),
     card: Color(0xFF150A33),
     raised: Color(0xFF221046),
@@ -56,11 +63,16 @@ enum RoomThemeId {
     positive: Color(0xFF3DFFB8),
     negative: Color(0xFFFF6B81),
     hairline: Color(0x33FF2E97),
+    backdropBase: Color(0xFF0D0326),
+    backdropDeep: Color(0xFF220545),
+    shapeA: Color(0xFFFF2E97),
+    shapeB: Color(0xFF00F0FF),
   ),
   retroPolaroid(
     wireId: RoomThemeIds.retroPolaroid,
     premium: true,
     forcedBrightness: Brightness.light,
+    icon: Icons.camera_alt_rounded,
     bg: Color(0xFFF4E8D0),
     card: Color(0xFFFFF9EC),
     raised: Color(0xFFEAD9BD),
@@ -74,11 +86,16 @@ enum RoomThemeId {
     positive: Color(0xFF2F6B3A),
     negative: Color(0xFFA62D22),
     hairline: Color(0x333B2A1A),
+    backdropBase: Color(0xFFF6E9CE),
+    backdropDeep: Color(0xFFE8D2AA),
+    shapeA: Color(0xFFD96B27),
+    shapeB: Color(0xFF2F6F62),
   ),
   pubKroeg(
     wireId: RoomThemeIds.pubKroeg,
     premium: true,
     forcedBrightness: Brightness.dark,
+    icon: Icons.local_bar_rounded,
     bg: Color(0xFF1E140E),
     card: Color(0xFF2A1C13),
     raised: Color(0xFF3A281B),
@@ -92,12 +109,17 @@ enum RoomThemeId {
     positive: Color(0xFF8FBF7F),
     negative: Color(0xFFE07A6A),
     hairline: Color(0x33F7E8D4),
+    backdropBase: Color(0xFF23150C),
+    backdropDeep: Color(0xFF140B06),
+    shapeA: Color(0xFFE0A44B),
+    shapeB: Color(0xFF8FBF7F),
   );
 
   const RoomThemeId({
     required this.wireId,
     required this.premium,
     required this.forcedBrightness,
+    required this.icon,
     this.bg,
     this.card,
     this.raised,
@@ -111,6 +133,10 @@ enum RoomThemeId {
     this.positive,
     this.negative,
     this.hairline,
+    this.backdropBase,
+    this.backdropDeep,
+    this.shapeA,
+    this.shapeB,
   });
 
   final String wireId;
@@ -118,6 +144,7 @@ enum RoomThemeId {
 
   /// Premium themes own their brightness so they look the same on every phone.
   final Brightness? forcedBrightness;
+  final IconData icon;
 
   final Color? bg;
   final Color? card;
@@ -132,6 +159,10 @@ enum RoomThemeId {
   final Color? positive;
   final Color? negative;
   final Color? hairline;
+  final Color? backdropBase;
+  final Color? backdropDeep;
+  final Color? shapeA;
+  final Color? shapeB;
 
   bool get isClassic => this == RoomThemeId.classicParty;
 
@@ -155,6 +186,7 @@ enum RoomThemeId {
       positive: positive!,
       negative: negative!,
       hairline: hairline!,
+      roomThemeWireId: wireId,
     );
   }
 
@@ -173,4 +205,13 @@ String roomThemeLabel(AppLocalizations l10n, RoomThemeId theme) =>
       RoomThemeId.cyberNeon => l10n.roomThemeCyberNeon,
       RoomThemeId.retroPolaroid => l10n.roomThemeRetroPolaroid,
       RoomThemeId.pubKroeg => l10n.roomThemePubKroeg,
+    };
+
+String roomThemeBlurb(AppLocalizations l10n, RoomThemeId theme) =>
+    switch (theme) {
+      RoomThemeId.classicParty => l10n.roomThemeClassicPartyBlurb,
+      RoomThemeId.midnightArcade => l10n.roomThemeMidnightArcadeBlurb,
+      RoomThemeId.cyberNeon => l10n.roomThemeCyberNeonBlurb,
+      RoomThemeId.retroPolaroid => l10n.roomThemeRetroPolaroidBlurb,
+      RoomThemeId.pubKroeg => l10n.roomThemePubKroegBlurb,
     };

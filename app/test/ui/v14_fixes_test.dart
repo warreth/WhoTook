@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -19,6 +20,7 @@ import 'package:whotook/ui/screens/meme_screen.dart';
 import 'package:whotook/ui/screens/round_screen.dart';
 import 'package:whotook/ui/widgets/game_widgets.dart';
 import 'package:whotook/ui/widgets/ranked_standings_card.dart';
+import 'package:whotook/ui/widgets/screenshot_alert_toast.dart';
 import 'package:whotook/ui/widgets/waiting_on_pill.dart';
 
 import '../support/test_photo_library.dart';
@@ -99,11 +101,11 @@ void main() {
     expect(find.text('Verzin de grappigste meme bij de foto'), findsOneWidget);
   });
 
-  testWidgets('Classic reveal shows nobodyGuessed & RankedStandingsCard on 0 right', (tester) async {
+  testWidgets('Classic reveal unifies standings and guess details without tofu glyphs', (tester) async {
     final players = <Player>[
-      Player(id: 'host', name: 'Bram', isHost: true, score: 15),
-      Player(id: 'p2', name: 'Lotte', score: 25),
-      Player(id: 'p3', name: 'Sander', score: 0),
+      Player(id: 'host', name: 'Bram', isHost: true, score: 42),
+      Player(id: 'p2', name: 'Lotte', score: 31),
+      Player(id: 'p3', name: 'Sander', score: 18),
     ];
     final state = MatchUiState(
       isHosting: true,
@@ -111,29 +113,29 @@ void main() {
       localPlayerId: 'host',
       phase: RoundPhase.reveal,
       activeMode: GameMode.classic,
-      currentRound: 2,
-      totalRounds: 5,
+      currentRound: 3,
+      totalRounds: 6,
       players: players,
       lastReveal: const RoundReveal(
-        roundNumber: 2,
-        ownerId: 'host',
+        roundNumber: 3,
+        ownerId: 'p2',
         photoId: 'ph1',
         isPlanted: false,
         guesses: <GuessRecord>[
           GuessRecord(
             playerId: 'host',
-            guessedOwnerId: 'host',
-            elapsedMs: 1200,
-            isCorrect: true,
-            isOwnPhoto: true,
-            pointsAwarded: 12,
+            guessedOwnerId: 'p3',
+            elapsedMs: 2400,
+            isCorrect: false,
+            isOwnPhoto: false,
+            pointsAwarded: 0,
           ),
           GuessRecord(
             playerId: 'p2',
-            guessedOwnerId: '',
-            elapsedMs: 8000,
-            isCorrect: false,
-            isOwnPhoto: false,
+            guessedOwnerId: 'p2',
+            elapsedMs: 1200,
+            isCorrect: true,
+            isOwnPhoto: true,
             pointsAwarded: 0,
           ),
           GuessRecord(
@@ -145,18 +147,28 @@ void main() {
             pointsAwarded: 0,
           ),
         ],
-        scoreDeltas: <String, int>{'host': 12, 'p2': 0, 'p3': 0},
-        streaks: <String, int>{'host': 1, 'p2': 0, 'p3': 0},
+        scoreDeltas: <String, int>{'host': 0, 'p2': 15, 'p3': 0},
+        streaks: <String, int>{'host': 0, 'p2': 2, 'p3': 0},
         nobodyGuessed: true,
         everyoneGuessed: false,
       ),
     );
     await tester.pumpWidget(_wrap(child: const RoundScreen(), state: state));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 650));
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(find.text('Klassiek'), findsOneWidget);
+    expect(find.text('Ronde 3 van 6'), findsNothing);
     expect(find.text('Iedereen had het juist'), findsNothing);
     expect(find.text('Niemand had het juist'), findsWidgets);
     expect(find.byType(RankedStandingsCard), findsOneWidget);
+    // Unified single standings rows show owner, wrong guess and timeout without unicode tofu glyphs.
+    expect(find.text('EIGENAAR'), findsOneWidget);
+    expect(find.text('Raadde Sander'), findsOneWidget);
+    expect(find.text('Geen gok'), findsOneWidget);
+    expect(find.text('+15'), findsOneWidget);
+    expect(find.text('+0 punten'), findsNothing);
+    expect(find.byIcon(Icons.close_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.hourglass_empty_rounded), findsOneWidget);
   });
 
   testWidgets('Zoom-Out renders 1:1 square viewport and ranked standings on reveal', (tester) async {
@@ -318,5 +330,68 @@ void main() {
 
   test('WaitingOnPill widget exists for linter cleanliness', () {
     expect(WaitingOnPill, isNotNull);
+  });
+
+  testWidgets('ScreenshotAlertToast updates immediately for consecutive screenshots', (
+    tester,
+  ) async {
+    final stream = StreamController<MatchUiState>.broadcast();
+    addTearDown(stream.close);
+    final baseState = MatchUiState(
+      isHosting: true,
+      roomId: 'r1',
+      localPlayerId: 'host',
+      players: <Player>[
+        Player(id: 'host', name: 'Bram', isHost: true),
+        Player(id: 'p2', name: 'Lotte'),
+      ],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appSettingsProvider.overrideWith(
+            () => _FixedSettings(
+              const AppSettings(nickname: 'Bram', onboardingCompleted: true),
+            ),
+          ),
+          photoLibraryProvider.overrideWithValue(TestPhotoLibrary()),
+          matchStateProvider.overrideWith((ref) => stream.stream),
+        ],
+        child: MaterialApp(
+          locale: const Locale('nl'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: buildWhoTookTheme(Brightness.light),
+          home: const Scaffold(
+            body: Stack(children: <Widget>[ScreenshotAlertToast()]),
+          ),
+        ),
+      ),
+    );
+    stream.add(baseState);
+    await tester.pump();
+
+    stream.add(
+      baseState.copyWith(
+        screenshotAlerts: const <ScreenshotBanner>[
+          ScreenshotBanner(playerId: 'host', playerName: 'Bram', atMs: 1000),
+        ],
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 220));
+    expect(find.textContaining('Bram'), findsOneWidget);
+
+    stream.add(
+      baseState.copyWith(
+        screenshotAlerts: const <ScreenshotBanner>[
+          ScreenshotBanner(playerId: 'host', playerName: 'Bram', atMs: 1000),
+          ScreenshotBanner(playerId: 'p2', playerName: 'Lotte', atMs: 1001),
+        ],
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 220));
+    expect(find.textContaining('Lotte'), findsOneWidget);
   });
 }

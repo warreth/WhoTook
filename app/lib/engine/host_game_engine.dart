@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../core/models/models.dart';
+import '../features/caption_match/caption_prompts.dart';
 import 'mixed_party_shuffle.dart';
 
 class EngineException implements Exception {
@@ -54,11 +55,13 @@ class HostGameEngine {
        _mode = config.mode,
        _pace = config.pace,
        _enabledMixedModes = config.activeMixedModes,
+       _captionSpice = config.captionSpice,
        _random = random ?? Random(),
        _clock = clock ?? DateTime.now;
 
   static const int minPhotosNeeded = 6;
   static const int maxPhotosNeeded = 12;
+  static const int captionMatchHandSize = 4;
   static const int mysteryBonusPerFooledOpponent = 3;
   static const int streakBonusCap = 6;
   static const int streakBonusStep = 2;
@@ -108,11 +111,17 @@ class HostGameEngine {
       <String, Set<String>>{};
   final Set<String> _memeSkippedPool = <String>{};
   final Map<String, String> _activeHeldPhotos = <String, String>{};
+  final Map<String, List<PhotoCandidate>> _captionMatchHands =
+      <String, List<PhotoCandidate>>{};
+  final Map<String, Set<String>> _activeCaptionMatchHeld =
+      <String, Set<String>>{};
+  final Set<int> _usedCaptionMatchPrompts = <int>{};
   final List<MemeEntry> _memeHistory = <MemeEntry>[];
   final Map<String, int> _memeUpVotesByPlayer = <String, int>{};
   int _memeSerial = 0;
   int? _currentSabotagePromptIndex;
   int? _lastSabotagePromptIndex;
+  int? _currentCaptionMatchPromptIndex;
   MemeReveal? _lastMemeReveal;
   final List<GameMode> _mixedModes = <GameMode>[];
   final Map<String, List<PhotoCandidate>> _pendingExtension =
@@ -123,6 +132,7 @@ class HostGameEngine {
   GameMode _mode;
   GamePace _pace;
   Set<GameMode> _enabledMixedModes;
+  CaptionSpice _captionSpice;
   GameMode _activeMode = GameMode.classic;
   int _captionSerial = 0;
   RoundPhase _phase = RoundPhase.lobby;
@@ -145,6 +155,7 @@ class HostGameEngine {
     mode: _mode,
     pace: _pace,
     enabledMixedModes: _enabledMixedModes,
+    captionSpice: _captionSpice,
   );
   RoundPhase get phase => _phase;
   GameMode get mode => _mode;
@@ -165,6 +176,11 @@ class HostGameEngine {
       if (entry.value.containsKey(playerId)) entry.key,
   };
   int? get currentSabotagePromptIndex => _currentSabotagePromptIndex;
+  int? get currentCaptionMatchPromptIndex => _currentCaptionMatchPromptIndex;
+  List<PhotoCandidate> captionMatchHandFor(String playerId) =>
+      List<PhotoCandidate>.unmodifiable(
+        _captionMatchHands[playerId] ?? const <PhotoCandidate>[],
+      );
   bool get isFinalDoubleRound =>
       _deck.length >= 5 && _currentRound == _deck.length;
   List<MemeOption> get memeOptions => List<MemeOption>.unmodifiable(
@@ -189,6 +205,8 @@ class HostGameEngine {
             bottomText: meme.bottomText,
             snapY: meme.snapY,
             isSabotage: meme.isSabotage,
+            isCaptionMatch: meme.isCaptionMatch,
+            promptIndex: meme.promptIndex,
             strokes: meme.strokes,
             stickers: meme.stickers,
           );
@@ -386,7 +404,8 @@ class HostGameEngine {
       case RoundPhase.captionWriting:
         final isMemeStyle =
             _activeMode == GameMode.makeItMeme ||
-            _activeMode == GameMode.photoSabotage;
+            _activeMode == GameMode.photoSabotage ||
+            _activeMode == GameMode.captionMatch;
         return <String>[
           for (final p in connected)
             if (isMemeStyle
@@ -397,7 +416,8 @@ class HostGameEngine {
       case RoundPhase.captionVoting:
         final isMemeStyle =
             _activeMode == GameMode.makeItMeme ||
-            _activeMode == GameMode.photoSabotage;
+            _activeMode == GameMode.photoSabotage ||
+            _activeMode == GameMode.captionMatch;
         if (isMemeStyle) {
           if (memeFocusId != null && memeFocusId.isNotEmpty) {
             final authorId = _memePlayerById[memeFocusId];
@@ -540,6 +560,17 @@ class HostGameEngine {
     _mixedModes.clear();
   }
 
+  /// Restricted to the lobby: selects how bold Caption Match prompts are.
+  void setCaptionSpice(CaptionSpice spice) {
+    if (_phase != RoundPhase.lobby) {
+      throw const EngineException(
+        'wrong_phase',
+        'caption spice can only change in the lobby',
+      );
+    }
+    _captionSpice = spice;
+  }
+
   void startPrepare() {
     if (_phase != RoundPhase.lobby) {
       throw const EngineException('wrong_phase', 'prepare already started');
@@ -581,9 +612,12 @@ class HostGameEngine {
     final enabledCount = (enabled.length < 2 ? totalCore : enabled.length)
         .clamp(2, totalCore);
     final memeWeight = enabled.contains(GameMode.makeItMeme) ? 1 : 0;
+    final captionMatchWeight = enabled.contains(GameMode.captionMatch) ? 1 : 0;
     final memeRounds = switch (mode) {
       GameMode.makeItMeme => roundsK,
-      GameMode.mixedParty => (roundsK * memeWeight / enabledCount).ceil(),
+      GameMode.captionMatch => roundsK,
+      GameMode.mixedParty =>
+        (roundsK * (memeWeight + captionMatchWeight) / enabledCount).ceil(),
       _ => 0,
     };
     final swapReserve = memeRounds > 0 ? 5 : 0;
@@ -845,6 +879,9 @@ class HostGameEngine {
       ..clear()
       ..addEntries(_players.keys.map((id) => MapEntry(id, 5)));
     _activeHeldPhotos.clear();
+    _captionMatchHands.clear();
+    _activeCaptionMatchHeld.clear();
+    _usedCaptionMatchPrompts.clear();
     _memeSkippedThisRound.clear();
     _memeSkippedPool.clear();
     _memeHistory.clear();
@@ -882,12 +919,19 @@ class HostGameEngine {
     _lastMemeReveal = null;
     _memeSkippedThisRound.clear();
     _activeHeldPhotos.clear();
+    _captionMatchHands.clear();
+    _activeCaptionMatchHeld.clear();
     _zoomLockedOut.clear();
     _currentSabotagePromptIndex = null;
+    _currentCaptionMatchPromptIndex = null;
     final entry = _deck[_currentRound - 1];
     if (entry.mode == GameMode.makeItMeme) {
       for (final player in _players.values) {
         _memeSwaps[player.id] = 5;
+      }
+    } else if (entry.mode == GameMode.captionMatch) {
+      for (final player in _players.values) {
+        _memeSwaps[player.id] = 1;
       }
     } else if (entry.mode == GameMode.photoSabotage) {
       for (final player in _players.values) {
@@ -906,7 +950,8 @@ class HostGameEngine {
       GameMode.classic || GameMode.zoomOut => RoundPhase.guessing,
       GameMode.captionThis ||
       GameMode.makeItMeme ||
-      GameMode.photoSabotage => RoundPhase.captionWriting,
+      GameMode.photoSabotage ||
+      GameMode.captionMatch => RoundPhase.captionWriting,
       GameMode.timeTraveler => RoundPhase.timelineGuessing,
       GameMode.mixedParty => RoundPhase.guessing,
     };
@@ -914,6 +959,8 @@ class HostGameEngine {
       _assignMemePhotos();
     } else if (entry.mode == GameMode.photoSabotage) {
       _assignSabotagePhoto(entry);
+    } else if (entry.mode == GameMode.captionMatch) {
+      _assignCaptionMatchHands();
     }
     return entry;
   }
@@ -1197,6 +1244,116 @@ class HostGameEngine {
     }
   }
 
+  void _assignCaptionMatchHands() {
+    final (start, end) = captionMatchPromptRange(_captionSpice);
+    var availablePrompts = <int>[
+      for (var i = start; i < end; i++)
+        if (!_usedCaptionMatchPrompts.contains(i)) i,
+    ];
+    if (availablePrompts.isEmpty) {
+      _usedCaptionMatchPrompts.removeWhere(
+        (index) => index >= start && index < end,
+      );
+      availablePrompts = <int>[for (var i = start; i < end; i++) i];
+    }
+    final pickedPrompt =
+        availablePrompts[_random.nextInt(availablePrompts.length)];
+    _usedCaptionMatchPrompts.add(pickedPrompt);
+    _currentCaptionMatchPromptIndex = pickedPrompt;
+
+    final connected = _players.values
+        .where((player) => player.connected)
+        .toList();
+    for (final player in connected) {
+      _memeSwaps[player.id] = 1;
+      _dealCaptionMatchHandForPlayer(player.id);
+    }
+  }
+
+  List<PhotoCandidate> _dealCaptionMatchHandForPlayer(
+    String playerId, {
+    Set<String> excluded = const <String>{},
+  }) {
+    final hand = <PhotoCandidate>[];
+    final handIds = <String>{};
+    for (var slot = 0; slot < captionMatchHandSize; slot++) {
+      // Prefer other players' unused vault photos, strictly excluding every
+      // photo already held in any player's current hand.
+      var next = _pickCaptionMatchPhoto(
+        playerId,
+        allowUsed: false,
+        preferOthers: true,
+        excluded: excluded,
+      );
+      next ??= _pickCaptionMatchPhoto(
+        playerId,
+        allowUsed: false,
+        preferOthers: false,
+        excluded: excluded,
+      );
+      next ??= _pickCaptionMatchPhoto(
+        playerId,
+        allowUsed: true,
+        preferOthers: true,
+        excluded: excluded,
+      );
+      next ??= _pickCaptionMatchPhoto(
+        playerId,
+        allowUsed: true,
+        preferOthers: false,
+        excluded: excluded,
+      );
+      if (next == null && excluded.isNotEmpty) {
+        next = _pickCaptionMatchPhoto(
+          playerId,
+          allowUsed: true,
+          preferOthers: true,
+        );
+        next ??= _pickCaptionMatchPhoto(
+          playerId,
+          allowUsed: true,
+          preferOthers: false,
+        );
+      }
+      if (next == null) break;
+      if (handIds.add(next.photoId)) {
+        hand.add(next);
+        _activeCaptionMatchHeld
+            .putIfAbsent(playerId, () => <String>{})
+            .add(next.photoId);
+      }
+    }
+    _captionMatchHands[playerId] = hand;
+    if (hand.isNotEmpty) {
+      _memeAssignments[playerId] = hand.first;
+    }
+    return hand;
+  }
+
+  PhotoCandidate? _pickCaptionMatchPhoto(
+    String playerId, {
+    required bool allowUsed,
+    required bool preferOthers,
+    Set<String> excluded = const <String>{},
+  }) {
+    final pool = _memeCandidatesFor(
+      playerId,
+      allowUsed: allowUsed,
+      preferOthers: preferOthers,
+      excluded: excluded,
+    );
+    if (pool.isEmpty) return null;
+    if (allowUsed) {
+      final recycled = pool
+          .where((photo) => _memeSkippedPool.contains(photo.photoId))
+          .toList();
+      if (recycled.isNotEmpty) {
+        return recycled[_random.nextInt(recycled.length)];
+      }
+    }
+    return pool[_random.nextInt(pool.length)];
+  }
+
   /// Photos nobody else is holding. Own photos are only used when every other
   /// player's pool is empty, which keeps the "make a meme from a friend" feel.
   List<PhotoCandidate> _memeCandidatesFor(
@@ -1207,7 +1364,10 @@ class HostGameEngine {
   }) {
     final others = <PhotoCandidate>[];
     final own = <PhotoCandidate>[];
-    final held = _activeHeldPhotos.values.toSet();
+    final held = <String>{
+      ..._activeHeldPhotos.values,
+      for (final handSet in _activeCaptionMatchHeld.values) ...handSet,
+    };
     for (final player in _players.values) {
       if (!player.connected) continue;
       for (final photo in _photoQueue[player.id] ?? const <PhotoCandidate>[]) {
@@ -1247,6 +1407,29 @@ class HostGameEngine {
   }
 
   MemeAssignment? memeAssignmentFor(String playerId) {
+    if (_activeMode == GameMode.captionMatch) {
+      final hand = _captionMatchHands[playerId];
+      if (hand == null || hand.isEmpty) return null;
+      final first = hand.first;
+      final firstOwner = _players[first.ownerId];
+      return MemeAssignment(
+        playerId: playerId,
+        photoId: first.photoId,
+        ownerId: first.ownerId,
+        ownerName: firstOwner?.name ?? '',
+        isPanorama: first.isPanorama,
+        promptIndex: _currentCaptionMatchPromptIndex,
+        hand: <CaptionMatchHandPhoto>[
+          for (final item in hand)
+            CaptionMatchHandPhoto(
+              photoId: item.photoId,
+              ownerId: item.ownerId,
+              ownerName: _players[item.ownerId]?.name ?? '',
+              isPanorama: item.isPanorama,
+            ),
+        ],
+      );
+    }
     final photo = _memeAssignments[playerId];
     if (photo == null) return null;
     final owner = _players[photo.ownerId];
@@ -1338,6 +1521,24 @@ class HostGameEngine {
     if (left <= 0) {
       throw const EngineException('no_swaps', 'no photo swaps left');
     }
+    if (_activeMode == GameMode.captionMatch) {
+      final oldHand = _captionMatchHands[playerId];
+      if (oldHand == null || oldHand.isEmpty) {
+        throw const EngineException('no_photo', 'no hand assigned');
+      }
+      final skip = _memeSkippedThisRound.putIfAbsent(playerId, () => <String>{});
+      for (final item in oldHand) {
+        skip.add(item.photoId);
+        _memeSkippedPool.add(item.photoId);
+      }
+      _activeCaptionMatchHeld.remove(playerId);
+      final newHand = _dealCaptionMatchHandForPlayer(playerId, excluded: skip);
+      if (newHand.isEmpty) {
+        throw const EngineException('no_swap_photo', 'no other photo available');
+      }
+      _memeSwaps[playerId] = left - 1;
+      return newHand.first;
+    }
     final current = _memeAssignments[playerId];
     if (current == null) {
       throw const EngineException('no_photo', 'no photo assigned');
@@ -1426,6 +1627,53 @@ class HostGameEngine {
     _usedPhotoIds.add(assignment.photoId);
     _memeSkippedPool.remove(assignment.photoId);
     _activeHeldPhotos.remove(playerId);
+  }
+
+  /// Locks in the 1 selected photo from [playerId]'s 4-photo Caption Match
+  /// hand. Only the chosen photo is marked as permanently used; the remaining
+  /// unpicked photos immediately return to the available pool for later rounds.
+  void submitCaptionMatch({
+    required String playerId,
+    required String photoId,
+  }) {
+    _requirePlayer(playerId);
+    if (_phase != RoundPhase.captionWriting ||
+        _activeMode != GameMode.captionMatch) {
+      throw const EngineException('wrong_phase', 'not picking caption match');
+    }
+    if (_memes.containsKey(playerId)) {
+      throw const EngineException('already_captioned', 'match choice is locked');
+    }
+    final hand = _captionMatchHands[playerId] ?? const <PhotoCandidate>[];
+    final chosen = hand.where((item) => item.photoId == photoId).firstOrNull;
+    if (chosen == null) {
+      throw const EngineException('no_photo', 'photo not in hand');
+    }
+    final id = 'meme-${_memeSerial++}';
+    final submission = MemeSubmission(
+      id: id,
+      playerId: playerId,
+      photoId: chosen.photoId,
+      photoOwnerId: chosen.ownerId,
+      template: MemeTemplate.classic,
+      topText: '',
+      bottomText: '',
+      snapY: 50,
+      isCaptionMatch: true,
+      promptIndex: _currentCaptionMatchPromptIndex,
+    );
+    _memes[playerId] = submission;
+    _memeIdByPlayer[playerId] = id;
+    _memePlayerById[id] = playerId;
+    _usedPhotoIds.add(chosen.photoId);
+    _memeSkippedPool.remove(chosen.photoId);
+    for (final other in hand) {
+      if (other.photoId != chosen.photoId &&
+          !_usedPhotoIds.contains(other.photoId)) {
+        _memeSkippedPool.add(other.photoId);
+      }
+    }
+    _activeCaptionMatchHeld.remove(playerId);
   }
 
   void beginMemeVoting() {
@@ -1538,11 +1786,23 @@ class HostGameEngine {
           downVotes: item.down,
           points: points,
           isSabotage: item.meme.isSabotage,
+          isCaptionMatch: item.meme.isCaptionMatch,
+          promptIndex: item.meme.promptIndex,
           strokes: item.meme.strokes,
           stickers: item.meme.stickers,
         ),
       );
     }
+    // Recycle any unpicked Caption Match hand photos from timed-out players.
+    for (final hand in _captionMatchHands.values) {
+      for (final item in hand) {
+        if (!_usedPhotoIds.contains(item.photoId)) {
+          _memeSkippedPool.add(item.photoId);
+        }
+      }
+    }
+    _activeCaptionMatchHeld.clear();
+    _captionMatchHands.clear();
     entries.sort((a, b) {
       final byPoints = b.points.compareTo(a.points);
       if (byPoints != 0) return byPoints;

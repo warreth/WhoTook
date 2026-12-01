@@ -146,7 +146,8 @@ class _ReportBlockSheetState extends ConsumerState<_ReportBlockSheet> {
             state.phase == RoundPhase.captionWriting)) {
       return ModerationTargetType.sabotage;
     }
-    if (state.activeMode == GameMode.makeItMeme &&
+    if ((state.activeMode == GameMode.makeItMeme ||
+            state.activeMode == GameMode.captionMatch) &&
         (state.phase == RoundPhase.captionVoting ||
             state.phase == RoundPhase.captionReveal ||
             state.phase == RoundPhase.captionWriting)) {

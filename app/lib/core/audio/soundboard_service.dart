@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:audioplayers/audioplayers.dart';
@@ -5,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../party_pass/sound_effect.dart';
 import 'audio_contexts.dart';
+import 'game_audio_service.dart';
 
 /// Buyer-only soundboard playback. Like [GameAudioService], every call is
 /// fire-and-forget and a missing audio plugin never breaks a match.
@@ -21,6 +23,8 @@ class SoundboardService {
 
   Future<void> play(PartySound sound) async {
     if (!enabled || _isTest) return;
+    unawaited(GameAudioService.instance.duckFor(const Duration(milliseconds: 1400)));
+    unawaited(GameHaptics.instance.light());
     try {
       final player = _players.putIfAbsent(
         sound,

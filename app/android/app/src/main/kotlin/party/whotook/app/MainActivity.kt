@@ -65,6 +65,16 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (eventSink != null &&
+            mediaObserver == null &&
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+        ) {
+            startMediaObserver()
+        }
+    }
+
     override fun onStop() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             unregisterCaptureCallback()
@@ -207,19 +217,37 @@ class MainActivity : FlutterActivity() {
 
     private fun looksLikeScreenshot(uri: Uri): Boolean {
         if (uri.authority != MediaStore.AUTHORITY) return false
-        val displayName = queryDisplayName(uri)
-        if (displayName != null) {
-            return displayName.lowercase(Locale.ROOT).contains("screenshot")
+        val metadata = queryScreenshotMetadata(uri)
+        if (metadata != null && matchesScreenshotKeyword(metadata)) {
+            return true
         }
         // Path is only present on some providers; fall back to it when the query fails.
-        return uri.toString().lowercase(Locale.ROOT).contains("screenshot")
+        return matchesScreenshotKeyword(uri.toString())
     }
 
-    private fun queryDisplayName(uri: Uri): String? {
-        val projection = arrayOf(MediaStore.Images.Media.DISPLAY_NAME)
+    private fun matchesScreenshotKeyword(value: String): Boolean {
+        val lower = value.lowercase(Locale.ROOT)
+        return lower.contains("screenshot") ||
+            lower.contains("schermafbeelding") ||
+            lower.contains("screencap") ||
+            lower.contains("capture")
+    }
+
+    private fun queryScreenshotMetadata(uri: Uri): String? {
+        val projection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            arrayOf(
+                MediaStore.Images.Media.DISPLAY_NAME,
+                MediaStore.Images.Media.RELATIVE_PATH,
+            )
+        } else {
+            arrayOf(MediaStore.Images.Media.DISPLAY_NAME)
+        }
         return try {
             contentResolver.query(uri, projection, null, null, null)?.use { cursor ->
-                if (cursor.moveToFirst()) cursor.getString(0) else null
+                if (!cursor.moveToFirst()) return@use null
+                val name = cursor.getString(0).orEmpty()
+                val rel = if (cursor.columnCount > 1) cursor.getString(1).orEmpty() else ""
+                "$name $rel".trim().ifEmpty { null }
             }
         } catch (_: SecurityException) {
             null

@@ -16,6 +16,7 @@ Future<void> showRoomThemePicker(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    barrierColor: Colors.black.withValues(alpha: 0.24),
     backgroundColor: Colors.transparent,
     builder: (_) => const RoomThemePickerSheet(),
   );
@@ -32,6 +33,7 @@ class RoomThemePickerSheet extends ConsumerStatefulWidget {
 class _RoomThemePickerSheetState extends ConsumerState<RoomThemePickerSheet> {
   RoomThemeId? _preview;
   bool _applied = false;
+  bool _inspectingFullScreen = false;
   late final RoomThemePreview _previewNotifier;
 
   @override
@@ -44,8 +46,16 @@ class _RoomThemePickerSheetState extends ConsumerState<RoomThemePickerSheet> {
   void dispose() {
     if (!_applied) {
       // Closing the sheet without applying always puts the room back on its
-      // real theme, including a locked preview the player was only admiring.
-      _previewNotifier.set(null);
+      // real theme, deferred cleanly so teardown never mutates providers
+      // during a widget tree rebuild/unmount.
+      final notifier = _previewNotifier;
+      Future<void>.microtask(() {
+        try {
+          notifier.set(null);
+        } on Object {
+          // Container may already be disposed during test teardown.
+        }
+      });
     }
     super.dispose();
   }
@@ -57,7 +67,12 @@ class _RoomThemePickerSheetState extends ConsumerState<RoomThemePickerSheet> {
 
   Future<void> _revert() async {
     _previewNotifier.set(null);
-    if (mounted) setState(() => _preview = null);
+    if (mounted) {
+      setState(() {
+        _preview = null;
+        _inspectingFullScreen = false;
+      });
+    }
   }
 
   Future<void> _apply(RoomThemeId theme, bool unlocked) async {
@@ -103,6 +118,18 @@ class _RoomThemePickerSheetState extends ConsumerState<RoomThemePickerSheet> {
     });
 
     final price = pass.priceLabel ?? '€2.99';
+
+    if (preview != null && _inspectingFullScreen) {
+      return _FullscreenPreviewDock(
+        theme: preview,
+        unlocked: previewUnlocked,
+        price: price,
+        onShowList: () => setState(() => _inspectingFullScreen = false),
+        onApply: () => _apply(preview, previewUnlocked),
+        onUnlock: () => _unlock(preview),
+        onRevert: _revert,
+      );
+    }
 
     return SafeArea(
       top: false,
@@ -167,14 +194,14 @@ class _RoomThemePickerSheetState extends ConsumerState<RoomThemePickerSheet> {
                       Text(
                         l10n.roomThemePreviewHint,
                         style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
                           color: colors.accent,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.s12),
                       SizedBox(
-                        height: 232,
+                        height: 244,
                         child: SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
                           clipBehavior: Clip.none,
@@ -191,7 +218,7 @@ class _RoomThemePickerSheetState extends ConsumerState<RoomThemePickerSheet> {
                                   onTap: () => _showPreview(theme),
                                 ),
                                 if (theme != RoomThemeId.values.last)
-                                  const SizedBox(width: AppSpacing.s8),
+                                  const SizedBox(width: AppSpacing.s12),
                               ],
                             ],
                           ),
@@ -206,6 +233,8 @@ class _RoomThemePickerSheetState extends ConsumerState<RoomThemePickerSheet> {
                   theme: preview,
                   unlocked: previewUnlocked,
                   price: price,
+                  onInspectFullScreen: () =>
+                      setState(() => _inspectingFullScreen = true),
                   onApply: () => _apply(preview, previewUnlocked),
                   onUnlock: () => _unlock(preview),
                   onRevert: _revert,
@@ -243,14 +272,19 @@ class _ThemePreviewCard extends StatelessWidget {
     return Semantics(
       button: true,
       selected: active,
-      label: selected
-          ? '${roomThemeLabel(l10n, theme)}, ${l10n.roomThemeSelected}'
-          : roomThemeLabel(l10n, theme),
+      label: [
+        roomThemeLabel(l10n, theme),
+        if (theme.premium)
+          unlocked ? l10n.roomThemePremium : l10n.roomThemeLocked
+        else
+          l10n.roomThemeFree,
+        if (selected) l10n.roomThemeSelected,
+      ].join(', '),
       child: GestureDetector(
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 140),
-          width: 158,
+          width: 178,
           decoration: BoxDecoration(
             color: palette.bg,
             borderRadius: BorderRadius.circular(AppRadii.rControl),
@@ -276,7 +310,9 @@ class _ThemePreviewCard extends StatelessWidget {
                   children: <Widget>[
                     CustomPaint(
                       painter: _ThemePatternPainter(
-                        background: palette.bg,
+                        theme: theme,
+                        background: theme.backdropBase ?? palette.bg,
+                        deep: theme.backdropDeep ?? palette.raised,
                         accent: palette.accent,
                         accent2: palette.accent2,
                         raised: palette.raised,
@@ -285,14 +321,14 @@ class _ThemePreviewCard extends StatelessWidget {
                     Positioned(
                       left: 12,
                       right: 12,
-                      top: 24,
-                      bottom: 26,
+                      top: 26,
+                      bottom: 22,
                       child: Container(
-                        padding: const EdgeInsets.all(7),
+                        padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
                           color: palette.card,
-                          borderRadius: BorderRadius.circular(7),
-                          border: Border.all(color: palette.ink, width: 1.6),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: palette.ink, width: 1.8),
                           boxShadow: <BoxShadow>[
                             BoxShadow(
                               color: shadow,
@@ -318,10 +354,10 @@ class _ThemePreviewCard extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 4),
+                                const SizedBox(width: 5),
                                 Expanded(
                                   child: Container(
-                                    height: 5,
+                                    height: 6,
                                     decoration: BoxDecoration(
                                       color: palette.ink,
                                       borderRadius: BorderRadius.circular(2),
@@ -333,16 +369,16 @@ class _ThemePreviewCard extends StatelessWidget {
                             const SizedBox(height: 6),
                             Container(
                               height: 5,
-                              width: 62,
+                              width: 72,
                               decoration: BoxDecoration(
                                 color: palette.ink2,
                                 borderRadius: BorderRadius.circular(2),
                               ),
                             ),
-                            const SizedBox(height: 3),
+                            const SizedBox(height: 4),
                             Container(
                               height: 4,
-                              width: 48,
+                              width: 50,
                               decoration: BoxDecoration(
                                 color: palette.raised,
                                 borderRadius: BorderRadius.circular(2),
@@ -353,20 +389,20 @@ class _ThemePreviewCard extends StatelessWidget {
                               children: <Widget>[
                                 Expanded(
                                   child: Container(
-                                    height: 13,
+                                    height: 14,
                                     decoration: BoxDecoration(
                                       color: palette.accent,
-                                      borderRadius: BorderRadius.circular(3),
+                                      borderRadius: BorderRadius.circular(4),
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 4),
+                                const SizedBox(width: 5),
                                 Expanded(
                                   child: Container(
-                                    height: 13,
+                                    height: 14,
                                     decoration: BoxDecoration(
                                       color: palette.accent2,
-                                      borderRadius: BorderRadius.circular(3),
+                                      borderRadius: BorderRadius.circular(4),
                                     ),
                                   ),
                                 ),
@@ -381,33 +417,33 @@ class _ThemePreviewCard extends StatelessWidget {
                       right: 7,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
+                          horizontal: 7,
+                          vertical: 3,
                         ),
                         decoration: BoxDecoration(
                           color: active
                               ? palette.accent
                               : (unlocked ? palette.card : palette.ink),
                           borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: palette.ink, width: 1.2),
+                          border: Border.all(color: palette.ink, width: 1.4),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: <Widget>[
                             Icon(
                               unlocked ? Icons.check : Icons.lock,
-                              size: 9,
+                              size: 11,
                               color: active || !unlocked
                                   ? (active ? palette.onAccent : palette.bg)
                                   : palette.ink,
                             ),
                             if (active) ...<Widget>[
-                              const SizedBox(width: 2),
+                              const SizedBox(width: 3),
                               Text(
                                 l10n.roomThemePreviewBadge,
                                 style: TextStyle(
                                   fontFamily: 'JetBrainsMono',
-                                  fontSize: 6,
+                                  fontSize: 9,
                                   fontWeight: FontWeight.w800,
                                   color: palette.onAccent,
                                 ),
@@ -421,38 +457,54 @@ class _ThemePreviewCard extends StatelessWidget {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.fromLTRB(10, 7, 10, 8),
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 9),
                 decoration: BoxDecoration(
                   color: palette.card,
                   border: Border(
-                    top: BorderSide(color: palette.ink, width: 1.5),
+                    top: BorderSide(color: palette.ink, width: 1.8),
                   ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Row(
                   children: <Widget>[
-                    Text(
-                      roomThemeLabel(l10n, theme),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: palette.ink,
+                    Container(
+                      width: 26,
+                      height: 26,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: palette.raised,
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: palette.hairline),
                       ),
+                      child: Icon(theme.icon, size: 15, color: palette.accent),
                     ),
-                    Text(
-                      theme.premium
-                          ? (unlocked
-                                ? l10n.roomThemePremium
-                                : l10n.roomThemeLocked)
-                          : l10n.roomThemeFree,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 8,
-                        height: 1.25,
-                        color: palette.ink2,
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            roomThemeLabel(l10n, theme),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                              color: palette.ink,
+                            ),
+                          ),
+                          Text(
+                            theme.premium
+                                ? roomThemeBlurb(l10n, theme)
+                                : l10n.roomThemeFree,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10,
+                              height: 1.25,
+                              color: palette.ink2,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -466,31 +518,74 @@ class _ThemePreviewCard extends StatelessWidget {
   }
 }
 
+String roomThemeLockedLabel(AppLocalizations l10n, RoomThemeId theme) =>
+    '${roomThemeBlurb(l10n, theme)} · ${l10n.roomThemeLocked}';
+
 class _ThemePatternPainter extends CustomPainter {
   const _ThemePatternPainter({
+    required this.theme,
     required this.background,
+    required this.deep,
     required this.accent,
     required this.accent2,
     required this.raised,
   });
 
+  final RoomThemeId theme;
   final Color background;
+  final Color deep;
   final Color accent;
   final Color accent2;
   final Color raised;
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = background);
-    final paint = Paint()
-      ..color = accent.withValues(alpha: 0.18)
-      ..strokeWidth = 5;
-    for (var x = -size.height; x < size.width; x += 22) {
-      canvas.drawLine(
-        Offset(x, size.height),
-        Offset(x + size.height, 0),
-        paint,
-      );
+    final rect = Offset.zero & size;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[background, deep],
+        ).createShader(rect),
+    );
+    if (theme == RoomThemeId.midnightArcade) {
+      final grid = Paint()
+        ..color = accent.withValues(alpha: 0.24)
+        ..strokeWidth = 1;
+      for (var y = size.height * 0.55; y < size.height; y += 14) {
+        canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
+      }
+      for (var x = 0.0; x < size.width; x += 22) {
+        canvas.drawLine(
+          Offset(size.width * 0.5 + (x - size.width * 0.5) * 0.4, size.height * 0.55),
+          Offset(x, size.height),
+          grid,
+        );
+      }
+    } else if (theme == RoomThemeId.cyberNeon) {
+      final beam = Paint()
+        ..color = accent.withValues(alpha: 0.26)
+        ..strokeWidth = 3.5;
+      for (var x = -size.height * 0.5; x < size.width; x += 28) {
+        canvas.drawLine(
+          Offset(x, size.height),
+          Offset(x + size.height * 0.6, 0),
+          beam,
+        );
+      }
+    } else {
+      final paint = Paint()
+        ..color = accent.withValues(alpha: 0.16)
+        ..strokeWidth = 5;
+      for (var x = -size.height; x < size.width; x += 22) {
+        canvas.drawLine(
+          Offset(x, size.height),
+          Offset(x + size.height, 0),
+          paint,
+        );
+      }
     }
     canvas.drawCircle(
       Offset(size.width * 0.82, size.height * 0.2),
@@ -500,17 +595,19 @@ class _ThemePatternPainter extends CustomPainter {
     canvas.drawCircle(
       Offset(size.width * 0.18, size.height * 0.78),
       16,
-      Paint()..color = accent2.withValues(alpha: 0.25),
+      Paint()..color = accent2.withValues(alpha: 0.26),
     );
     canvas.drawRect(
-      Rect.fromLTWH(0, size.height - 9, size.width, 9),
+      Rect.fromLTWH(0, size.height - 8, size.width, 8),
       Paint()..color = raised,
     );
   }
 
   @override
   bool shouldRepaint(covariant _ThemePatternPainter oldDelegate) =>
+      oldDelegate.theme != theme ||
       oldDelegate.background != background ||
+      oldDelegate.deep != deep ||
       oldDelegate.accent != accent ||
       oldDelegate.accent2 != accent2 ||
       oldDelegate.raised != raised;
@@ -521,6 +618,7 @@ class _PreviewBanner extends StatelessWidget {
     required this.theme,
     required this.unlocked,
     required this.price,
+    required this.onInspectFullScreen,
     required this.onApply,
     required this.onUnlock,
     required this.onRevert,
@@ -529,6 +627,7 @@ class _PreviewBanner extends StatelessWidget {
   final RoomThemeId theme;
   final bool unlocked;
   final String price;
+  final VoidCallback onInspectFullScreen;
   final VoidCallback onApply;
   final VoidCallback onUnlock;
   final VoidCallback onRevert;
@@ -555,16 +654,44 @@ class _PreviewBanner extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Text(
-            l10n.roomThemePreviewing(roomThemeLabel(l10n, theme)),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: colors.ink2,
-            ),
+          Row(
+            children: <Widget>[
+              Icon(Icons.visibility_outlined, size: 15, color: colors.ink2),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  l10n.roomThemePreviewing(roomThemeLabel(l10n, theme)),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: colors.ink,
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.s8),
+              OutlinedButton.icon(
+                onPressed: onInspectFullScreen,
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  side: BorderSide(color: colors.ink, width: 1.5),
+                ),
+                icon: const Icon(Icons.open_in_full_rounded, size: 13),
+                label: Text(
+                  l10n.roomThemeInspectFull,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: AppSpacing.s8),
           if (unlocked)
@@ -586,6 +713,103 @@ class _PreviewBanner extends StatelessWidget {
             TextButton(onPressed: onRevert, child: Text(l10n.roomThemeRevert)),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _FullscreenPreviewDock extends StatelessWidget {
+  const _FullscreenPreviewDock({
+    required this.theme,
+    required this.unlocked,
+    required this.price,
+    required this.onShowList,
+    required this.onApply,
+    required this.onUnlock,
+    required this.onRevert,
+  });
+
+  final RoomThemeId theme;
+  final bool unlocked;
+  final String price;
+  final VoidCallback onShowList;
+  final VoidCallback onApply;
+  final VoidCallback onUnlock;
+  final VoidCallback onRevert;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = WhoTookColors.of(context);
+    final l10n = context.l10n;
+    return SafeArea(
+      top: false,
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(
+          AppSpacing.s12,
+          0,
+          AppSpacing.s12,
+          AppSpacing.s12,
+        ),
+        padding: const EdgeInsets.all(AppSpacing.s12),
+        decoration: BoxDecoration(
+          color: colors.card,
+          borderRadius: BorderRadius.circular(AppRadii.rModal),
+          border: Border.all(color: colors.ink, width: 2.5),
+          boxShadow: <BoxShadow>[
+            BoxShadow(color: colors.ink, offset: const Offset(0, 5)),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Icon(theme.icon, size: 18, color: colors.accent),
+                const SizedBox(width: AppSpacing.s8),
+                Expanded(
+                  child: Text(
+                    l10n.roomThemePreviewing(roomThemeLabel(l10n, theme)),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: colors.ink,
+                    ),
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: onShowList,
+                  icon: const Icon(Icons.view_carousel_outlined, size: 16),
+                  label: Text(l10n.roomThemeShowList),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.s8),
+            if (unlocked)
+              GameButton(
+                label: l10n.roomThemeApply,
+                onPressed: onApply,
+                fullWidth: true,
+                icon: Icons.check,
+              )
+            else ...<Widget>[
+              GameButton(
+                label: l10n.roomThemeUnlockPass(price),
+                onPressed: onUnlock,
+                fullWidth: true,
+                variant: GameButtonVariant.gold,
+                icon: Icons.lock_open,
+              ),
+              const SizedBox(height: 4),
+              TextButton(
+                onPressed: onRevert,
+                child: Text(l10n.roomThemeRevert),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

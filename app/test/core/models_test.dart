@@ -33,6 +33,41 @@ void main() {
       }).mode,
       GameMode.classic,
     );
+    expect(
+      MatchConfig.fromJson(<String, dynamic>{
+        'mode': 'captionMatch',
+      }).mode,
+      GameMode.captionMatch,
+    );
+    expect(
+      MatchConfig.fromJson(<String, dynamic>{
+        'mode': 'captionMatch',
+        'captionSpice': 'spicy',
+      }).captionSpice,
+      CaptionSpice.spicy,
+    );
+    expect(
+      MatchConfig.fromJson(<String, dynamic>{
+        'mode': 'captionMatch',
+        'captionSpice': 'unknownSpice',
+      }).captionSpice,
+      CaptionSpice.party,
+    );
+    expect(
+      MatchConfig.fromJson(<String, dynamic>{
+        'mode': 'unknownFutureMode',
+      }).mode,
+      GameMode.classic,
+    );
+    expect(MatchConfig.coreMixedModes, hasLength(5));
+    expect(MatchConfig.coreMixedModes, isNot(contains(GameMode.timeTraveler)));
+    expect(
+      const MatchConfig(mode: GameMode.captionMatch).needsSixPhotoVault,
+      isTrue,
+    );
+    expect(GamePace.fast.captionMatchSeconds, 15);
+    expect(GamePace.normal.captionMatchSeconds, 20);
+    expect(GamePace.slow.captionMatchSeconds, 30);
 
     const malformed = MatchConfig(
       mode: GameMode.mixedParty,
@@ -227,6 +262,7 @@ void main() {
       GameMode.makeItMeme,
       GameMode.photoSabotage,
       GameMode.timeTraveler,
+      GameMode.captionMatch,
       GameMode.mixedParty,
     ]);
     expect(ConnectionMode.values.length, 4);

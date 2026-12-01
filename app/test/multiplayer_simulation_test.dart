@@ -56,6 +56,7 @@ class Simulation {
       timelineRevealDuration: const Duration(seconds: 5),
       memeTallyDuration: const Duration(milliseconds: 30),
       sabotageDuration: const Duration(milliseconds: 500),
+      captionMatchDuration: const Duration(milliseconds: 500),
       emptyMemeAdvanceDuration: const Duration(milliseconds: 80),
       extendWindow: const Duration(milliseconds: 200),
       reconnectAttemptDelay: const Duration(milliseconds: 30),
@@ -329,6 +330,91 @@ Future<void> playSabotageRound(Simulation sim, {required int round}) async {
   await _waitForNextRound(host);
 }
 
+Future<void> playCaptionMatchRound(
+  Simulation sim, {
+  required int round,
+  bool exerciseSwap = false,
+}) async {
+  final host = sim.host;
+  await _waitForPhase(host, RoundPhase.captionWriting);
+  for (final peer in sim.peers) {
+    await _waitForPhase(peer, RoundPhase.captionWriting);
+    await waitFor(
+      () =>
+          peer.state.memeAssignment != null &&
+          peer.state.memeAssignment!.hand.length == 4,
+      reason: 'player ${peer.state.localPlayerId} never received 4-photo hand',
+    );
+  }
+  if (exerciseSwap && sim.peers.length > 1) {
+    final swapPeer = sim.peers[1];
+    final beforeIds = swapPeer.state.memeAssignment!.hand
+        .map((item) => item.photoId)
+        .toSet();
+    expect(swapPeer.state.memeSwapsLeft, 1);
+    await swapPeer.clientSwapMemePhoto();
+    await waitFor(
+      () => swapPeer.state.memeSwapsLeft == 0,
+      reason: 'client caption match hand swap never synced back',
+    );
+    final afterIds = swapPeer.state.memeAssignment!.hand
+        .map((item) => item.photoId)
+        .toSet();
+    expect(afterIds, hasLength(4));
+    expect(afterIds.intersection(beforeIds), isEmpty);
+  }
+  final heldIds = <String>{};
+  for (final peer in sim.peers) {
+    for (final item in peer.state.memeAssignment!.hand) {
+      expect(
+        heldIds.add(item.photoId),
+        isTrue,
+        reason: 'duplicate photoId ${item.photoId} across Caption Match hands',
+      );
+    }
+  }
+  await host.submitCaptionMatch(host.state.memeAssignment!.hand.first.photoId);
+  for (final client in sim.peers.skip(1)) {
+    await client.clientSubmitCaptionMatch(
+      client.state.memeAssignment!.hand.first.photoId,
+    );
+  }
+  await _waitForPhase(host, RoundPhase.captionVoting);
+  for (final client in sim.peers.skip(1)) {
+    await _waitForPhase(client, RoundPhase.captionVoting);
+  }
+  var guard = 0;
+  while (host.state.phase == RoundPhase.captionVoting && guard < 12) {
+    guard += 1;
+    final focus = host.state.memeFocusId;
+    if (focus == null || focus.isEmpty) break;
+    for (final peer in sim.peers) {
+      final cards = peer.state.memeCards;
+      if (cards.isEmpty) continue;
+      final ownId = cards.where((card) => card.isOwn).firstOrNull?.id;
+      if (ownId == focus) continue;
+      if (peer == host) {
+        await host.voteMeme(focus, MemeVote.up);
+      } else {
+        await peer.clientVoteMeme(focus, MemeVote.up);
+      }
+    }
+    await waitFor(
+      () => host.state.memeFocusId != focus,
+      timeout: const Duration(seconds: 10),
+      reason: 'caption match focus never advanced',
+    );
+  }
+  await _waitForPhase(host, RoundPhase.captionReveal);
+  expect(host.state.memeRevealCards, isNotEmpty);
+  expect(
+    host.state.memeRevealCards.every((card) => card.isCaptionMatch),
+    isTrue,
+  );
+  await host.advanceMemeReveal();
+  await _waitForNextRound(host);
+}
+
 Future<void> playRound(Simulation sim, {required int round}) async {
   final mode = sim.host.state.activeMode;
   switch (mode) {
@@ -343,6 +429,8 @@ Future<void> playRound(Simulation sim, {required int round}) async {
       await playSabotageRound(sim, round: round);
     case GameMode.timeTraveler:
       await playTimelineRound(sim, round: round);
+    case GameMode.captionMatch:
+      await playCaptionMatchRound(sim, round: round, exerciseSwap: round == 1);
     case GameMode.mixedParty:
       throw StateError('mixed party is a room mode, not a round mode');
   }
@@ -568,7 +656,47 @@ void main() {
     await _waitForPhase(sim.host, RoundPhase.podium);
   }, timeout: const Timeout(Duration(seconds: 30)));
 
-  test('mixed party is two of each mode with unique photos', () async {
+  test('empty caption match round advances when host taps next', () async {
+    final sim = Simulation();
+    addTearDown(sim.dispose);
+    await sim.start(mode: GameMode.captionMatch, rounds: 1);
+    await sim.prepare();
+    await _waitForPhase(sim.host, RoundPhase.captionWriting);
+    await _waitForPhase(
+      sim.host,
+      RoundPhase.captionReveal,
+      timeout: const Duration(seconds: 5),
+    );
+    expect(sim.host.state.memeRevealCards, isEmpty);
+    await sim.host.advanceMemeReveal();
+    await _waitForPhase(sim.host, RoundPhase.podium);
+  }, timeout: const Timeout(Duration(seconds: 30)));
+
+  test('full 4-player caption match recycles unpicked photos and scores votes', () async {
+    final sim = Simulation();
+    addTearDown(sim.dispose);
+    await sim.start(mode: GameMode.captionMatch, rounds: 3);
+    await sim.prepare();
+    final promptsSeen = <int>{};
+    for (var round = 1; round <= 3; round++) {
+      await _waitForPhase(sim.host, RoundPhase.captionWriting);
+      final promptIndex = sim.host.state.memeAssignment?.promptIndex;
+      expect(promptIndex, isNotNull);
+      expect(
+        promptsSeen.add(promptIndex!),
+        isTrue,
+        reason: 'prompt $promptIndex repeated within match',
+      );
+      await playCaptionMatchRound(sim, round: round, exerciseSwap: round == 1);
+    }
+    await _waitForPhase(sim.host, RoundPhase.podium);
+    expect(
+      sim.host.state.players.any((player) => player.score > 0),
+      isTrue,
+    );
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  test('mixed party is two of each of the five modes with unique photos', () async {
     final sim = Simulation();
     addTearDown(sim.dispose);
     await sim.start(mode: GameMode.mixedParty, rounds: 10);
@@ -589,7 +717,9 @@ void main() {
       final mode = sim.host.state.activeMode;
       modes.add(mode);
       final photoId =
-          mode == GameMode.makeItMeme || mode == GameMode.photoSabotage
+          mode == GameMode.makeItMeme ||
+              mode == GameMode.photoSabotage ||
+              mode == GameMode.captionMatch
           ? sim.host.state.memeAssignment?.photoId
           : sim.host.state.activePhotoId;
       expect(photoId, isNotNull, reason: 'round $round has no photo');
@@ -599,18 +729,13 @@ void main() {
     await _waitForPhase(sim.host, RoundPhase.podium);
 
     expect(modes, hasLength(10));
-    for (final mode in <GameMode>[
-      GameMode.classic,
-      GameMode.zoomOut,
-      GameMode.makeItMeme,
-      GameMode.photoSabotage,
-    ]) {
+    expect(modes.where((candidate) => candidate == GameMode.timeTraveler), isEmpty);
+    for (final mode in MatchConfig.coreMixedModes) {
       expect(
         modes.where((candidate) => candidate == mode).length,
         greaterThanOrEqualTo(2),
       );
     }
-    expect(modes.where((candidate) => candidate == GameMode.timeTraveler), isEmpty);
     for (var i = 1; i < modes.length; i++) {
       expect(modes[i], isNot(modes[i - 1]), reason: 'consecutive mode $i');
     }

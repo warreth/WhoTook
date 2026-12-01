@@ -11,6 +11,7 @@ import '../../state/providers.dart';
 import 'game_widgets.dart';
 import 'party_pass_sheet.dart';
 import 'room_theme_picker.dart';
+import 'soundboard_overlay.dart';
 
 /// Compact lobby identity for the paid layer: what theme is shared, whether
 /// the soundboard is ready, how players are connected, and the one pass action.
@@ -63,6 +64,7 @@ class PartyPassLobbyBar extends ConsumerWidget {
                 value: pass.active
                     ? l10n.lobbySoundboardOn
                     : l10n.lobbySoundboardOff,
+                onTap: () => showSoundboardSheet(context),
               ),
               _StatusChip(
                 icon: Icons.public,

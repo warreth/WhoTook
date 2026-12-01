@@ -236,6 +236,7 @@ class PrepareScreen extends ConsumerWidget {
                   const SizedBox(height: AppSpacing.s16),
                   if (state.config.mode != GameMode.makeItMeme &&
                       state.config.mode != GameMode.photoSabotage &&
+                      state.config.mode != GameMode.captionMatch &&
                       state.plantUnlocked &&
                       state.plantEligible &&
                       !state.plantUsed)

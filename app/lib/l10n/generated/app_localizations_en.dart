@@ -204,8 +204,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chooseGame => 'Choose the game';
 
   @override
-  String get chooseGameSubtitle =>
-      'Classic, Zoom-Out, Make It Meme, Foto-Sabotage, Time Traveler or a bit of everything.';
+  String get chooseGameSubtitle => 'Pick a single mode or mix your favorites.';
 
   @override
   String get nextRounds => 'Next: rounds';
@@ -856,7 +855,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get longestStreak => 'Longest streak';
 
   @override
-  String get masterOfMystery => 'Unguessable Photo 🕵️';
+  String get masterOfMystery => 'Unguessable Photo';
 
   @override
   String awardWrongGuesses(int count) {
@@ -876,17 +875,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String guessedWrong(String name) {
-    return 'Guessed $name ❌';
+    return 'Guessed $name';
   }
 
   @override
-  String get guessedCorrectly => 'Guessed right ✓';
+  String get guessedCorrectly => 'Guessed right';
 
   @override
-  String get noGuessMade => 'No guess ⏳';
+  String get noGuessMade => 'No guess';
 
   @override
-  String get tapToZoom => '🔍 Tap to zoom';
+  String get tapToZoom => 'Tap to zoom';
 
   @override
   String get tapToZoomBody => 'Pinch to inspect the details';
@@ -1368,7 +1367,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modeTimeTravelerBlurb => 'Guess the year and month.';
 
   @override
-  String get modeMixedPartyBlurb => 'All five, shuffled.';
+  String get modeMixedPartyBlurb => 'All 6 games, shuffled.';
 
   @override
   String get modeZoomOutBlurb => 'Guess the photo as it zooms out.';
@@ -1376,13 +1375,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get modePhotoSabotageBlurb =>
       'Edit the same photo with markers and stickers.';
-
-  @override
-  String get mixedModesLabel => 'Mixed Party modes';
-
-  @override
-  String get mixedModesHint =>
-      'Pick at least two. Rounds stay balanced and never repeat the same mode twice in a row.';
 
   @override
   String get mixedModesMinimum => 'Keep at least two modes in Mixed Party.';
@@ -2157,15 +2149,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String roomThemePreviewing(String theme) {
-    return '👀 Previewing \"$theme\"';
+    return 'Previewing \"$theme\"';
   }
 
   @override
-  String get roomThemeApply => '✓ Apply Theme to Room';
+  String get roomThemeApply => 'Apply Theme to Room';
 
   @override
   String roomThemeUnlockPass(String price) {
-    return '🔓 Unlock Party Pass ($price) to use in match';
+    return 'Unlock Party Pass ($price) to use in match';
   }
 
   @override
@@ -2653,4 +2645,553 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get datingDistance => '2 km away';
+
+  @override
+  String get modeCaptionMatch => 'Caption Match';
+
+  @override
+  String get modeCaptionMatchBlurb => 'Pick the funniest photo for the prompt.';
+
+  @override
+  String get countdownHintCaptionMatch =>
+      'Pick the best photo from your hand for the prompt';
+
+  @override
+  String get paceCaptionMatchSubtitle => 'Pick the best match from 4 photos.';
+
+  @override
+  String get paceFastCaptionMatch => 'Instant instinct.';
+
+  @override
+  String get paceNormalCaptionMatch => 'Enough time to zoom and compare.';
+
+  @override
+  String get paceSlowCaptionMatch => 'Examine every pixel.';
+
+  @override
+  String get captionMatchSplash1 => 'Which photo fits best?';
+
+  @override
+  String get captionMatchSplash2 => 'Find the perfect match!';
+
+  @override
+  String get captionMatchSplash3 => 'Caption Match time!';
+
+  @override
+  String get captionMatchBadge => 'CAPTION';
+
+  @override
+  String get captionMatchLockIn => 'Lock in photo';
+
+  @override
+  String captionMatchWaitingCount(int done, int total) {
+    return 'Waiting for players: $done/$total';
+  }
+
+  @override
+  String get captionMatchSubmitted =>
+      'Photo locked in! Waiting for the rest...';
+
+  @override
+  String get captionMatchPreparing => 'Dealing 4 secret photos to your hand...';
+
+  @override
+  String get captionMatchZoomTooltip => 'Zoom photo';
+
+  @override
+  String get winningCaptionMatchTitle => 'BEST MATCH';
+
+  @override
+  String get captionMatchSave => 'Save combo';
+
+  @override
+  String get captionMatchVoteSubtitle => 'Upvote, Meh or Downvote each match.';
+
+  @override
+  String mixedPartyCountBlurb(int count) {
+    return '$count games shuffled';
+  }
+
+  @override
+  String customizeMixedModes(int selected, int total) {
+    return 'Customize ($selected/$total)';
+  }
+
+  @override
+  String get mixedModesSheetTitle => 'Customize Mixed Party';
+
+  @override
+  String get mixedModesSheetSubtitle =>
+      'Choose which modes join the shuffle (minimum 2).';
+
+  @override
+  String get modeNewBadge => 'NEW';
+
+  @override
+  String get captionSpiceLabel => 'Caption vibe';
+
+  @override
+  String get captionSpiceHint => 'Pick how bold the Caption Match prompts get.';
+
+  @override
+  String get captionSpiceFamily => 'Family';
+
+  @override
+  String get captionSpiceFamilyBlurb => 'Clean & safe';
+
+  @override
+  String get captionSpiceParty => 'Party';
+
+  @override
+  String get captionSpicePartyBlurb => 'Wild & chaotic';
+
+  @override
+  String get captionSpiceSpicy => '18+';
+
+  @override
+  String get captionSpiceSpicyBlurb => 'Bold & cheeky';
+
+  @override
+  String get captionMatchSwapHand => 'New 4 photos';
+
+  @override
+  String get captionMatchPrompt0 =>
+      'POV: you accidentally sent this to the family group chat';
+
+  @override
+  String get captionMatchPrompt1 => 'My last brain cell trying to concentrate';
+
+  @override
+  String get captionMatchPrompt2 =>
+      'The real reason I showed up ten minutes late';
+
+  @override
+  String get captionMatchPrompt3 =>
+      'When someone says: \'just act totally normal\'';
+
+  @override
+  String get captionMatchPrompt4 => 'My LinkedIn photo vs. how I actually look';
+
+  @override
+  String get captionMatchPrompt5 =>
+      'Expectation vs. reality of my holiday deal';
+
+  @override
+  String get captionMatchPrompt6 =>
+      'Live footage from inside my head during a quiz';
+
+  @override
+  String get captionMatchPrompt7 =>
+      'Me acting surprised when old gossip comes up';
+
+  @override
+  String get captionMatchPrompt8 =>
+      'When someone snaps a photo before you are ready';
+
+  @override
+  String get captionMatchPrompt9 =>
+      'Me pretending to listen while completely zoned out';
+
+  @override
+  String get captionMatchPrompt10 => 'How my diet is going after two days';
+
+  @override
+  String get captionMatchPrompt11 => 'My energy level every Monday at 09:00';
+
+  @override
+  String get captionMatchPrompt12 =>
+      'Me waiting at the window for food delivery';
+
+  @override
+  String get captionMatchPrompt13 =>
+      'When a friend says \'trust me, I know a shortcut\'';
+
+  @override
+  String get captionMatchPrompt14 => 'My bank account right after paying rent';
+
+  @override
+  String get captionMatchPrompt15 =>
+      'The photo my friends print on my birthday card';
+
+  @override
+  String get captionMatchPrompt16 =>
+      'How I mentally leave every boring meeting';
+
+  @override
+  String get captionMatchPrompt17 =>
+      'POV: you spot someone you know at the supermarket';
+
+  @override
+  String get captionMatchPrompt18 =>
+      'When you open the front camera by accident';
+
+  @override
+  String get captionMatchPrompt19 => 'This requires zero further explanation';
+
+  @override
+  String get captionMatchPrompt20 => 'Me telling myself just one more episode';
+
+  @override
+  String get captionMatchPrompt21 =>
+      'How my posture looks after six hours on the sofa';
+
+  @override
+  String get captionMatchPrompt22 =>
+      'Me trying to find my phone while holding it';
+
+  @override
+  String get captionMatchPrompt23 =>
+      'What my alarm clock has to look at every morning';
+
+  @override
+  String get captionMatchPrompt24 =>
+      'Me checking who took the last slice of pizza';
+
+  @override
+  String get captionMatchPrompt25 =>
+      'When the Wi-Fi drops right before winning';
+
+  @override
+  String get captionMatchPrompt26 => 'The calm right before a terrible idea';
+
+  @override
+  String get captionMatchPrompt27 =>
+      'POV: you dropped your phone straight onto your nose';
+
+  @override
+  String get captionMatchPrompt28 => 'My weekend summed up in a single picture';
+
+  @override
+  String get captionMatchPrompt29 =>
+      'How I look when someone says \'smile naturally\'';
+
+  @override
+  String get captionMatchPrompt30 =>
+      'The photo I definitely did not give permission for';
+
+  @override
+  String get captionMatchPrompt31 =>
+      'Top 10 moments captured one second before chaos';
+
+  @override
+  String get captionMatchPrompt32 =>
+      'Frame this masterpiece and hang it in a museum';
+
+  @override
+  String get captionMatchPrompt33 =>
+      'What the webcam witness sees while I type';
+
+  @override
+  String get captionMatchPrompt34 =>
+      'Proof that aliens skipped our neighborhood';
+
+  @override
+  String get captionMatchPrompt35 =>
+      'What happens after \'let us grab just one quick drink\'';
+
+  @override
+  String get captionMatchPrompt36 =>
+      'My Uber driver after this exact trip: 1 star';
+
+  @override
+  String get captionMatchPrompt37 =>
+      'POV: you open your camera roll on Sunday morning';
+
+  @override
+  String get captionMatchPrompt38 =>
+      'Why nobody trusts me with the auxiliary cable anymore';
+
+  @override
+  String get captionMatchPrompt39 =>
+      'My biggest red flag captured in high definition';
+
+  @override
+  String get captionMatchPrompt40 =>
+      'The last thing my ex saw before getting blocked';
+
+  @override
+  String get captionMatchPrompt41 =>
+      'What I text at 2 AM vs. what I regret at 10 AM';
+
+  @override
+  String get captionMatchPrompt42 =>
+      'This belongs in the court case against me';
+
+  @override
+  String get captionMatchPrompt43 =>
+      'How our polite dinner ended at 4 in the morning';
+
+  @override
+  String get captionMatchPrompt44 =>
+      'POV: your friends found your finsta account';
+
+  @override
+  String get captionMatchPrompt45 =>
+      'The vibe when someone says \'shots are on me\'';
+
+  @override
+  String get captionMatchPrompt46 =>
+      'My guardian angel giving up on me right here';
+
+  @override
+  String get captionMatchPrompt47 =>
+      'Why my name is whispered in the quiet group chat';
+
+  @override
+  String get captionMatchPrompt48 =>
+      'Me trying to act sober in front of security';
+
+  @override
+  String get captionMatchPrompt49 =>
+      'The exact face I make when someone pays a round';
+
+  @override
+  String get captionMatchPrompt50 =>
+      'What the dating app algorithm refuses to show you';
+
+  @override
+  String get captionMatchPrompt51 =>
+      'Zero survival instincts, pure main-character delusion';
+
+  @override
+  String get captionMatchPrompt52 =>
+      'Album cover for the most questionable year of my life';
+
+  @override
+  String get captionMatchPrompt53 =>
+      'The moment you realize it was sent to \'All Contacts\'';
+
+  @override
+  String get captionMatchPrompt54 =>
+      'How I explain my Saturday night to human resources';
+
+  @override
+  String get captionMatchPrompt55 =>
+      'Me ignoring every single warning label in life';
+
+  @override
+  String get captionMatchPrompt56 =>
+      'POV: the bartender takes away your water glass';
+
+  @override
+  String get captionMatchPrompt57 =>
+      'The reason we are no longer welcome at that karaoke bar';
+
+  @override
+  String get captionMatchPrompt58 =>
+      'My dating profile headline if I stopped lying';
+
+  @override
+  String get captionMatchPrompt59 =>
+      'When someone asks \'so what did you two do last night?\'';
+
+  @override
+  String get captionMatchPrompt60 => 'This photo radiates bad life choices';
+
+  @override
+  String get captionMatchPrompt61 =>
+      'Me trying to read the bill after bottomless brunch';
+
+  @override
+  String get captionMatchPrompt62 =>
+      'What \'going home early\' actually looked like';
+
+  @override
+  String get captionMatchPrompt63 => 'POV: your screen time report goes public';
+
+  @override
+  String get captionMatchPrompt64 =>
+      'The look of someone who definitely did not stop at two';
+
+  @override
+  String get captionMatchPrompt65 =>
+      'Why my neighbors silently judge my Sunday mornings';
+
+  @override
+  String get captionMatchPrompt66 =>
+      'Me defending a friend who is completely in the wrong';
+
+  @override
+  String get captionMatchPrompt67 =>
+      'When the party lights turn on and reality hits';
+
+  @override
+  String get captionMatchPrompt68 =>
+      'True definition of zero shame and questionable pride';
+
+  @override
+  String get captionMatchPrompt69 => 'Here is my official alibi, your honor';
+
+  @override
+  String get captionMatchPrompt70 =>
+      'POV: walking home at 7 AM in last night\'s outfit';
+
+  @override
+  String get captionMatchPrompt71 =>
+      'What my partner sees at the worst possible angle';
+
+  @override
+  String get captionMatchPrompt72 =>
+      'The vibe that got me ghosted before dessert';
+
+  @override
+  String get captionMatchPrompt73 =>
+      'My honest reaction to \'come over, nobody is home\'';
+
+  @override
+  String get captionMatchPrompt74 =>
+      'Proof my browser history should stay encrypted forever';
+
+  @override
+  String get captionMatchPrompt75 =>
+      'When you accidentally swipe right on your own friend';
+
+  @override
+  String get captionMatchPrompt76 =>
+      'The energy I bring after three tequila shots and no dinner';
+
+  @override
+  String get captionMatchPrompt77 =>
+      'POV: checking who stayed over before brushing your teeth';
+
+  @override
+  String get captionMatchPrompt78 =>
+      'This picture alone would shock my therapist';
+
+  @override
+  String get captionMatchPrompt79 =>
+      'When someone says \'I usually do not do this\'';
+
+  @override
+  String get captionMatchPrompt80 =>
+      'My toxic trait summed up as a visual warning';
+
+  @override
+  String get captionMatchPrompt81 =>
+      'What \'we just cuddled and talked\' actually looked like';
+
+  @override
+  String get captionMatchPrompt82 =>
+      'The look right before making an unforgivable booty call';
+
+  @override
+  String get captionMatchPrompt83 =>
+      'Why my dating profile gets reported for chaos';
+
+  @override
+  String get captionMatchPrompt84 =>
+      'POV: you find your match\'s real height in person';
+
+  @override
+  String get captionMatchPrompt85 =>
+      'Me regretting every spicy text from 3:14 AM';
+
+  @override
+  String get captionMatchPrompt86 =>
+      'What happens when the hotel key stops working at midnight';
+
+  @override
+  String get captionMatchPrompt87 => 'Instant turn-off caught on camera';
+
+  @override
+  String get captionMatchPrompt88 =>
+      'The photo I definitely cropped my ex out of';
+
+  @override
+  String get captionMatchPrompt89 =>
+      'When \'Netflix and chill\' actually includes zero Netflix';
+
+  @override
+  String get captionMatchPrompt90 =>
+      'My last ounce of dignity quietly leaving the chat';
+
+  @override
+  String get captionMatchPrompt91 =>
+      'POV: hearing footsteps while sneaking out early';
+
+  @override
+  String get captionMatchPrompt92 =>
+      'Why I only date people who do not know my backstory';
+
+  @override
+  String get captionMatchPrompt93 =>
+      'Me reading a thirsty DM twice just to be sure';
+
+  @override
+  String get captionMatchPrompt94 =>
+      'The exact mood after bad flirting still somehow worked';
+
+  @override
+  String get captionMatchPrompt95 => 'Warning: zero morals left after midnight';
+
+  @override
+  String get captionMatchPrompt96 =>
+      'When your situationship asks \'what are we?\'';
+
+  @override
+  String get captionMatchPrompt97 =>
+      'This image smells like cheap perfume and bad decisions';
+
+  @override
+  String get captionMatchPrompt98 =>
+      'POV: unlocking the hidden album by mistake';
+
+  @override
+  String get captionMatchPrompt99 =>
+      'What my camera roll looks like to a detective';
+
+  @override
+  String get captionMatchPrompt100 =>
+      'Me pretending that was totally part of the foreplay';
+
+  @override
+  String get captionMatchPrompt101 =>
+      'The look you give across a crowded bar at last call';
+
+  @override
+  String get captionMatchPrompt102 =>
+      'Proof that my type is strictly red flags';
+
+  @override
+  String get captionMatchPrompt103 =>
+      'When the Uber arrives right in the middle of drama';
+
+  @override
+  String get captionMatchPrompt104 => 'If my wildest secret had a cover photo';
+
+  @override
+  String get roomThemeClassicPartyBlurb => 'Warm & playful';
+
+  @override
+  String get roomThemeMidnightArcadeBlurb => 'Dark & cyan glow';
+
+  @override
+  String get roomThemeCyberNeonBlurb => 'Hot pink & violet';
+
+  @override
+  String get roomThemeRetroPolaroidBlurb => 'Cream & vintage film';
+
+  @override
+  String get roomThemePubKroegBlurb => 'Amber & pub glow';
+
+  @override
+  String get roomThemeInspectFull => 'Full screen';
+
+  @override
+  String get roomThemeShowList => 'Show themes';
+
+  @override
+  String get soundboardPreviewHint =>
+      'Preview mode: tap a pad to hear it locally. With Party Pass everyone hears it live.';
+
+  @override
+  String get soundboardPreviewBadge => 'PREVIEW';
+
+  @override
+  String get soundboardLobbyTitle => 'Live Soundboard';
+
+  @override
+  String soundboardUnlockButton(String price) {
+    return 'Unlock with Party Pass ($price)';
+  }
 }

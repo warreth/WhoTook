@@ -134,6 +134,8 @@ void main() {
       'modeMakeItMeme',
       'modeZoomOut',
       'modePhotoSabotage',
+      'modeCaptionMatch',
+      'captionMatchBadge',
       'memeTemplate',
       'memeTemplatePov',
       'memeTemplateBreaking',
@@ -165,6 +167,7 @@ void main() {
       'soundVineBoom',
       'templateDating',
       'sabotageStickerEmoji',
+      'captionSpiceSpicy',
     };
     final untranslated = <String>[];
     for (final key in en.keys) {

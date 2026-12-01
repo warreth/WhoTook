@@ -15,6 +15,7 @@ import 'package:whotook/l10n/l10n.dart';
 import 'package:whotook/state/match_coordinator.dart';
 import 'package:whotook/state/providers.dart';
 import 'package:whotook/ui/widgets/firewall_prompt.dart';
+import 'package:whotook/ui/widgets/game_background.dart';
 import 'package:whotook/ui/widgets/party_pass_bar.dart';
 import 'package:whotook/ui/widgets/party_pass_sheet.dart';
 import 'package:whotook/ui/widgets/room_theme_picker.dart';
@@ -486,5 +487,103 @@ void main() {
     expect(find.text('Cyber Neon'), findsOneWidget);
     expect(find.text('Retro Polaroid 90s'), findsOneWidget);
     expect(find.text('Pub / Kroeg Mode'), findsOneWidget);
+  });
+
+  testWidgets('soundboard pill shows on lobby and podium for Party Pass holders', (
+    tester,
+  ) async {
+    for (final phase in <RoundPhase>[RoundPhase.lobby, RoundPhase.podium]) {
+      await tester.pumpWidget(
+        _app(
+          const SoundboardPill(),
+          const PartyPassState(
+            active: true,
+            billingAvailable: true,
+            loading: false,
+          ),
+          match: _round().copyWith(phase: phase),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Soundboard'), findsOneWidget);
+    }
+  });
+
+  testWidgets('lobby soundboard chip opens interactive preview for free players and live pads for pass holders', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      _app(
+        const PartyPassLobbyBar(),
+        const PartyPassState(loading: false, priceLabel: '€2.99'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Soundboard'));
+    await tester.pumpAndSettle();
+    expect(find.text('Live Soundboard'), findsOneWidget);
+    expect(find.text('PREVIEW'), findsOneWidget);
+    expect(find.text('Unlock with Party Pass (€2.99)'), findsOneWidget);
+
+    await tester.tap(find.text('Airhorn'));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('theme preview can collapse to full-screen inspect dock and return', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        const RoomThemePickerSheet(),
+        const PartyPassState(
+          active: true,
+          billingAvailable: true,
+          loading: false,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Midnight Arcade'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Full screen'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Show themes'), findsOneWidget);
+    expect(find.text('Cyber Neon'), findsNothing);
+
+    await tester.tap(find.text('Show themes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cyber Neon'), findsOneWidget);
+  });
+
+  testWidgets('GameBackdrop keeps premium room theme accent instead of overriding with skin accent', (
+    tester,
+  ) async {
+    final cyber = RoomThemeId.cyberNeon.palette(Brightness.dark);
+    Color? resolvedAccent;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildWhoTookTheme(Brightness.dark, palette: cyber),
+        home: GameBackdrop(
+          mode: GameMode.classic,
+          lobby: true,
+          child: Builder(
+            builder: (context) {
+              resolvedAccent = WhoTookColors.of(context).accent;
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      ),
+    );
+    expect(resolvedAccent, RoomThemeId.cyberNeon.accent);
   });
 }

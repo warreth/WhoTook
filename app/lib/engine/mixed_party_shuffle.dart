@@ -23,6 +23,7 @@ List<GameMode> balancedMixedPartyModes(
       GameMode.zoomOut,
       GameMode.makeItMeme,
       GameMode.photoSabotage,
+      GameMode.captionMatch,
     ])
       if (enabled.contains(mode)) mode,
   ];

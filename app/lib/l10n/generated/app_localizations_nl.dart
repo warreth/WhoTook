@@ -203,8 +203,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get chooseGame => 'Kies het spel';
 
   @override
-  String get chooseGameSubtitle =>
-      'Klassiek, Zoom-Out, Make It Meme, Foto-Sabotage, Tijdreiziger of van alles wat.';
+  String get chooseGameSubtitle => 'Kies één spelmodus of mix je favorieten.';
 
   @override
   String get nextRounds => 'Volgende: rondes';
@@ -858,7 +857,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get longestStreak => 'Langste reeks';
 
   @override
-  String get masterOfMystery => 'Onraadbare foto 🕵️';
+  String get masterOfMystery => 'Onraadbare foto';
 
   @override
   String awardWrongGuesses(int count) {
@@ -878,17 +877,17 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String guessedWrong(String name) {
-    return 'Raadde $name ❌';
+    return 'Raadde $name';
   }
 
   @override
-  String get guessedCorrectly => 'Goed geraden ✓';
+  String get guessedCorrectly => 'Goed geraden';
 
   @override
-  String get noGuessMade => 'Geen gok ⏳';
+  String get noGuessMade => 'Geen gok';
 
   @override
-  String get tapToZoom => '🔍 Tik om te zoomen';
+  String get tapToZoom => 'Tik om te zoomen';
 
   @override
   String get tapToZoomBody => 'Knijp om de details te bekijken';
@@ -1374,7 +1373,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get modeTimeTravelerBlurb => 'Raad het jaar en de maand.';
 
   @override
-  String get modeMixedPartyBlurb => 'Alle vijf, door elkaar.';
+  String get modeMixedPartyBlurb => 'Alle 6 spellen door elkaar.';
 
   @override
   String get modeZoomOutBlurb => 'Raad de foto terwijl hij uitzoomt.';
@@ -1382,13 +1381,6 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get modePhotoSabotageBlurb =>
       'Bewerk dezelfde foto met stiften en plakkers.';
-
-  @override
-  String get mixedModesLabel => 'Mixed Party-modi';
-
-  @override
-  String get mixedModesHint =>
-      'Kies er minstens twee. De rondes blijven verdeeld en nooit twee keer dezelfde modus na elkaar.';
 
   @override
   String get mixedModesMinimum => 'Houd minstens twee modi in Mixed Party.';
@@ -2013,7 +2005,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get roomThemeRetroPolaroid => 'Retro Polaroid 90s';
 
   @override
-  String get roomThemePubKroeg => 'Kroegmodus';
+  String get roomThemePubKroeg => 'Bruin café';
 
   @override
   String get roomThemePremium => 'Party Pass';
@@ -2166,15 +2158,15 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String roomThemePreviewing(String theme) {
-    return '👀 Voorbeeld: \"$theme\"';
+    return 'Voorbeeld: \"$theme\"';
   }
 
   @override
-  String get roomThemeApply => '✓ Toepassen op de kamer';
+  String get roomThemeApply => 'Toepassen op de kamer';
 
   @override
   String roomThemeUnlockPass(String price) {
-    return '🔓 Ontgrendel Party Pass ($price) om dit in de wedstrijd te gebruiken';
+    return 'Ontgrendel Party Pass ($price) om dit in de wedstrijd te gebruiken';
   }
 
   @override
@@ -2665,4 +2657,567 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get datingDistance => '2 km';
+
+  @override
+  String get modeCaptionMatch => 'Caption Match';
+
+  @override
+  String get modeCaptionMatchBlurb => 'Kies de grappigste foto bij de tekst.';
+
+  @override
+  String get countdownHintCaptionMatch =>
+      'Kies de foto die het best bij de tekst past';
+
+  @override
+  String get paceCaptionMatchSubtitle => 'Kies de beste match uit 4 foto\'s.';
+
+  @override
+  String get paceFastCaptionMatch => 'Op gevoel klikken.';
+
+  @override
+  String get paceNormalCaptionMatch => 'Tijd om rustig te kiezen.';
+
+  @override
+  String get paceSlowCaptionMatch => 'Elke pixel vergelijken.';
+
+  @override
+  String get captionMatchSplash1 => 'Welke foto past het best?';
+
+  @override
+  String get captionMatchSplash2 => 'Zoek de perfecte match!';
+
+  @override
+  String get captionMatchSplash3 => 'Tijd voor Caption Match!';
+
+  @override
+  String get captionMatchBadge => 'CAPTION';
+
+  @override
+  String get captionMatchLockIn => 'Bevestig keuze';
+
+  @override
+  String captionMatchWaitingCount(int done, int total) {
+    return 'Wachten op spelers: $done/$total';
+  }
+
+  @override
+  String get captionMatchSubmitted => 'Keuze staat vast! Wachten op de rest...';
+
+  @override
+  String get captionMatchPreparing => '4 geheime foto\'s worden gedeeld...';
+
+  @override
+  String get captionMatchZoomTooltip => 'Foto vergroten';
+
+  @override
+  String get winningCaptionMatchTitle => 'BESTE MATCH';
+
+  @override
+  String get captionMatchSave => 'Combi bewaren';
+
+  @override
+  String get captionMatchVoteSubtitle =>
+      'Stem Upvote, Meh of Downvote op elke match.';
+
+  @override
+  String mixedPartyCountBlurb(int count) {
+    return '$count spellen door elkaar';
+  }
+
+  @override
+  String customizeMixedModes(int selected, int total) {
+    return 'Aanpassen ($selected/$total)';
+  }
+
+  @override
+  String get mixedModesSheetTitle => 'Feestmix aanpassen';
+
+  @override
+  String get mixedModesSheetSubtitle =>
+      'Kies welke spellen meedoen in de mix (minstens 2).';
+
+  @override
+  String get modeNewBadge => 'NIEUW';
+
+  @override
+  String get captionSpiceLabel => 'Stijl van de captions';
+
+  @override
+  String get captionSpiceHint => 'Kies hoe braaf of fout de captions worden.';
+
+  @override
+  String get captionSpiceFamily => 'Familie';
+
+  @override
+  String get captionSpiceFamilyBlurb => 'Braaf & veilig';
+
+  @override
+  String get captionSpiceParty => 'Feestje';
+
+  @override
+  String get captionSpicePartyBlurb => 'Fout & chaotisch';
+
+  @override
+  String get captionSpiceSpicy => '18+';
+
+  @override
+  String get captionSpiceSpicyBlurb => 'Pikant & grof';
+
+  @override
+  String get captionMatchSwapHand => 'Nieuwe 4 foto\'s';
+
+  @override
+  String get captionMatchPrompt0 =>
+      'POV: je stuurde dit per ongeluk naar de familiegroep';
+
+  @override
+  String get captionMatchPrompt1 =>
+      'Mijn laatste hersencel die nog probeert te focussen';
+
+  @override
+  String get captionMatchPrompt2 =>
+      'De echte reden waarom ik tien minuten te laat was';
+
+  @override
+  String get captionMatchPrompt3 =>
+      'Als iemand zegt: \'doe eens gewoon normaal\'';
+
+  @override
+  String get captionMatchPrompt4 =>
+      'Mijn LinkedIn-foto vs. hoe ik er in het echt uitzie';
+
+  @override
+  String get captionMatchPrompt5 =>
+      'Verwachting vs. realiteit van de goedkoopste boeking';
+
+  @override
+  String get captionMatchPrompt6 =>
+      'Livebeelden uit mijn hoofd tijdens een moeilijk examen';
+
+  @override
+  String get captionMatchPrompt7 =>
+      'Ik die heel verbaasd doe bij roddels die ik al wist';
+
+  @override
+  String get captionMatchPrompt8 =>
+      'Wanneer iemand afdrukt nog voor je klaar bent';
+
+  @override
+  String get captionMatchPrompt9 =>
+      'Ik die knik alsof ik luister terwijl ik allang weg ben';
+
+  @override
+  String get captionMatchPrompt10 =>
+      'Hoe mijn goede voornemens er na twee dagen uitzien';
+
+  @override
+  String get captionMatchPrompt11 => 'Mijn energieniveau elke maandag om 09:00';
+
+  @override
+  String get captionMatchPrompt12 =>
+      'Zo sta ik aan het raam te wachten op mijn pakje';
+
+  @override
+  String get captionMatchPrompt13 =>
+      'Als je maat zegt: \'vertrouw mij, ik ken een kortere weg\'';
+
+  @override
+  String get captionMatchPrompt14 =>
+      'Mijn zichtrekening de dag nadat de huur is betaald';
+
+  @override
+  String get captionMatchPrompt15 =>
+      'De foto die vrienden op mijn verjaardagskaart zetten';
+
+  @override
+  String get captionMatchPrompt16 =>
+      'Hoe ik mentaal uit een saaie meeting ontsnap';
+
+  @override
+  String get captionMatchPrompt17 =>
+      'POV: je komt plots een bekende tegen in de supermarkt';
+
+  @override
+  String get captionMatchPrompt18 =>
+      'Wanneer je per ongeluk de selfiecamera opent';
+
+  @override
+  String get captionMatchPrompt19 =>
+      'Hier valt echt geen enkel excuus meer voor te bedenken';
+
+  @override
+  String get captionMatchPrompt20 =>
+      'Ik die zeg: nog één aflevering en dan ga ik slapen';
+
+  @override
+  String get captionMatchPrompt21 =>
+      'Mijn zithouding na zes uur in de zetel te hangen';
+
+  @override
+  String get captionMatchPrompt22 =>
+      'Ik die mijn gsm aan het zoeken ben terwijl ik hem vastheb';
+
+  @override
+  String get captionMatchPrompt23 =>
+      'Wat mijn wekker elke ochtend te zien krijgt';
+
+  @override
+  String get captionMatchPrompt24 =>
+      'Ik die uitzoek wie het laatste stuk pizza heeft genomen';
+
+  @override
+  String get captionMatchPrompt25 =>
+      'Als het internet uitvalt vlak voor je ging winnen';
+
+  @override
+  String get captionMatchPrompt26 =>
+      'De stilte vlak voor een compleet mislukt plan';
+
+  @override
+  String get captionMatchPrompt27 =>
+      'POV: je laat je gsm recht op je neus vallen';
+
+  @override
+  String get captionMatchPrompt28 =>
+      'Mijn volledige weekend samengevat in één beeld';
+
+  @override
+  String get captionMatchPrompt29 =>
+      'Hoe ik kijk als iemand zegt: \'lach eens spontaan\'';
+
+  @override
+  String get captionMatchPrompt30 =>
+      'De foto waar ik nooit mijn akkoord voor gegeven heb';
+
+  @override
+  String get captionMatchPrompt31 =>
+      'Top 10 momenten één seconde voor totale chaos';
+
+  @override
+  String get captionMatchPrompt32 =>
+      'Kader dit meesterwerk in en hang het in het museum';
+
+  @override
+  String get captionMatchPrompt33 =>
+      'Wat de camera op mijn laptop ziet als ik werk';
+
+  @override
+  String get captionMatchPrompt34 =>
+      'Het bewijs dat buitenaards leven onze straat overslaat';
+
+  @override
+  String get captionMatchPrompt35 =>
+      'Wat er gebeurt na \'kom, we drinken er rap eentje\'';
+
+  @override
+  String get captionMatchPrompt36 =>
+      'De taxichauffeur na deze rit: één ster zonder twijfel';
+
+  @override
+  String get captionMatchPrompt37 =>
+      'POV: op zondagochtend vol angst je filmrol openen';
+
+  @override
+  String get captionMatchPrompt38 =>
+      'Waarom niemand mij nog de muziek laat kiezen op café';
+
+  @override
+  String get captionMatchPrompt39 =>
+      'Mijn grootste red flag haarscherp op camera';
+
+  @override
+  String get captionMatchPrompt40 =>
+      'Het laatste beeld voor mijn ex mij blokkeerde';
+
+  @override
+  String get captionMatchPrompt41 =>
+      'Wat ik om 02:00 stuur vs. waar ik om 10:00 spijt van heb';
+
+  @override
+  String get captionMatchPrompt42 =>
+      'Dit belandt vroeg of laat in mijn rechtszaak';
+
+  @override
+  String get captionMatchPrompt43 =>
+      'Hoe een \'rustig etentje\' om 04:00 \'s nachts eindigde';
+
+  @override
+  String get captionMatchPrompt44 =>
+      'POV: je vrienden hebben je geheime account gevonden';
+
+  @override
+  String get captionMatchPrompt45 =>
+      'De sfeer zodra iemand roept: \'rondje is van mij!\'';
+
+  @override
+  String get captionMatchPrompt46 =>
+      'Mijn beschermengel die het precies op dit moment opgeeft';
+
+  @override
+  String get captionMatchPrompt47 =>
+      'Waarom mijn naam in stilte valt in de groepschat';
+
+  @override
+  String get captionMatchPrompt48 =>
+      'Ik die heel nuchter probeer te stappen langs de buitenwipper';
+
+  @override
+  String get captionMatchPrompt49 =>
+      'Mijn exacte blik wanneer er een plateau shots aankomt';
+
+  @override
+  String get captionMatchPrompt50 =>
+      'Wat het algoritme van datingapps jou probeert te besparen';
+
+  @override
+  String get captionMatchPrompt51 =>
+      'Nul overlevingsinstinct, pure zelfoverschatting';
+
+  @override
+  String get captionMatchPrompt52 =>
+      'De albumhoes van het meest chaotische jaar uit mijn leven';
+
+  @override
+  String get captionMatchPrompt53 =>
+      'Het besef dat je dat berichtje naar de verkeerde chat stuurde';
+
+  @override
+  String get captionMatchPrompt54 =>
+      'Hoe ik mijn zaterdagavond op maandag aan mijn baas uitleg';
+
+  @override
+  String get captionMatchPrompt55 =>
+      'Ik die elke mogelijke waarschuwing vrolijk negeer';
+
+  @override
+  String get captionMatchPrompt56 =>
+      'POV: zelfs de barman op café neemt nu je glas water af';
+
+  @override
+  String get captionMatchPrompt57 =>
+      'De reden waarom ze ons niet meer binnenlaten in de karaoke';
+
+  @override
+  String get captionMatchPrompt58 =>
+      'Mijn Tinderprofiel als ik voor één keer volledig eerlijk was';
+
+  @override
+  String get captionMatchPrompt59 =>
+      'Wanneer iemand vraagt: \'en, was het gisteren plezant?\'';
+
+  @override
+  String get captionMatchPrompt60 =>
+      'Deze foto schreeuwt gewoon om betere levenskeuzes';
+
+  @override
+  String get captionMatchPrompt61 =>
+      'Ik die de rekening probeer te snappen na zes pintjes';
+
+  @override
+  String get captionMatchPrompt62 =>
+      'Hoe \'ik ga vanavond op tijd naar huis\' echt is afgelopen';
+
+  @override
+  String get captionMatchPrompt63 =>
+      'POV: je schermtijd en browser worden voorgelezen';
+
+  @override
+  String get captionMatchPrompt64 =>
+      'De blik van iemand die duidelijk niet na twee glazen is gestopt';
+
+  @override
+  String get captionMatchPrompt65 =>
+      'Waarom mijn buren mij elke zondag heel raar bekijken';
+
+  @override
+  String get captionMatchPrompt66 =>
+      'Ik die een maat verdedig terwijl hij honderd procent fout zit';
+
+  @override
+  String get captionMatchPrompt67 =>
+      'Wanneer de lichten in de zaal aangaan en de realiteit binnenkomt';
+
+  @override
+  String get captionMatchPrompt68 =>
+      'De definitie van nul schaamte en heel foute trots';
+
+  @override
+  String get captionMatchPrompt69 =>
+      'Dit is mijn officiële alibi, meneer de rechter';
+
+  @override
+  String get captionMatchPrompt70 =>
+      'POV: om 07:00 de walk of shame terugstappen in dezelfde kleren';
+
+  @override
+  String get captionMatchPrompt71 =>
+      'Wat mijn bedpartner ziet vanuit de slechtst mogelijke hoek';
+
+  @override
+  String get captionMatchPrompt72 =>
+      'De uitstraling waardoor ik nog voor het dessert werd geghost';
+
+  @override
+  String get captionMatchPrompt73 =>
+      'Mijn eerlijke reactie op \'kom af, er is niemand thuis\'';
+
+  @override
+  String get captionMatchPrompt74 =>
+      'Het bewijs dat mijn browsergeschiedenis geheim moet blijven';
+
+  @override
+  String get captionMatchPrompt75 =>
+      'Als je per ongeluk naar rechts swipet op iemand uit je eigen kring';
+
+  @override
+  String get captionMatchPrompt76 =>
+      'De energie die ik breng na drie tequila zonder te eten';
+
+  @override
+  String get captionMatchPrompt77 =>
+      'POV: stiekem checken wie er naast je ligt voor je tanden poetst';
+
+  @override
+  String get captionMatchPrompt78 =>
+      'Deze ene foto alleen al zou mijn therapeut doen schrikken';
+
+  @override
+  String get captionMatchPrompt79 =>
+      'Wanneer iemand fluistert: \'normaal doe ik zoiets echt nooit\'';
+
+  @override
+  String get captionMatchPrompt80 =>
+      'Mijn meest toxische kantje samengevat in één beeld';
+
+  @override
+  String get captionMatchPrompt81 =>
+      'Hoe \'we hebben echt alleen wat gepraat en geknuffeld\' eruitzag';
+
+  @override
+  String get captionMatchPrompt82 =>
+      'De blik vlak voor een heel fout nachtelijk berichtje';
+
+  @override
+  String get captionMatchPrompt83 =>
+      'Waarom mijn datingprofiel om de haverklap gerapporteerd wordt';
+
+  @override
+  String get captionMatchPrompt84 =>
+      'POV: je ontdekt hoe groot je Tinder-date in het echt is';
+
+  @override
+  String get captionMatchPrompt85 =>
+      'Ik die spijt heb van elk pikant berichtje om 03:14 uur';
+
+  @override
+  String get captionMatchPrompt86 =>
+      'Wat er gebeurt als het kaartje van de hotelkamer blokkeert';
+
+  @override
+  String get captionMatchPrompt87 =>
+      'De allergrootste afknapper live op camera vastgelegd';
+
+  @override
+  String get captionMatchPrompt88 =>
+      'De foto waar ik mijn ex heel netjes heb uitgesneden';
+
+  @override
+  String get captionMatchPrompt89 =>
+      'Wanneer \'Netflix en chill\' letterlijk nul seconden Netflix betekent';
+
+  @override
+  String get captionMatchPrompt90 =>
+      'Mijn laatste restje waardigheid dat stilletjes vertrekt';
+
+  @override
+  String get captionMatchPrompt91 =>
+      'POV: voetstappen op de trap terwijl je vroeg probeert weg te sluipen';
+
+  @override
+  String get captionMatchPrompt92 =>
+      'Waarom ik alleen date met mensen die mijn verleden niet kennen';
+
+  @override
+  String get captionMatchPrompt93 =>
+      'Ik die een veel te stoute DM twee keer lees voor de zekerheid';
+
+  @override
+  String get captionMatchPrompt94 =>
+      'Het gevoel wanneer een ongelooflijk foute versierzin toch werkte';
+
+  @override
+  String get captionMatchPrompt95 =>
+      'Opgelet: na middernacht is elk greintje fatsoen verdwenen';
+
+  @override
+  String get captionMatchPrompt96 =>
+      'Als je vlam na weken plots vraagt: \'wat zijn wij eigenlijk?\'';
+
+  @override
+  String get captionMatchPrompt97 =>
+      'Dit beeld ruikt naar goedkope parfum en slechte beslissingen';
+
+  @override
+  String get captionMatchPrompt98 =>
+      'POV: je opent per ongeluk je verborgen fotomap terwijl iemand meekijkt';
+
+  @override
+  String get captionMatchPrompt99 =>
+      'Hoe mijn filmrol eruitziet voor een onderzoeksrechter';
+
+  @override
+  String get captionMatchPrompt100 =>
+      'Ik die doe alsof dat helemaal deel van het voorspel was';
+
+  @override
+  String get captionMatchPrompt101 =>
+      'De blik over het café heen vijf minuten voor sluitingstijd';
+
+  @override
+  String get captionMatchPrompt102 =>
+      'Het bewijs dat ik altijd maar weer op grote red flags val';
+
+  @override
+  String get captionMatchPrompt103 =>
+      'Wanneer je taxi net midden in het drama aankomt';
+
+  @override
+  String get captionMatchPrompt104 =>
+      'Als mijn wildste geheim één foto op de voorpagina kreeg';
+
+  @override
+  String get roomThemeClassicPartyBlurb => 'Warm & speels';
+
+  @override
+  String get roomThemeMidnightArcadeBlurb => 'Donker & cyaan';
+
+  @override
+  String get roomThemeCyberNeonBlurb => 'Neonroze & paars';
+
+  @override
+  String get roomThemeRetroPolaroidBlurb => 'Crème & vintage';
+
+  @override
+  String get roomThemePubKroegBlurb => 'Goud & cafélicht';
+
+  @override
+  String get roomThemeInspectFull => 'Volledig scherm';
+
+  @override
+  String get roomThemeShowList => 'Thema\'s tonen';
+
+  @override
+  String get soundboardPreviewHint =>
+      'Voorbeeldweergave: tik om te beluisteren. Met een Party Pass hoort iedereen ze live.';
+
+  @override
+  String get soundboardPreviewBadge => 'VOORBEELD';
+
+  @override
+  String get soundboardLobbyTitle => 'Live-soundboard';
+
+  @override
+  String soundboardUnlockButton(String price) {
+    return 'Ontgrendel met Party Pass ($price)';
+  }
 }

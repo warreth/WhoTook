@@ -42,6 +42,7 @@ class LobbyScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
+      extendBody: true,
       bottomNavigationBar: isHost
           ? SafeArea(
               minimum: const EdgeInsets.fromLTRB(
@@ -329,6 +330,29 @@ class LobbyScreen extends ConsumerWidget {
                                 label:
                                     '${_paceOptionName(l10n, state.config.pace)} · ${l10n.secondsShort(state.config.roundSeconds)}',
                               ),
+                              if (state.config.mode == GameMode.captionMatch ||
+                                  (state.config.mode == GameMode.mixedParty &&
+                                      state.config.activeMixedModes.contains(
+                                        GameMode.captionMatch,
+                                      )))
+                                _SetupChip(
+                                  icon: switch (state.config.captionSpice) {
+                                    CaptionSpice.family =>
+                                      Icons.family_restroom_rounded,
+                                    CaptionSpice.party =>
+                                      Icons.celebration_rounded,
+                                    CaptionSpice.spicy =>
+                                      Icons.local_fire_department_rounded,
+                                  },
+                                  label: switch (state.config.captionSpice) {
+                                    CaptionSpice.family =>
+                                      l10n.captionSpiceFamily,
+                                    CaptionSpice.party =>
+                                      l10n.captionSpiceParty,
+                                    CaptionSpice.spicy =>
+                                      l10n.captionSpiceSpicy,
+                                  },
+                                ),
                             ],
                           ),
                         ),
@@ -878,30 +902,23 @@ class _LobbySetupSheet extends ConsumerWidget {
               ModePicker(
                 mode: config.mode,
                 onSelect: (mode) => unawaited(coordinator.setMode(mode)),
+                selectedMixedModes: config.activeMixedModes,
+                onMixedModesChanged: (modes) =>
+                    unawaited(coordinator.setMixedModes(modes)),
               ),
-              if (config.mode == GameMode.mixedParty) ...<Widget>[
-                const SizedBox(height: AppSpacing.s12),
-                Text(
-                  l10n.mixedModesLabel,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.s4),
-                Text(
-                  l10n.mixedModesHint,
-                  style: TextStyle(
-                    fontSize: 11,
-                    height: 1.3,
-                    color: colors.ink2,
-                  ),
-                ),
+              if (config.mode == GameMode.captionMatch ||
+                  (config.mode == GameMode.mixedParty &&
+                      config.activeMixedModes.contains(
+                        GameMode.captionMatch,
+                      ))) ...<Widget>[
+                const SizedBox(height: AppSpacing.s16),
+                SectionLabel(l10n.captionSpiceLabel),
                 const SizedBox(height: AppSpacing.s8),
-                MixedModePicker(
-                  selected: config.activeMixedModes,
-                  onChanged: (modes) =>
-                      unawaited(coordinator.setMixedModes(modes)),
+                CaptionSpicePicker(
+                  selected: config.captionSpice,
+                  compact: true,
+                  onSelected: (spice) =>
+                      unawaited(coordinator.setCaptionSpice(spice)),
                 ),
               ],
               const SizedBox(height: AppSpacing.s16),

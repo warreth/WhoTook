@@ -59,7 +59,9 @@ class RoundScreen extends ConsumerWidget {
                     children: <Widget>[
                       Expanded(
                         child: Text(
-                          showingReveal || showingCountdown
+                          showingReveal
+                              ? modeLabel(l10n, state.activeMode)
+                              : showingCountdown
                               ? l10n.roundOf(roundNumber, state.totalRounds)
                               : l10n.whoTookThis,
                           style: gameDisplay(
@@ -306,6 +308,7 @@ class _CountdownView extends StatelessWidget {
                   GameMode.zoomOut => l10n.countdownHintZoomOut,
                   GameMode.makeItMeme => l10n.countdownHintMakeItMeme,
                   GameMode.photoSabotage => l10n.countdownHintPhotoSabotage,
+                  GameMode.captionMatch => l10n.countdownHintCaptionMatch,
                   GameMode.captionThis => l10n.countdownHintCaptionThis,
                   GameMode.timeTraveler => l10n.countdownHintTimeTraveler,
                 },
@@ -632,6 +635,33 @@ class _RevealBlockState extends State<_RevealBlock> {
       ),
     };
     final ownerDelta = owner == null ? 0 : (reveal.scoreDeltas[owner.id] ?? 0);
+    final guessDetails = <String, StandingDetail>{
+      for (final guess in reveal.guesses)
+        guess.playerId: switch (guess) {
+          _ when guess.isOwnPhoto => StandingDetail(
+            label: l10n.ownerLabel,
+            icon: Icons.photo_camera,
+            color: GamePalette.goldDeep,
+          ),
+          _ when guess.guessedOwnerId.isEmpty => StandingDetail(
+            label: l10n.noGuessMade,
+            icon: Icons.hourglass_empty_rounded,
+            color: colors.negative,
+          ),
+          _ when guess.isCorrect => StandingDetail(
+            label: l10n.guessedCorrectly,
+            icon: Icons.check_rounded,
+            color: colors.positive,
+          ),
+          _ => StandingDetail(
+            label: l10n.guessedWrong(
+              _player(guess.guessedOwnerId)?.name ?? l10n.player,
+            ),
+            icon: Icons.close_rounded,
+            color: colors.negative,
+          ),
+        },
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -650,12 +680,69 @@ class _RevealBlockState extends State<_RevealBlock> {
                 photoHidden: widget.photoHidden,
                 fastest: fastest,
                 fooled: fooled,
+                ownerDelta: ownerDelta,
                 missed: missed,
                 correctOpponents: correctOpponents,
                 totalOpponents: opponentGuesses.length,
                 nobodyGuessed: reveal.nobodyGuessed,
                 everyoneGuessed: reveal.everyoneGuessed,
               ),
+              if (localResult != null && _shown) ...<Widget>[
+                const SizedBox(height: AppSpacing.s12),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: localTone.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: localTone.withValues(alpha: 0.45),
+                      width: 1.5,
+                    ),
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      Icon(localIcon, size: 15, color: localTone),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          localResult,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: localTone,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              if (!_shown && widget.players.isNotEmpty) ...<Widget>[
+                const SizedBox(height: AppSpacing.s12),
+                SurfaceCard(
+                  padding: const EdgeInsets.all(AppSpacing.s16),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: <Widget>[
+                      Icon(Icons.auto_awesome, size: 16, color: colors.ink2),
+                      const SizedBox(width: 8),
+                      Text(
+                        l10n.revealing,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: colors.ink2,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               if (_shown && widget.players.isNotEmpty) ...<Widget>[
                 const SizedBox(height: AppSpacing.s12),
                 RankedStandingsCard(
@@ -663,60 +750,8 @@ class _RevealBlockState extends State<_RevealBlock> {
                   scoreDeltas: reveal.scoreDeltas,
                   state: widget.state,
                   ownerId: reveal.ownerId,
+                  details: guessDetails,
                 ),
-              ],
-              if (localResult != null && _shown) ...<Widget>[
-                const SizedBox(height: 6),
-                Row(
-                  children: <Widget>[
-                    Icon(localIcon, size: 14, color: localTone),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        localResult,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: localTone,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-              if (_shown && owner != null && fooled > 0 && ownerDelta > 0) ...<Widget>[
-                const SizedBox(height: 6),
-                NoticeBanner(
-                  message:
-                      '${owner.name}: ${l10n.playersFooled(fooled)} (${l10n.points(ownerDelta)})',
-                  icon: Icons.visibility_off_outlined,
-                ),
-              ],
-              const SizedBox(height: AppSpacing.s12),
-              for (var i = 0; i < reveal.guesses.length; i++) ...<Widget>[
-                Builder(
-                  builder: (context) {
-                    final guess = reveal.guesses[i];
-                    final player = _player(guess.playerId);
-                    final guessed = guess.guessedOwnerId.isEmpty
-                        ? null
-                        : _player(guess.guessedOwnerId);
-                    return _RevealGuessCard(
-                      shown: _shown,
-                      guess: guess,
-                      player: player,
-                      guessedName: guessed?.name,
-                      avatarPhoto: player == null
-                          ? null
-                          : widget.avatarPhotos[player.id],
-                      isLocal: player?.id == widget.localPlayerId,
-                      isOwner: guess.isOwnPhoto,
-                    );
-                  },
-                ),
-                if (i != reveal.guesses.length - 1) const SizedBox(height: 7),
               ],
             ],
           ),
@@ -748,6 +783,7 @@ class _RevealHero extends StatelessWidget {
     required this.photoId,
     required this.fastest,
     required this.fooled,
+    required this.ownerDelta,
     required this.missed,
     required this.correctOpponents,
     required this.totalOpponents,
@@ -764,6 +800,7 @@ class _RevealHero extends StatelessWidget {
   final bool photoHidden;
   final MicroAward? fastest;
   final int fooled;
+  final int ownerDelta;
   final int missed;
   final int correctOpponents;
   final int totalOpponents;
@@ -775,8 +812,13 @@ class _RevealHero extends StatelessWidget {
     final colors = WhoTookColors.of(context);
     final l10n = context.l10n;
     final ownerName = owner?.name ?? l10n.player;
+    final fooledText = fooled > 0 && ownerDelta > 0
+        ? '${l10n.playersFooled(fooled)} (${l10n.points(ownerDelta)})'
+        : fooled > 0
+        ? l10n.playersFooled(fooled)
+        : null;
     final summary = <String>[
-      if (fooled > 0) l10n.playersFooled(fooled),
+      if (fooledText != null) fooledText,
       if (missed > 0) l10n.playersDidNotAnswer(missed),
     ].join(' · ');
     final fallbackSummary = nobodyGuessed
@@ -805,57 +847,19 @@ class _RevealHero extends StatelessWidget {
             width: 108,
             child: photoHidden
                 ? const BlockedContentPlaceholder(compact: true)
-                : Stack(
-                    clipBehavior: Clip.none,
-                    children: <Widget>[
-                      PolaroidPhotoCard(
-                        bytes: photoBytes,
-                        caption: shown ? l10n.shotBy(ownerName) : '...',
-                        tilt: -0.045,
-                        aspectRatio: 1.02,
-                        onTap: photoBytes == null || photoBytes!.isEmpty
-                            ? null
-                            : () => showPhotoLightbox(
-                                context,
-                                bytes: photoBytes,
-                                photoId: photoId,
-                                caption: ownerName,
-                              ),
-                      ),
-                      if (shown && owner != null)
-                        Positioned(
-                          right: -8,
-                          bottom: 6,
-                          child: Transform.rotate(
-                            angle: 0.08,
-                            child: Container(
-                              padding: const EdgeInsets.all(3),
-                              decoration: BoxDecoration(
-                                color: colors.card,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: colors.ink,
-                                  width: 2.5,
-                                ),
-                                boxShadow: <BoxShadow>[
-                                  BoxShadow(
-                                    color: colors.ink,
-                                    offset: const Offset(0, 3),
-                                    blurRadius: 0,
-                                  ),
-                                ],
-                              ),
-                              child: PlayerAvatar(
-                                initial: ownerName,
-                                avatar: owner!.avatar,
-                                photoBase64: ownerAvatar,
-                                isHost: owner!.isHost,
-                                size: 38,
-                              ),
-                            ),
+                : PolaroidPhotoCard(
+                    bytes: photoBytes,
+                    caption: shown ? l10n.shotBy(ownerName) : '...',
+                    tilt: -0.045,
+                    aspectRatio: 1.02,
+                    onTap: photoBytes == null || photoBytes!.isEmpty
+                        ? null
+                        : () => showPhotoLightbox(
+                            context,
+                            bytes: photoBytes,
+                            photoId: photoId,
+                            caption: ownerName,
                           ),
-                        ),
-                    ],
                   ),
           ),
           const SizedBox(width: AppSpacing.s12),
@@ -863,15 +867,28 @@ class _RevealHero extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                AnimatedOpacity(
-                  duration: const Duration(milliseconds: 260),
-                  opacity: shown ? 1 : 0,
-                  child: Text(
-                    shown ? l10n.itWasPhotoOf(ownerName) : l10n.whoTookIt,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: gameDisplay(size: 19, color: colors.ink),
-                  ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: <Widget>[
+                    if (shown && owner != null) ...<Widget>[
+                      PlayerAvatar(
+                        initial: ownerName,
+                        avatar: owner!.avatar,
+                        photoBase64: ownerAvatar,
+                        isHost: owner!.isHost,
+                        size: 30,
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    Expanded(
+                      child: Text(
+                        shown ? l10n.itWasPhotoOf(ownerName) : l10n.whoTookIt,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: gameDisplay(size: 18, color: colors.ink),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 6),
                 if (fastest != null)
@@ -972,166 +989,6 @@ class _RevealBadge extends StatelessWidget {
                 color: foreground,
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _RevealGuessCard extends StatelessWidget {
-  const _RevealGuessCard({
-    required this.shown,
-    required this.guess,
-    required this.player,
-    required this.guessedName,
-    required this.avatarPhoto,
-    required this.isLocal,
-    required this.isOwner,
-  });
-
-  final bool shown;
-  final GuessRecord guess;
-  final Player? player;
-  final String? guessedName;
-  final String? avatarPhoto;
-  final bool isLocal;
-  final bool isOwner;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = WhoTookColors.of(context);
-    final l10n = context.l10n;
-    final name = player?.name ?? l10n.player;
-    final (detail, detailTone) = switch (guess) {
-      _ when !shown => (l10n.revealing, colors.ink2),
-      _ when guess.guessedOwnerId.isEmpty => (
-        l10n.noGuessMade,
-        colors.negative,
-      ),
-      _ when guess.isOwnPhoto => (l10n.ownerLabel, colors.ink2),
-      _ when guess.isCorrect => (l10n.guessedCorrectly, colors.positive),
-      _ => (l10n.guessedWrong(guessedName ?? l10n.player), colors.negative),
-    };
-    return Container(
-      padding: const EdgeInsets.fromLTRB(9, 8, 9, 8),
-      decoration: BoxDecoration(
-        color: isOwner ? colors.raised : colors.card,
-        borderRadius: BorderRadius.circular(AppRadii.rControl),
-        border: Border.all(
-          color: isLocal ? colors.accent : colors.ink,
-          width: isLocal ? 2.5 : 2,
-        ),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: colors.ink,
-            offset: const Offset(0, 3),
-            blurRadius: 0,
-          ),
-        ],
-      ),
-      child: Row(
-        children: <Widget>[
-          PlayerAvatar(
-            initial: name,
-            avatar: player?.avatar ?? '',
-            photoBase64: avatarPhoto,
-            isHost: player?.isHost ?? false,
-            size: 34,
-          ),
-          const SizedBox(width: AppSpacing.s8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Flexible(
-                      child: Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: colors.ink,
-                        ),
-                      ),
-                    ),
-                    if (isOwner) ...<Widget>[
-                      const SizedBox(width: 4),
-                      const Icon(
-                        Icons.photo_camera,
-                        size: 12,
-                        color: GamePalette.goldDeep,
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 1),
-                Text(
-                  detail,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: detailTone,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 6),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: <Widget>[
-              TweenAnimationBuilder<double>(
-                tween: Tween<double>(
-                  begin: 0,
-                  end: shown ? guess.pointsAwarded.toDouble() : 0,
-                ),
-                duration: const Duration(milliseconds: 650),
-                curve: Curves.easeOutCubic,
-                builder: (context, value, _) => Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: guess.pointsAwarded > 0
-                        ? colors.positive
-                        : colors.raised,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: colors.ink, width: 1.5),
-                  ),
-                  child: Text(
-                    guess.pointsAwarded > 0
-                        ? '+${l10n.points(value.round())}'
-                        : '+0',
-                    style: TextStyle(
-                      fontFamily: 'JetBrainsMono',
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                      color: guess.pointsAwarded > 0
-                          ? Colors.white
-                          : colors.ink3,
-                    ),
-                  ),
-                ),
-              ),
-              if (player != null) ...<Widget>[
-                const SizedBox(height: 2),
-                Text(
-                  '${player!.score}',
-                  style: TextStyle(
-                    fontFamily: 'JetBrainsMono',
-                    fontSize: 9,
-                    color: colors.ink3,
-                  ),
-                ),
-              ],
-            ],
           ),
         ],
       ),

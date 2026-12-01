@@ -542,6 +542,37 @@ class _ZoomReveal extends ConsumerWidget {
           scoreDeltas: reveal.scoreDeltas,
           state: state,
           ownerId: reveal.ownerId,
+          details: <String, StandingDetail>{
+            for (final guess in reveal.guesses)
+              guess.playerId: switch (guess) {
+                _ when guess.isOwnPhoto => StandingDetail(
+                  label: l10n.ownerLabel,
+                  icon: Icons.photo_camera,
+                  color: GamePalette.goldDeep,
+                ),
+                _ when guess.guessedOwnerId.isEmpty => StandingDetail(
+                  label: l10n.noGuessMade,
+                  icon: Icons.hourglass_empty_rounded,
+                  color: colors.negative,
+                ),
+                _ when guess.isCorrect => StandingDetail(
+                  label: l10n.guessedCorrectly,
+                  icon: Icons.check_rounded,
+                  color: colors.positive,
+                ),
+                _ => StandingDetail(
+                  label: l10n.guessedWrong(
+                    state.players
+                            .where((p) => p.id == guess.guessedOwnerId)
+                            .firstOrNull
+                            ?.name ??
+                        l10n.player,
+                  ),
+                  icon: Icons.close_rounded,
+                  color: colors.negative,
+                ),
+              },
+          },
         ),
         const SizedBox(height: AppSpacing.s16),
         if (state.isHosting)

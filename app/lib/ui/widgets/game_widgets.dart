@@ -186,6 +186,7 @@ class PolaroidPhotoCard extends StatelessWidget {
   const PolaroidPhotoCard({
     super.key,
     required this.bytes,
+    this.photoId,
     this.caption,
     this.meta,
     this.tilt = -0.012,
@@ -195,6 +196,7 @@ class PolaroidPhotoCard extends StatelessWidget {
   });
 
   final Uint8List? bytes;
+  final String? photoId;
   final String? caption;
   final String? meta;
   final double tilt;
@@ -229,7 +231,7 @@ class PolaroidPhotoCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(3),
                   child: AspectRatio(
                     aspectRatio: aspectRatio,
-                    child: _PhotoBytes(bytes: bytes),
+                    child: _PhotoBytes(bytes: bytes, photoId: photoId),
                   ),
                 ),
                 if (showTape)
@@ -448,13 +450,20 @@ class TapToZoomBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: Colors.white.withValues(alpha: 0.7)),
       ),
-      child: Text(
-        l10n.tapToZoom,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 10,
-          fontWeight: FontWeight.w700,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          const Icon(Icons.zoom_in_rounded, size: 12, color: Colors.white),
+          const SizedBox(width: 4),
+          Text(
+            l10n.tapToZoom,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
       ),
     );
   }

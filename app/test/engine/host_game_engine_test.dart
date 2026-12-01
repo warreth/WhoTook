@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:whotook/core/models/models.dart';
 import 'package:whotook/engine/host_game_engine.dart';
+import 'package:whotook/features/caption_match/caption_prompts.dart';
 
 class _FakeClock {
   DateTime now = DateTime.utc(2026, 1, 1, 20);
@@ -36,6 +37,7 @@ HostGameEngine readyEngine({
   GameMode mode = GameMode.classic,
   bool datedPhotos = false,
   Set<GameMode> enabledMixedModes = MatchConfig.coreMixedModes,
+  CaptionSpice captionSpice = CaptionSpice.party,
 }) {
   final engine = HostGameEngine(
     config: MatchConfig(
@@ -43,6 +45,7 @@ HostGameEngine readyEngine({
       roundSeconds: roundSeconds,
       mode: mode,
       enabledMixedModes: enabledMixedModes,
+      captionSpice: captionSpice,
     ),
     random: Random(seed),
     planterOverride: 'p0',
@@ -86,7 +89,7 @@ void main() {
       expect(HostGameEngine.computePhotosNeeded(10, 0), 6);
       expect(
         HostGameEngine.computePhotosNeeded(10, 4, mode: GameMode.mixedParty),
-        11,
+        12,
       );
       expect(
         HostGameEngine.computePhotosNeeded(15, 4, mode: GameMode.mixedParty),
@@ -436,29 +439,31 @@ void main() {
       engine.startGame();
       final modes = engine.deck.map((entry) => entry.mode).toList();
       expect(modes, hasLength(6));
-      expect(modes.toSet(), hasLength(4));
+      expect(modes.toSet(), hasLength(5));
       expect(modes.where((m) => m == GameMode.classic), hasLength(2));
-      expect(modes.where((m) => m == GameMode.zoomOut), hasLength(2));
+      expect(modes.where((m) => m == GameMode.zoomOut), hasLength(1));
       expect(modes.where((m) => m == GameMode.makeItMeme), hasLength(1));
       expect(modes.where((m) => m == GameMode.photoSabotage), hasLength(1));
+      expect(modes.where((m) => m == GameMode.captionMatch), hasLength(1));
       for (var i = 1; i < modes.length; i++) {
         expect(modes[i], isNot(modes[i - 1]));
       }
     });
 
-    test('8 rounds give every core mode two turns', () {
+    test('10 rounds give every core mode two turns', () {
       final engine = readyEngine(
         players: 4,
-        roundsK: 8,
+        roundsK: 10,
         mode: GameMode.mixedParty,
         datedPhotos: false,
       );
       engine.startGame();
       final modes = engine.deck.map((entry) => entry.mode).toList();
-      expect(modes, hasLength(8));
+      expect(modes, hasLength(10));
       for (final mode in MatchConfig.coreMixedModes) {
         expect(modes.where((m) => m == mode), hasLength(2));
       }
+      expect(modes.where((m) => m == GameMode.timeTraveler), isEmpty);
       for (var i = 1; i < modes.length; i++) {
         expect(modes[i], isNot(modes[i - 1]));
       }
@@ -1662,6 +1667,71 @@ void main() {
       expect(engine.pendingPlayerIds(), contains('late'));
       engine.submitGuess('late', entry2.ownerId, 1000);
       expect(engine.pendingPlayerIds(), isNot(contains('late')));
+    });
+
+    test('Caption Match draws prompts strictly from selected CaptionSpice tier and allows 1x full hand swap', () {
+      final lobbyEngine = HostGameEngine(
+        config: const MatchConfig(mode: GameMode.captionMatch),
+        random: Random(1),
+      );
+      expect(lobbyEngine.config.captionSpice, CaptionSpice.party);
+      lobbyEngine.setCaptionSpice(CaptionSpice.spicy);
+      expect(lobbyEngine.config.captionSpice, CaptionSpice.spicy);
+
+      for (final tier in CaptionSpice.values) {
+        final engine = readyEngine(
+          players: 4,
+          roundsK: 5,
+          mode: GameMode.captionMatch,
+          photosPerPlayer: 6,
+          captionSpice: tier,
+        );
+        expect(engine.config.captionSpice, tier);
+        expect(
+          () => engine.setCaptionSpice(CaptionSpice.family),
+          throwsA(
+            isA<EngineException>().having((e) => e.code, 'code', 'wrong_phase'),
+          ),
+        );
+        engine.startGame();
+        final (start, end) = captionMatchPromptRange(tier);
+        final seenPrompts = <int>{};
+        for (var r = 0; r < 3; r++) {
+          final entry = engine.startRound();
+          expect(entry.mode, GameMode.captionMatch);
+          final hand = engine.captionMatchHandFor('p0');
+          expect(hand, hasLength(4));
+          final promptIdx = engine.currentCaptionMatchPromptIndex!;
+          expect(promptIdx, inInclusiveRange(start, end - 1));
+          expect(seenPrompts.add(promptIdx), isTrue);
+
+          if (r == 0) {
+            expect(engine.memeSwapsLeft('p0'), 1);
+            final beforeIds = hand.map((item) => item.photoId).toSet();
+            final swapped = engine.swapMemePhoto('p0');
+            expect(swapped, isNotNull);
+            final afterHand = engine.captionMatchHandFor('p0');
+            expect(afterHand, hasLength(4));
+            final afterIds = afterHand.map((item) => item.photoId).toSet();
+            expect(afterIds.intersection(beforeIds), isEmpty);
+            expect(engine.memeSwapsLeft('p0'), 0);
+            expect(
+              () => engine.swapMemePhoto('p0'),
+              throwsA(
+                isA<EngineException>().having((e) => e.code, 'code', 'no_swaps'),
+              ),
+            );
+          }
+
+          for (final p in engine.players) {
+            final pick = engine.captionMatchHandFor(p.id).first.photoId;
+            engine.submitCaptionMatch(playerId: p.id, photoId: pick);
+          }
+          engine.beginMemeVoting();
+          engine.finishMemeRound();
+          engine.advanceAfterReveal();
+        }
+      }
     });
   });
 }

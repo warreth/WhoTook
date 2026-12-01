@@ -468,11 +468,20 @@ void main() {
     timeout: const Timeout(Duration(seconds: 60)),
   );
 
-  test('legacy Time Traveler config safely falls back to Classic', () async {
-    final fallback = MatchConfig.fromJson(const <String, dynamic>{
+  test('legacy Time Traveler and unknown modes fall back to Classic', () async {
+    final restoredTime = MatchConfig.fromJson(const <String, dynamic>{
       'roundsK': 6,
       'roundSeconds': 8,
       'mode': 'timeTraveler',
+      'pace': 'normal',
+    });
+    expect(restoredTime.mode, GameMode.classic);
+    expect(restoredTime.needsPhotoDates, isFalse);
+
+    final fallback = MatchConfig.fromJson(const <String, dynamic>{
+      'roundsK': 6,
+      'roundSeconds': 8,
+      'mode': 'unknownLegacyMode',
       'pace': 'normal',
     });
     expect(fallback.mode, GameMode.classic);

@@ -12,6 +12,8 @@ import '../../core/theme/game_skin.dart';
 import '../../core/theme/responsive_game_layout.dart';
 import '../../core/theme/whotook_theme.dart';
 import '../../core/media/photo_memory_cache.dart';
+import '../../features/caption_match/caption_prompt_card.dart';
+import '../../features/caption_match/caption_prompts.dart';
 import '../../features/photo_sabotage/sabotage_art.dart';
 import '../../l10n/l10n.dart';
 import '../../state/match_coordinator.dart';
@@ -548,6 +550,8 @@ class _TopMemeCardState extends State<_TopMemeCard> {
                       Text(
                         (meme.isSabotage
                                 ? l10n.winningSabotage
+                                : meme.isCaptionMatch
+                                ? l10n.winningCaptionMatchTitle
                                 : l10n.winningMemeTitle)
                             .toUpperCase(),
                         maxLines: 1,
@@ -611,6 +615,17 @@ class _TopMemeCardState extends State<_TopMemeCard> {
                             showWatermark: true,
                           ),
                         )
+                      : meme.isCaptionMatch
+                      ? CaptionMatchCreationCard(
+                          prompt: captionMatchPrompt(
+                            l10n,
+                            meme.promptIndex ?? 0,
+                          ),
+                          photoId: meme.photoId,
+                          photoBytes: _decodeMeme(meme.photoBase64),
+                          showWatermark: true,
+                          compact: true,
+                        )
                       : MemeCanvas(
                           bytes: _decodeMeme(meme.photoBase64),
                           photoId: meme.photoId,
@@ -623,7 +638,11 @@ class _TopMemeCardState extends State<_TopMemeCard> {
           ),
           const SizedBox(height: AppSpacing.s8),
           GameButton(
-            label: meme.isSabotage ? l10n.sabotageSave : l10n.memeDownload,
+            label: meme.isSabotage
+                ? l10n.sabotageSave
+                : meme.isCaptionMatch
+                ? l10n.captionMatchSave
+                : l10n.memeDownload,
             onPressed: _saving || widget.hidden ? null : _save,
             variant: GameButtonVariant.gold,
             icon: Icons.download_outlined,

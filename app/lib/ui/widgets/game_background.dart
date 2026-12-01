@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/models/models.dart';
+import '../../core/party_pass/room_theme.dart';
 import '../../core/theme/game_skin.dart';
 import '../../core/theme/whotook_theme.dart';
 
@@ -67,10 +68,23 @@ class _GameBackdropState extends State<GameBackdrop>
   Widget build(BuildContext context) {
     final skin = GameModeSkin.forMode(widget.mode, lobby: widget.lobby);
     final palette = WhoTookColors.of(context);
+    final roomTheme = RoomThemeId.fromWire(palette.roomThemeWireId);
+    final effectiveSkin = roomTheme.isClassic
+        ? skin
+        : GameModeSkin(
+            id: skin.id,
+            name: skin.name,
+            base: roomTheme.backdropBase!,
+            deep: roomTheme.backdropDeep!,
+            accent: palette.accent,
+            onAccent: palette.onAccent,
+            shapeA: roomTheme.shapeA!,
+            shapeB: roomTheme.shapeB!,
+          );
     final dark = Theme.of(context).brightness == Brightness.dark;
     final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final theme = Theme.of(context);
-    final themed = widget.accent
+    final themed = widget.accent && roomTheme.isClassic
         ? theme.copyWith(
             extensions: <ThemeExtension<dynamic>>[skinPalette(palette, skin)],
             colorScheme: theme.colorScheme.copyWith(
@@ -89,7 +103,9 @@ class _GameBackdropState extends State<GameBackdrop>
               final progress = reduce ? 1.0 : _drift.value;
               return CustomPaint(
                 painter: _PartyBackdropPainter(
-                  skin: skin,
+                  skin: effectiveSkin,
+                  roomTheme: roomTheme,
+                  themeBg: palette.bg,
                   dark: dark,
                   progress: progress,
                   paper: widget.paper,
@@ -127,12 +143,16 @@ class _BackdropShapeSpec {
 class _PartyBackdropPainter extends CustomPainter {
   _PartyBackdropPainter({
     required this.skin,
+    required this.roomTheme,
+    required this.themeBg,
     required this.dark,
     required this.progress,
     required this.paper,
   });
 
   final GameModeSkin skin;
+  final RoomThemeId roomTheme;
+  final Color themeBg;
   final bool dark;
   final double progress;
   final bool paper;
@@ -163,10 +183,11 @@ class _PartyBackdropPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    final base = dark
+    final hasRoomTheme = !roomTheme.isClassic;
+    final base = dark && !hasRoomTheme
         ? Color.alphaBlend(Colors.black.withValues(alpha: 0.42), skin.deep)
         : skin.base;
-    final deep = dark
+    final deep = dark && !hasRoomTheme
         ? Color.alphaBlend(Colors.black.withValues(alpha: 0.72), skin.deep)
         : skin.deep;
     canvas.drawRect(
@@ -179,6 +200,33 @@ class _PartyBackdropPainter extends CustomPainter {
         ).createShader(rect),
     );
 
+    if (roomTheme == RoomThemeId.midnightArcade) {
+      final gridPaint = Paint()
+        ..color = skin.shapeA.withValues(alpha: 0.14)
+        ..strokeWidth = 1;
+      for (var y = size.height * 0.55; y < size.height; y += 28) {
+        canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+      }
+      for (var x = 0.0; x < size.width; x += 36) {
+        canvas.drawLine(
+          Offset(size.width * 0.5 + (x - size.width * 0.5) * 0.35, size.height * 0.55),
+          Offset(x, size.height),
+          gridPaint,
+        );
+      }
+    } else if (roomTheme == RoomThemeId.cyberNeon) {
+      final beamPaint = Paint()
+        ..color = skin.shapeA.withValues(alpha: 0.14)
+        ..strokeWidth = 3;
+      for (var x = -size.height * 0.4; x < size.width * 1.2; x += 72) {
+        canvas.drawLine(
+          Offset(x, size.height),
+          Offset(x + size.height * 0.55, 0),
+          beamPaint,
+        );
+      }
+    }
+
     // Soft radial gradients produce the warm halo glow without expensive
     // per-frame GPU Gaussian blur shaders.
     final glowCenterA = Offset(size.width * 0.12, size.height * 0.10);
@@ -189,7 +237,7 @@ class _PartyBackdropPainter extends CustomPainter {
       Paint()
         ..shader = RadialGradient(
           colors: <Color>[
-            skin.shapeA.withValues(alpha: dark ? 0.20 : 0.36),
+            skin.shapeA.withValues(alpha: hasRoomTheme ? 0.34 : (dark ? 0.20 : 0.36)),
             skin.shapeA.withValues(alpha: 0),
           ],
         ).createShader(Rect.fromCircle(center: glowCenterA, radius: glowRadiusA)),
@@ -202,7 +250,7 @@ class _PartyBackdropPainter extends CustomPainter {
       Paint()
         ..shader = RadialGradient(
           colors: <Color>[
-            skin.shapeB.withValues(alpha: dark ? 0.14 : 0.28),
+            skin.shapeB.withValues(alpha: hasRoomTheme ? 0.28 : (dark ? 0.14 : 0.28)),
             skin.shapeB.withValues(alpha: 0),
           ],
         ).createShader(Rect.fromCircle(center: glowCenterB, radius: glowRadiusB)),
@@ -218,12 +266,67 @@ class _PartyBackdropPainter extends CustomPainter {
             30,
       );
       final color = (shape.even ? skin.shapeA : skin.shapeB).withValues(
-        alpha: dark ? 0.10 : 0.22,
+        alpha: hasRoomTheme ? (dark ? 0.20 : 0.26) : (dark ? 0.10 : 0.22),
       );
       canvas.save();
       canvas.translate(centre.dx, centre.dy);
       canvas.rotate(shape.baseAngle + progress * 0.12);
-      if (skin.id == 'zoom-out') {
+      if (roomTheme == RoomThemeId.midnightArcade) {
+        switch (shape.kind) {
+          case 0:
+            _arcadeCross(canvas, color, 15 * shape.scale);
+          case 1:
+            _focusRing(canvas, color, 17 * shape.scale);
+          case 2:
+            _star(canvas, color, 10 * shape.scale);
+          default:
+            canvas.drawRect(
+              Rect.fromCenter(
+                center: Offset.zero,
+                width: 6 * shape.scale,
+                height: 6 * shape.scale,
+              ),
+              Paint()..color = color,
+            );
+        }
+      } else if (roomTheme == RoomThemeId.cyberNeon) {
+        switch (shape.kind) {
+          case 0:
+            _neonTriangle(canvas, color, 16 * shape.scale);
+          case 1:
+            _neonDiamond(canvas, color, 14 * shape.scale);
+          case 2:
+            _star(canvas, color, 11 * shape.scale);
+          default:
+            canvas.drawCircle(
+              Offset.zero,
+              3.5 * shape.scale,
+              Paint()..color = color,
+            );
+        }
+      } else if (roomTheme == RoomThemeId.pubKroeg) {
+        switch (shape.kind) {
+          case 0:
+            canvas.drawCircle(
+              Offset.zero,
+              13 * shape.scale,
+              Paint()
+                ..color = color
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = 2.4,
+            );
+          case 1:
+            _neonDiamond(canvas, color, 13 * shape.scale);
+          case 2:
+            _star(canvas, color, 10 * shape.scale);
+          default:
+            canvas.drawCircle(
+              Offset.zero,
+              5.5 * shape.scale,
+              Paint()..color = color.withValues(alpha: color.a * 0.65),
+            );
+        }
+      } else if (skin.id == 'zoom-out') {
         switch (shape.kind) {
           case 0:
             _magnifier(canvas, color, 17 * shape.scale);
@@ -253,6 +356,21 @@ class _PartyBackdropPainter extends CustomPainter {
               Paint()..color = color,
             );
         }
+      } else if (skin.id == 'caption-match') {
+        switch (shape.kind) {
+          case 0:
+            _speechBubble(canvas, color, 26 * shape.scale);
+          case 1:
+            _quoteCard(canvas, color, 24 * shape.scale);
+          case 2:
+            _star(canvas, color, 11 * shape.scale);
+          default:
+            canvas.drawCircle(
+              Offset.zero,
+              3.5 * shape.scale,
+              Paint()..color = color,
+            );
+        }
       } else {
         switch (shape.kind) {
           case 0:
@@ -273,6 +391,23 @@ class _PartyBackdropPainter extends CustomPainter {
     }
 
     if (!paper) return;
+    if (!roomTheme.isClassic) {
+      canvas.drawRect(
+        rect,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: <Color>[
+              themeBg.withValues(alpha: dark ? 0.46 : 0.56),
+              themeBg.withValues(alpha: dark ? 0.72 : 0.78),
+              themeBg.withValues(alpha: dark ? 0.84 : 0.88),
+            ],
+            stops: const <double>[0, 0.48, 1],
+          ).createShader(rect),
+      );
+      return;
+    }
     final sheet =
         ThemeData.estimateBrightnessForColor(skin.deep) == Brightness.dark
         ? const Color(0xFFF8F4E9)
@@ -294,6 +429,47 @@ class _PartyBackdropPainter extends CustomPainter {
           ],
           stops: const <double>[0, 0.42, 1],
         ).createShader(rect),
+    );
+  }
+
+  void _arcadeCross(Canvas canvas, Color color, double size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 3.2
+      ..strokeCap = StrokeCap.square;
+    canvas.drawLine(Offset(-size * 0.5, 0), Offset(size * 0.5, 0), paint);
+    canvas.drawLine(Offset(0, -size * 0.5), Offset(0, size * 0.5), paint);
+  }
+
+  void _neonTriangle(Canvas canvas, Color color, double size) {
+    final path = Path()
+      ..moveTo(0, -size * 0.65)
+      ..lineTo(size * 0.6, size * 0.48)
+      ..lineTo(-size * 0.6, size * 0.48)
+      ..close();
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  void _neonDiamond(Canvas canvas, Color color, double size) {
+    final path = Path()
+      ..moveTo(0, -size * 0.7)
+      ..lineTo(size * 0.55, 0)
+      ..lineTo(0, size * 0.7)
+      ..lineTo(-size * 0.55, 0)
+      ..close();
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2,
     );
   }
 
@@ -381,6 +557,49 @@ class _PartyBackdropPainter extends CustomPainter {
     );
   }
 
+  void _speechBubble(Canvas canvas, Color color, double size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.2
+      ..strokeJoin = StrokeJoin.round;
+    final body = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: Offset.zero, width: size * 1.15, height: size * 0.78),
+      Radius.circular(size * 0.24),
+    );
+    canvas.drawRRect(body, paint);
+    final tail = Path()
+      ..moveTo(-size * 0.25, size * 0.39)
+      ..lineTo(-size * 0.42, size * 0.65)
+      ..lineTo(-size * 0.02, size * 0.39);
+    canvas.drawPath(tail, paint);
+  }
+
+  void _quoteCard(Canvas canvas, Color color, double size) {
+    final fill = Paint()..color = color.withValues(alpha: 0.75);
+    final rect = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: Offset.zero, width: size * 1.1, height: size * 0.85),
+      const Radius.circular(4),
+    );
+    canvas.drawRRect(rect, fill);
+    canvas.drawLine(
+      Offset(-size * 0.32, -size * 0.12),
+      Offset(size * 0.32, -size * 0.12),
+      Paint()
+        ..color = color
+        ..strokeWidth = 2.2
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawLine(
+      Offset(-size * 0.32, size * 0.14),
+      Offset(size * 0.16, size * 0.14),
+      Paint()
+        ..color = color
+        ..strokeWidth = 2.2
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
   void _star(Canvas canvas, Color color, double radius) {
     final path = Path();
     for (var i = 0; i < 8; i++) {
@@ -401,6 +620,8 @@ class _PartyBackdropPainter extends CustomPainter {
   bool shouldRepaint(covariant _PartyBackdropPainter oldDelegate) =>
       oldDelegate.progress != progress ||
       oldDelegate.skin != skin ||
+      oldDelegate.roomTheme != roomTheme ||
+      oldDelegate.themeBg != themeBg ||
       oldDelegate.dark != dark ||
       oldDelegate.paper != paper;
 }

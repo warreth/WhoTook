@@ -461,7 +461,7 @@ abstract class AppLocalizations {
   /// No description provided for @chooseGameSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Classic, Zoom-Out, Make It Meme, Foto-Sabotage, Time Traveler or a bit of everything.'**
+  /// **'Pick a single mode or mix your favorites.'**
   String get chooseGameSubtitle;
 
   /// No description provided for @nextRounds.
@@ -1499,7 +1499,7 @@ abstract class AppLocalizations {
   /// No description provided for @masterOfMystery.
   ///
   /// In en, this message translates to:
-  /// **'Unguessable Photo 🕵️'**
+  /// **'Unguessable Photo'**
   String get masterOfMystery;
 
   /// No description provided for @awardWrongGuesses.
@@ -1517,25 +1517,25 @@ abstract class AppLocalizations {
   /// No description provided for @guessedWrong.
   ///
   /// In en, this message translates to:
-  /// **'Guessed {name} ❌'**
+  /// **'Guessed {name}'**
   String guessedWrong(String name);
 
   /// No description provided for @guessedCorrectly.
   ///
   /// In en, this message translates to:
-  /// **'Guessed right ✓'**
+  /// **'Guessed right'**
   String get guessedCorrectly;
 
   /// No description provided for @noGuessMade.
   ///
   /// In en, this message translates to:
-  /// **'No guess ⏳'**
+  /// **'No guess'**
   String get noGuessMade;
 
   /// No description provided for @tapToZoom.
   ///
   /// In en, this message translates to:
-  /// **'🔍 Tap to zoom'**
+  /// **'Tap to zoom'**
   String get tapToZoom;
 
   /// No description provided for @tapToZoomBody.
@@ -2338,7 +2338,7 @@ abstract class AppLocalizations {
   /// No description provided for @modeMixedPartyBlurb.
   ///
   /// In en, this message translates to:
-  /// **'All five, shuffled.'**
+  /// **'All 6 games, shuffled.'**
   String get modeMixedPartyBlurb;
 
   /// No description provided for @modeZoomOutBlurb.
@@ -2352,18 +2352,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Edit the same photo with markers and stickers.'**
   String get modePhotoSabotageBlurb;
-
-  /// No description provided for @mixedModesLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Mixed Party modes'**
-  String get mixedModesLabel;
-
-  /// No description provided for @mixedModesHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Pick at least two. Rounds stay balanced and never repeat the same mode twice in a row.'**
-  String get mixedModesHint;
 
   /// No description provided for @mixedModesMinimum.
   ///
@@ -3742,19 +3730,19 @@ abstract class AppLocalizations {
   /// No description provided for @roomThemePreviewing.
   ///
   /// In en, this message translates to:
-  /// **'👀 Previewing \"{theme}\"'**
+  /// **'Previewing \"{theme}\"'**
   String roomThemePreviewing(String theme);
 
   /// No description provided for @roomThemeApply.
   ///
   /// In en, this message translates to:
-  /// **'✓ Apply Theme to Room'**
+  /// **'Apply Theme to Room'**
   String get roomThemeApply;
 
   /// No description provided for @roomThemeUnlockPass.
   ///
   /// In en, this message translates to:
-  /// **'🔓 Unlock Party Pass ({price}) to use in match'**
+  /// **'Unlock Party Pass ({price}) to use in match'**
   String roomThemeUnlockPass(String price);
 
   /// No description provided for @roomThemeRevert.
@@ -4608,6 +4596,900 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'2 km away'**
   String get datingDistance;
+
+  /// No description provided for @modeCaptionMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Caption Match'**
+  String get modeCaptionMatch;
+
+  /// No description provided for @modeCaptionMatchBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the funniest photo for the prompt.'**
+  String get modeCaptionMatchBlurb;
+
+  /// No description provided for @countdownHintCaptionMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the best photo from your hand for the prompt'**
+  String get countdownHintCaptionMatch;
+
+  /// No description provided for @paceCaptionMatchSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the best match from 4 photos.'**
+  String get paceCaptionMatchSubtitle;
+
+  /// No description provided for @paceFastCaptionMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Instant instinct.'**
+  String get paceFastCaptionMatch;
+
+  /// No description provided for @paceNormalCaptionMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Enough time to zoom and compare.'**
+  String get paceNormalCaptionMatch;
+
+  /// No description provided for @paceSlowCaptionMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Examine every pixel.'**
+  String get paceSlowCaptionMatch;
+
+  /// No description provided for @captionMatchSplash1.
+  ///
+  /// In en, this message translates to:
+  /// **'Which photo fits best?'**
+  String get captionMatchSplash1;
+
+  /// No description provided for @captionMatchSplash2.
+  ///
+  /// In en, this message translates to:
+  /// **'Find the perfect match!'**
+  String get captionMatchSplash2;
+
+  /// No description provided for @captionMatchSplash3.
+  ///
+  /// In en, this message translates to:
+  /// **'Caption Match time!'**
+  String get captionMatchSplash3;
+
+  /// No description provided for @captionMatchBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'CAPTION'**
+  String get captionMatchBadge;
+
+  /// No description provided for @captionMatchLockIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock in photo'**
+  String get captionMatchLockIn;
+
+  /// No description provided for @captionMatchWaitingCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for players: {done}/{total}'**
+  String captionMatchWaitingCount(int done, int total);
+
+  /// No description provided for @captionMatchSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo locked in! Waiting for the rest...'**
+  String get captionMatchSubmitted;
+
+  /// No description provided for @captionMatchPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Dealing 4 secret photos to your hand...'**
+  String get captionMatchPreparing;
+
+  /// No description provided for @captionMatchZoomTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom photo'**
+  String get captionMatchZoomTooltip;
+
+  /// No description provided for @winningCaptionMatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'BEST MATCH'**
+  String get winningCaptionMatchTitle;
+
+  /// No description provided for @captionMatchSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save combo'**
+  String get captionMatchSave;
+
+  /// No description provided for @captionMatchVoteSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Upvote, Meh or Downvote each match.'**
+  String get captionMatchVoteSubtitle;
+
+  /// No description provided for @mixedPartyCountBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} games shuffled'**
+  String mixedPartyCountBlurb(int count);
+
+  /// No description provided for @customizeMixedModes.
+  ///
+  /// In en, this message translates to:
+  /// **'Customize ({selected}/{total})'**
+  String customizeMixedModes(int selected, int total);
+
+  /// No description provided for @mixedModesSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Customize Mixed Party'**
+  String get mixedModesSheetTitle;
+
+  /// No description provided for @mixedModesSheetSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose which modes join the shuffle (minimum 2).'**
+  String get mixedModesSheetSubtitle;
+
+  /// No description provided for @modeNewBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'NEW'**
+  String get modeNewBadge;
+
+  /// No description provided for @captionSpiceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Caption vibe'**
+  String get captionSpiceLabel;
+
+  /// No description provided for @captionSpiceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick how bold the Caption Match prompts get.'**
+  String get captionSpiceHint;
+
+  /// No description provided for @captionSpiceFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Family'**
+  String get captionSpiceFamily;
+
+  /// No description provided for @captionSpiceFamilyBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Clean & safe'**
+  String get captionSpiceFamilyBlurb;
+
+  /// No description provided for @captionSpiceParty.
+  ///
+  /// In en, this message translates to:
+  /// **'Party'**
+  String get captionSpiceParty;
+
+  /// No description provided for @captionSpicePartyBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Wild & chaotic'**
+  String get captionSpicePartyBlurb;
+
+  /// No description provided for @captionSpiceSpicy.
+  ///
+  /// In en, this message translates to:
+  /// **'18+'**
+  String get captionSpiceSpicy;
+
+  /// No description provided for @captionSpiceSpicyBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Bold & cheeky'**
+  String get captionSpiceSpicyBlurb;
+
+  /// No description provided for @captionMatchSwapHand.
+  ///
+  /// In en, this message translates to:
+  /// **'New 4 photos'**
+  String get captionMatchSwapHand;
+
+  /// No description provided for @captionMatchPrompt0.
+  ///
+  /// In en, this message translates to:
+  /// **'POV: you accidentally sent this to the family group chat'**
+  String get captionMatchPrompt0;
+
+  /// No description provided for @captionMatchPrompt1.
+  ///
+  /// In en, this message translates to:
+  /// **'My last brain cell trying to concentrate'**
+  String get captionMatchPrompt1;
+
+  /// No description provided for @captionMatchPrompt2.
+  ///
+  /// In en, this message translates to:
+  /// **'The real reason I showed up ten minutes late'**
+  String get captionMatchPrompt2;
+
+  /// No description provided for @captionMatchPrompt3.
+  ///
+  /// In en, this message translates to:
+  /// **'When someone says: \'just act totally normal\''**
+  String get captionMatchPrompt3;
+
+  /// No description provided for @captionMatchPrompt4.
+  ///
+  /// In en, this message translates to:
+  /// **'My LinkedIn photo vs. how I actually look'**
+  String get captionMatchPrompt4;
+
+  /// No description provided for @captionMatchPrompt5.
+  ///
+  /// In en, this message translates to:
+  /// **'Expectation vs. reality of my holiday deal'**
+  String get captionMatchPrompt5;
+
+  /// No description provided for @captionMatchPrompt6.
+  ///
+  /// In en, this message translates to:
+  /// **'Live footage from inside my head during a quiz'**
+  String get captionMatchPrompt6;
+
+  /// No description provided for @captionMatchPrompt7.
+  ///
+  /// In en, this message translates to:
+  /// **'Me acting surprised when old gossip comes up'**
+  String get captionMatchPrompt7;
+
+  /// No description provided for @captionMatchPrompt8.
+  ///
+  /// In en, this message translates to:
+  /// **'When someone snaps a photo before you are ready'**
+  String get captionMatchPrompt8;
+
+  /// No description provided for @captionMatchPrompt9.
+  ///
+  /// In en, this message translates to:
+  /// **'Me pretending to listen while completely zoned out'**
+  String get captionMatchPrompt9;
+
+  /// No description provided for @captionMatchPrompt10.
+  ///
+  /// In en, this message translates to:
+  /// **'How my diet is going after two days'**
+  String get captionMatchPrompt10;
+
+  /// No description provided for @captionMatchPrompt11.
+  ///
+  /// In en, this message translates to:
+  /// **'My energy level every Monday at 09:00'**
+  String get captionMatchPrompt11;
+
+  /// No description provided for @captionMatchPrompt12.
+  ///
+  /// In en, this message translates to:
+  /// **'Me waiting at the window for food delivery'**
+  String get captionMatchPrompt12;
+
+  /// No description provided for @captionMatchPrompt13.
+  ///
+  /// In en, this message translates to:
+  /// **'When a friend says \'trust me, I know a shortcut\''**
+  String get captionMatchPrompt13;
+
+  /// No description provided for @captionMatchPrompt14.
+  ///
+  /// In en, this message translates to:
+  /// **'My bank account right after paying rent'**
+  String get captionMatchPrompt14;
+
+  /// No description provided for @captionMatchPrompt15.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo my friends print on my birthday card'**
+  String get captionMatchPrompt15;
+
+  /// No description provided for @captionMatchPrompt16.
+  ///
+  /// In en, this message translates to:
+  /// **'How I mentally leave every boring meeting'**
+  String get captionMatchPrompt16;
+
+  /// No description provided for @captionMatchPrompt17.
+  ///
+  /// In en, this message translates to:
+  /// **'POV: you spot someone you know at the supermarket'**
+  String get captionMatchPrompt17;
+
+  /// No description provided for @captionMatchPrompt18.
+  ///
+  /// In en, this message translates to:
+  /// **'When you open the front camera by accident'**
+  String get captionMatchPrompt18;
+
+  /// No description provided for @captionMatchPrompt19.
+  ///
+  /// In en, this message translates to:
+  /// **'This requires zero further explanation'**
+  String get captionMatchPrompt19;
+
+  /// No description provided for @captionMatchPrompt20.
+  ///
+  /// In en, this message translates to:
+  /// **'Me telling myself just one more episode'**
+  String get captionMatchPrompt20;
+
+  /// No description provided for @captionMatchPrompt21.
+  ///
+  /// In en, this message translates to:
+  /// **'How my posture looks after six hours on the sofa'**
+  String get captionMatchPrompt21;
+
+  /// No description provided for @captionMatchPrompt22.
+  ///
+  /// In en, this message translates to:
+  /// **'Me trying to find my phone while holding it'**
+  String get captionMatchPrompt22;
+
+  /// No description provided for @captionMatchPrompt23.
+  ///
+  /// In en, this message translates to:
+  /// **'What my alarm clock has to look at every morning'**
+  String get captionMatchPrompt23;
+
+  /// No description provided for @captionMatchPrompt24.
+  ///
+  /// In en, this message translates to:
+  /// **'Me checking who took the last slice of pizza'**
+  String get captionMatchPrompt24;
+
+  /// No description provided for @captionMatchPrompt25.
+  ///
+  /// In en, this message translates to:
+  /// **'When the Wi-Fi drops right before winning'**
+  String get captionMatchPrompt25;
+
+  /// No description provided for @captionMatchPrompt26.
+  ///
+  /// In en, this message translates to:
+  /// **'The calm right before a terrible idea'**
+  String get captionMatchPrompt26;
+
+  /// No description provided for @captionMatchPrompt27.
+  ///
+  /// In en, this message translates to:
+  /// **'POV: you dropped your phone straight onto your nose'**
+  String get captionMatchPrompt27;
+
+  /// No description provided for @captionMatchPrompt28.
+  ///
+  /// In en, this message translates to:
+  /// **'My weekend summed up in a single picture'**
+  String get captionMatchPrompt28;
+
+  /// No description provided for @captionMatchPrompt29.
+  ///
+  /// In en, this message translates to:
+  /// **'How I look when someone says \'smile naturally\''**
+  String get captionMatchPrompt29;
+
+  /// No description provided for @captionMatchPrompt30.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo I definitely did not give permission for'**
+  String get captionMatchPrompt30;
+
+  /// No description provided for @captionMatchPrompt31.
+  ///
+  /// In en, this message translates to:
+  /// **'Top 10 moments captured one second before chaos'**
+  String get captionMatchPrompt31;
+
+  /// No description provided for @captionMatchPrompt32.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame this masterpiece and hang it in a museum'**
+  String get captionMatchPrompt32;
+
+  /// No description provided for @captionMatchPrompt33.
+  ///
+  /// In en, this message translates to:
+  /// **'What the webcam witness sees while I type'**
+  String get captionMatchPrompt33;
+
+  /// No description provided for @captionMatchPrompt34.
+  ///
+  /// In en, this message translates to:
+  /// **'Proof that aliens skipped our neighborhood'**
+  String get captionMatchPrompt34;
+
+  /// No description provided for @captionMatchPrompt35.
+  ///
+  /// In en, this message translates to:
+  /// **'What happens after \'let us grab just one quick drink\''**
+  String get captionMatchPrompt35;
+
+  /// No description provided for @captionMatchPrompt36.
+  ///
+  /// In en, this message translates to:
+  /// **'My Uber driver after this exact trip: 1 star'**
+  String get captionMatchPrompt36;
+
+  /// No description provided for @captionMatchPrompt37.
+  ///
+  /// In en, this message translates to:
+  /// **'POV: you open your camera roll on Sunday morning'**
+  String get captionMatchPrompt37;
+
+  /// No description provided for @captionMatchPrompt38.
+  ///
+  /// In en, this message translates to:
+  /// **'Why nobody trusts me with the auxiliary cable anymore'**
+  String get captionMatchPrompt38;
+
+  /// No description provided for @captionMatchPrompt39.
+  ///
+  /// In en, this message translates to:
+  /// **'My biggest red flag captured in high definition'**
+  String get captionMatchPrompt39;
+
+  /// No description provided for @captionMatchPrompt40.
+  ///
+  /// In en, this message translates to:
+  /// **'The last thing my ex saw before getting blocked'**
+  String get captionMatchPrompt40;
+
+  /// No description provided for @captionMatchPrompt41.
+  ///
+  /// In en, this message translates to:
+  /// **'What I text at 2 AM vs. what I regret at 10 AM'**
+  String get captionMatchPrompt41;
+
+  /// No description provided for @captionMatchPrompt42.
+  ///
+  /// In en, this message translates to:
+  /// **'This belongs in the court case against me'**
+  String get captionMatchPrompt42;
+
+  /// No description provided for @captionMatchPrompt43.
+  ///
+  /// In en, this message translates to:
+  /// **'How our polite dinner ended at 4 in the morning'**
+  String get captionMatchPrompt43;
+
+  /// No description provided for @captionMatchPrompt44.
+  ///
+  /// In en, this message translates to:
+  /// **'POV: your friends found your finsta account'**
+  String get captionMatchPrompt44;
+
+  /// No description provided for @captionMatchPrompt45.
+  ///
+  /// In en, this message translates to:
+  /// **'The vibe when someone says \'shots are on me\''**
+  String get captionMatchPrompt45;
+
+  /// No description provided for @captionMatchPrompt46.
+  ///
+  /// In en, this message translates to:
+  /// **'My guardian angel giving up on me right here'**
+  String get captionMatchPrompt46;
+
+  /// No description provided for @captionMatchPrompt47.
+  ///
+  /// In en, this message translates to:
+  /// **'Why my name is whispered in the quiet group chat'**
+  String get captionMatchPrompt47;
+
+  /// No description provided for @captionMatchPrompt48.
+  ///
+  /// In en, this message translates to:
+  /// **'Me trying to act sober in front of security'**
+  String get captionMatchPrompt48;
+
+  /// No description provided for @captionMatchPrompt49.
+  ///
+  /// In en, this message translates to:
+  /// **'The exact face I make when someone pays a round'**
+  String get captionMatchPrompt49;
+
+  /// No description provided for @captionMatchPrompt50.
+  ///
+  /// In en, this message translates to:
+  /// **'What the dating app algorithm refuses to show you'**
+  String get captionMatchPrompt50;
+
+  /// No description provided for @captionMatchPrompt51.
+  ///
+  /// In en, this message translates to:
+  /// **'Zero survival instincts, pure main-character delusion'**
+  String get captionMatchPrompt51;
+
+  /// No description provided for @captionMatchPrompt52.
+  ///
+  /// In en, this message translates to:
+  /// **'Album cover for the most questionable year of my life'**
+  String get captionMatchPrompt52;
+
+  /// No description provided for @captionMatchPrompt53.
+  ///
+  /// In en, this message translates to:
+  /// **'The moment you realize it was sent to \'All Contacts\''**
+  String get captionMatchPrompt53;
+
+  /// No description provided for @captionMatchPrompt54.
+  ///
+  /// In en, this message translates to:
+  /// **'How I explain my Saturday night to human resources'**
+  String get captionMatchPrompt54;
+
+  /// No description provided for @captionMatchPrompt55.
+  ///
+  /// In en, this message translates to:
+  /// **'Me ignoring every single warning label in life'**
+  String get captionMatchPrompt55;
+
+  /// No description provided for @captionMatchPrompt56.
+  ///
+  /// In en, this message translates to:
+  /// **'POV: the bartender takes away your water glass'**
+  String get captionMatchPrompt56;
+
+  /// No description provided for @captionMatchPrompt57.
+  ///
+  /// In en, this message translates to:
+  /// **'The reason we are no longer welcome at that karaoke bar'**
+  String get captionMatchPrompt57;
+
+  /// No description provided for @captionMatchPrompt58.
+  ///
+  /// In en, this message translates to:
+  /// **'My dating profile headline if I stopped lying'**
+  String get captionMatchPrompt58;
+
+  /// No description provided for @captionMatchPrompt59.
+  ///
+  /// In en, this message translates to:
+  /// **'When someone asks \'so what did you two do last night?\''**
+  String get captionMatchPrompt59;
+
+  /// No description provided for @captionMatchPrompt60.
+  ///
+  /// In en, this message translates to:
+  /// **'This photo radiates bad life choices'**
+  String get captionMatchPrompt60;
+
+  /// No description provided for @captionMatchPrompt61.
+  ///
+  /// In en, this message translates to:
+  /// **'Me trying to read the bill after bottomless brunch'**
+  String get captionMatchPrompt61;
+
+  /// No description provided for @captionMatchPrompt62.
+  ///
+  /// In en, this message translates to:
+  /// **'What \'going home early\' actually looked like'**
+  String get captionMatchPrompt62;
+
+  /// No description provided for @captionMatchPrompt63.
+  ///
+  /// In en, this message translates to:
+  /// **'POV: your screen time report goes public'**
+  String get captionMatchPrompt63;
+
+  /// No description provided for @captionMatchPrompt64.
+  ///
+  /// In en, this message translates to:
+  /// **'The look of someone who definitely did not stop at two'**
+  String get captionMatchPrompt64;
+
+  /// No description provided for @captionMatchPrompt65.
+  ///
+  /// In en, this message translates to:
+  /// **'Why my neighbors silently judge my Sunday mornings'**
+  String get captionMatchPrompt65;
+
+  /// No description provided for @captionMatchPrompt66.
+  ///
+  /// In en, this message translates to:
+  /// **'Me defending a friend who is completely in the wrong'**
+  String get captionMatchPrompt66;
+
+  /// No description provided for @captionMatchPrompt67.
+  ///
+  /// In en, this message translates to:
+  /// **'When the party lights turn on and reality hits'**
+  String get captionMatchPrompt67;
+
+  /// No description provided for @captionMatchPrompt68.
+  ///
+  /// In en, this message translates to:
+  /// **'True definition of zero shame and questionable pride'**
+  String get captionMatchPrompt68;
+
+  /// No description provided for @captionMatchPrompt69.
+  ///
+  /// In en, this message translates to:
+  /// **'Here is my official alibi, your honor'**
+  String get captionMatchPrompt69;
+
+  /// No description provided for @captionMatchPrompt70.
+  ///
+  /// In en, this message translates to:
+  /// **'POV: walking home at 7 AM in last night\'s outfit'**
+  String get captionMatchPrompt70;
+
+  /// No description provided for @captionMatchPrompt71.
+  ///
+  /// In en, this message translates to:
+  /// **'What my partner sees at the worst possible angle'**
+  String get captionMatchPrompt71;
+
+  /// No description provided for @captionMatchPrompt72.
+  ///
+  /// In en, this message translates to:
+  /// **'The vibe that got me ghosted before dessert'**
+  String get captionMatchPrompt72;
+
+  /// No description provided for @captionMatchPrompt73.
+  ///
+  /// In en, this message translates to:
+  /// **'My honest reaction to \'come over, nobody is home\''**
+  String get captionMatchPrompt73;
+
+  /// No description provided for @captionMatchPrompt74.
+  ///
+  /// In en, this message translates to:
+  /// **'Proof my browser history should stay encrypted forever'**
+  String get captionMatchPrompt74;
+
+  /// No description provided for @captionMatchPrompt75.
+  ///
+  /// In en, this message translates to:
+  /// **'When you accidentally swipe right on your own friend'**
+  String get captionMatchPrompt75;
+
+  /// No description provided for @captionMatchPrompt76.
+  ///
+  /// In en, this message translates to:
+  /// **'The energy I bring after three tequila shots and no dinner'**
+  String get captionMatchPrompt76;
+
+  /// No description provided for @captionMatchPrompt77.
+  ///
+  /// In en, this message translates to:
+  /// **'POV: checking who stayed over before brushing your teeth'**
+  String get captionMatchPrompt77;
+
+  /// No description provided for @captionMatchPrompt78.
+  ///
+  /// In en, this message translates to:
+  /// **'This picture alone would shock my therapist'**
+  String get captionMatchPrompt78;
+
+  /// No description provided for @captionMatchPrompt79.
+  ///
+  /// In en, this message translates to:
+  /// **'When someone says \'I usually do not do this\''**
+  String get captionMatchPrompt79;
+
+  /// No description provided for @captionMatchPrompt80.
+  ///
+  /// In en, this message translates to:
+  /// **'My toxic trait summed up as a visual warning'**
+  String get captionMatchPrompt80;
+
+  /// No description provided for @captionMatchPrompt81.
+  ///
+  /// In en, this message translates to:
+  /// **'What \'we just cuddled and talked\' actually looked like'**
+  String get captionMatchPrompt81;
+
+  /// No description provided for @captionMatchPrompt82.
+  ///
+  /// In en, this message translates to:
+  /// **'The look right before making an unforgivable booty call'**
+  String get captionMatchPrompt82;
+
+  /// No description provided for @captionMatchPrompt83.
+  ///
+  /// In en, this message translates to:
+  /// **'Why my dating profile gets reported for chaos'**
+  String get captionMatchPrompt83;
+
+  /// No description provided for @captionMatchPrompt84.
+  ///
+  /// In en, this message translates to:
+  /// **'POV: you find your match\'s real height in person'**
+  String get captionMatchPrompt84;
+
+  /// No description provided for @captionMatchPrompt85.
+  ///
+  /// In en, this message translates to:
+  /// **'Me regretting every spicy text from 3:14 AM'**
+  String get captionMatchPrompt85;
+
+  /// No description provided for @captionMatchPrompt86.
+  ///
+  /// In en, this message translates to:
+  /// **'What happens when the hotel key stops working at midnight'**
+  String get captionMatchPrompt86;
+
+  /// No description provided for @captionMatchPrompt87.
+  ///
+  /// In en, this message translates to:
+  /// **'Instant turn-off caught on camera'**
+  String get captionMatchPrompt87;
+
+  /// No description provided for @captionMatchPrompt88.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo I definitely cropped my ex out of'**
+  String get captionMatchPrompt88;
+
+  /// No description provided for @captionMatchPrompt89.
+  ///
+  /// In en, this message translates to:
+  /// **'When \'Netflix and chill\' actually includes zero Netflix'**
+  String get captionMatchPrompt89;
+
+  /// No description provided for @captionMatchPrompt90.
+  ///
+  /// In en, this message translates to:
+  /// **'My last ounce of dignity quietly leaving the chat'**
+  String get captionMatchPrompt90;
+
+  /// No description provided for @captionMatchPrompt91.
+  ///
+  /// In en, this message translates to:
+  /// **'POV: hearing footsteps while sneaking out early'**
+  String get captionMatchPrompt91;
+
+  /// No description provided for @captionMatchPrompt92.
+  ///
+  /// In en, this message translates to:
+  /// **'Why I only date people who do not know my backstory'**
+  String get captionMatchPrompt92;
+
+  /// No description provided for @captionMatchPrompt93.
+  ///
+  /// In en, this message translates to:
+  /// **'Me reading a thirsty DM twice just to be sure'**
+  String get captionMatchPrompt93;
+
+  /// No description provided for @captionMatchPrompt94.
+  ///
+  /// In en, this message translates to:
+  /// **'The exact mood after bad flirting still somehow worked'**
+  String get captionMatchPrompt94;
+
+  /// No description provided for @captionMatchPrompt95.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning: zero morals left after midnight'**
+  String get captionMatchPrompt95;
+
+  /// No description provided for @captionMatchPrompt96.
+  ///
+  /// In en, this message translates to:
+  /// **'When your situationship asks \'what are we?\''**
+  String get captionMatchPrompt96;
+
+  /// No description provided for @captionMatchPrompt97.
+  ///
+  /// In en, this message translates to:
+  /// **'This image smells like cheap perfume and bad decisions'**
+  String get captionMatchPrompt97;
+
+  /// No description provided for @captionMatchPrompt98.
+  ///
+  /// In en, this message translates to:
+  /// **'POV: unlocking the hidden album by mistake'**
+  String get captionMatchPrompt98;
+
+  /// No description provided for @captionMatchPrompt99.
+  ///
+  /// In en, this message translates to:
+  /// **'What my camera roll looks like to a detective'**
+  String get captionMatchPrompt99;
+
+  /// No description provided for @captionMatchPrompt100.
+  ///
+  /// In en, this message translates to:
+  /// **'Me pretending that was totally part of the foreplay'**
+  String get captionMatchPrompt100;
+
+  /// No description provided for @captionMatchPrompt101.
+  ///
+  /// In en, this message translates to:
+  /// **'The look you give across a crowded bar at last call'**
+  String get captionMatchPrompt101;
+
+  /// No description provided for @captionMatchPrompt102.
+  ///
+  /// In en, this message translates to:
+  /// **'Proof that my type is strictly red flags'**
+  String get captionMatchPrompt102;
+
+  /// No description provided for @captionMatchPrompt103.
+  ///
+  /// In en, this message translates to:
+  /// **'When the Uber arrives right in the middle of drama'**
+  String get captionMatchPrompt103;
+
+  /// No description provided for @captionMatchPrompt104.
+  ///
+  /// In en, this message translates to:
+  /// **'If my wildest secret had a cover photo'**
+  String get captionMatchPrompt104;
+
+  /// No description provided for @roomThemeClassicPartyBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Warm & playful'**
+  String get roomThemeClassicPartyBlurb;
+
+  /// No description provided for @roomThemeMidnightArcadeBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark & cyan glow'**
+  String get roomThemeMidnightArcadeBlurb;
+
+  /// No description provided for @roomThemeCyberNeonBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Hot pink & violet'**
+  String get roomThemeCyberNeonBlurb;
+
+  /// No description provided for @roomThemeRetroPolaroidBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Cream & vintage film'**
+  String get roomThemeRetroPolaroidBlurb;
+
+  /// No description provided for @roomThemePubKroegBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Amber & pub glow'**
+  String get roomThemePubKroegBlurb;
+
+  /// No description provided for @roomThemeInspectFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full screen'**
+  String get roomThemeInspectFull;
+
+  /// No description provided for @roomThemeShowList.
+  ///
+  /// In en, this message translates to:
+  /// **'Show themes'**
+  String get roomThemeShowList;
+
+  /// No description provided for @soundboardPreviewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview mode: tap a pad to hear it locally. With Party Pass everyone hears it live.'**
+  String get soundboardPreviewHint;
+
+  /// No description provided for @soundboardPreviewBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'PREVIEW'**
+  String get soundboardPreviewBadge;
+
+  /// No description provided for @soundboardLobbyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Live Soundboard'**
+  String get soundboardLobbyTitle;
+
+  /// Button to unlock Party Pass from the lobby soundboard preview
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock with Party Pass ({price})'**
+  String soundboardUnlockButton(String price);
 }
 
 class _AppLocalizationsDelegate

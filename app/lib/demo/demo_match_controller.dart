@@ -256,6 +256,21 @@ class DemoMatchController {
               ]),
             );
           }
+        } else if (hostState.activeMode == GameMode.captionMatch) {
+          final assignment = state.memeAssignment;
+          if (assignment == null ||
+              assignment.hand.isEmpty ||
+              state.memeSubmitted) {
+            return;
+          }
+          if (DateTime.now().difference(_phaseStarted) <
+              const Duration(seconds: 3)) {
+            return;
+          }
+          if (_once('captionMatch:${bot.index}:${hostState.currentRound}')) {
+            final pick = assignment.hand[bot.index % assignment.hand.length];
+            unawaited(client.clientSubmitCaptionMatch(pick.photoId));
+          }
         } else if (hostState.activeMode == GameMode.captionThis) {
           if (state.captionSubmitted) return;
           if (DateTime.now().difference(_phaseStarted) <

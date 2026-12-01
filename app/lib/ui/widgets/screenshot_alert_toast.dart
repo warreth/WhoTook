@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/audio/game_audio_service.dart';
 import '../../core/theme/whotook_theme.dart';
 import '../../l10n/l10n.dart';
 import '../../state/match_coordinator.dart';
@@ -42,6 +43,8 @@ class _ScreenshotAlertToastState extends ConsumerState<ScreenshotAlertToast> {
     _seenAtMs = banner.atMs;
     _timer?.cancel();
     setState(() => _banner = banner);
+    unawaited(GameAudioService.instance.pop());
+    unawaited(GameHaptics.instance.heavy());
     _timer = Timer(const Duration(seconds: 4), () {
       if (mounted) setState(() => _banner = null);
     });
@@ -71,17 +74,30 @@ class _ScreenshotAlertToastState extends ConsumerState<ScreenshotAlertToast> {
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.s12),
           child: IgnorePointer(
-            child: Material(
-              elevation: 4,
-              shadowColor: colors.ink.withValues(alpha: 0.18),
-              color: colors.ink,
-              borderRadius: BorderRadius.circular(AppRadii.rControl),
-              child: Padding(
+            child: TweenAnimationBuilder<double>(
+              key: ValueKey<int>(banner.atMs),
+              tween: Tween<double>(begin: 0.9, end: 1),
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOutBack,
+              builder: (context, scale, child) =>
+                  Transform.scale(scale: scale, child: child),
+              child: Container(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.s12,
                   AppSpacing.s8,
                   AppSpacing.s16,
                   AppSpacing.s8,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.ink,
+                  borderRadius: BorderRadius.circular(AppRadii.rControl),
+                  border: Border.all(color: colors.card, width: 2),
+                  boxShadow: <BoxShadow>[
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.35),
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -104,7 +120,7 @@ class _ScreenshotAlertToastState extends ConsumerState<ScreenshotAlertToast> {
                         l10n.screenshotBy(name),
                         style: TextStyle(
                           fontSize: 13,
-                          fontWeight: FontWeight.w500,
+                          fontWeight: FontWeight.w700,
                           color: colors.bg,
                         ),
                       ),
