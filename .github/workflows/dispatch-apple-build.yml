@@ -1,11 +1,12 @@
 name: Dispatch Apple build
 
-# The hub does the Apple work; this file only asks it to. Tags are the release
-# path. A manual run is for a branch or for re-running a tag without creating
+# The hub does the Apple FFOSS work; this file only asks it to. Published
+# releases are the release path (avoiding races with release asset upload).
+# A manual run is for a branch or for re-running a tag without creating
 # another tag.
 on:
-  push:
-    tags: ['v*']
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       ref:
@@ -32,8 +33,8 @@ jobs:
         env:
           TOKEN: ${{ secrets.APPLE_CI_DISPATCH_TOKEN }}
           REF_INPUT: ${{ inputs.ref }}
-          DEFAULT_REF: ${{ github.ref_name }}
-          REF_TYPE: ${{ github.ref_type }}
+          DEFAULT_REF: ${{ github.event.release.tag_name || github.ref_name }}
+          REF_TYPE: ${{ github.event_name == 'release' && 'tag' || github.ref_type }}
         run: |
           set -euo pipefail
           set +x

@@ -95,6 +95,7 @@ ipa="$out/WhoTook-iOS-FFOSS.ipa"
 )
 rm -rf "$out/Payload"
 cp "$ipa" "$out/WhoTook-unsigned.ipa"
+cp "$ipa" "$out/WhoTook-${build_name}-unsigned.ipa"
 cp "$ipa" "$out/WhoTook-${build_name}-ios-${ref_slug}-unsigned.ipa"
 
 if command -v sha256sum >/dev/null 2>&1; then
