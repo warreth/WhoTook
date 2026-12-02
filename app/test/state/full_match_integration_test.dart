@@ -419,56 +419,7 @@ void main() {
     await plantHub.dispose();
   }, timeout: const Timeout(Duration(seconds: 45)));
 
-  test(
-    'Caption This runs from writing to anonymous voting to reveal',
-    () async {
-      await host.setMode(GameMode.captionThis);
-      await _waitFor(() => clientOne.state.config.mode == GameMode.captionThis);
-      await host.startPrepare();
-      await _waitFor(() => host.state.candidates.isNotEmpty);
-      await _waitFor(() => clientOne.state.candidates.isNotEmpty);
-      await _waitFor(() => clientTwo.state.candidates.isNotEmpty);
-      await host.markLocalReady();
-      await clientOne.clientMarkReady();
-      await clientTwo.clientMarkReady();
-      await _waitFor(() => host.state.phase == RoundPhase.captionWriting);
-
-      await host.submitCaption('host caption');
-      await clientOne.clientSubmitCaption('one caption');
-      await clientTwo.clientSubmitCaption('two caption');
-      await _waitFor(() => host.state.phase == RoundPhase.captionVoting);
-      await _waitFor(() => clientOne.state.captionOptions.isNotEmpty);
-      await _waitFor(() => clientTwo.state.captionOptions.isNotEmpty);
-
-      expect(host.state.captionOptions, hasLength(3));
-      expect(clientOne.state.captionOptions, hasLength(3));
-      expect(clientOne.state.ownCaptionId, isNotNull);
-      final hostVote = host.state.captionOptions.firstWhere(
-        (option) => option.id != host.state.ownCaptionId,
-      );
-      final clientVote = clientOne.state.captionOptions.firstWhere(
-        (option) => option.id != clientOne.state.ownCaptionId,
-      );
-      final clientTwoVote = clientTwo.state.captionOptions.first;
-      await host.voteCaption(hostVote.id);
-      await clientOne.clientVoteCaption(clientVote.id);
-      await clientTwo.clientVoteCaption(clientTwoVote.id);
-
-      await _waitFor(() => host.state.phase == RoundPhase.captionReveal);
-      await _waitFor(() => clientOne.state.phase == RoundPhase.captionReveal);
-      final reveal = host.state.lastCaptionReveal;
-      expect(reveal, isNotNull);
-      expect(reveal!.entries, hasLength(3));
-      expect(
-        reveal.entries.map((entry) => entry.authorName),
-        contains('Player'),
-      );
-      expect(reveal.scoreDeltas.values.any((value) => value > 0), isTrue);
-    },
-    timeout: const Timeout(Duration(seconds: 60)),
-  );
-
-  test('legacy Time Traveler and unknown modes fall back to Classic', () async {
+  test('legacy Time Traveler, Caption This and unknown modes fall back cleanly', () async {
     final restoredTime = MatchConfig.fromJson(const <String, dynamic>{
       'roundsK': 6,
       'roundSeconds': 8,
@@ -477,6 +428,14 @@ void main() {
     });
     expect(restoredTime.mode, GameMode.classic);
     expect(restoredTime.needsPhotoDates, isFalse);
+
+    final restoredCaption = MatchConfig.fromJson(const <String, dynamic>{
+      'roundsK': 6,
+      'roundSeconds': 8,
+      'mode': 'captionThis',
+      'pace': 'normal',
+    });
+    expect(restoredCaption.mode, GameMode.captionMatch);
 
     final fallback = MatchConfig.fromJson(const <String, dynamic>{
       'roundsK': 6,
@@ -518,26 +477,6 @@ void main() {
           host.state.phase == RoundPhase.podium,
     );
     expect(host.state.phase, isNot(RoundPhase.guessing));
-  });
-
-  test('the host can reveal captions before every vote', () async {
-    await host.setMode(GameMode.captionThis);
-    await _waitFor(() => clientOne.state.config.mode == GameMode.captionThis);
-    await host.startPrepare();
-    await _waitFor(() => host.state.candidates.isNotEmpty);
-    await _waitFor(() => clientOne.state.candidates.isNotEmpty);
-    await _waitFor(() => clientTwo.state.candidates.isNotEmpty);
-    await host.markLocalReady();
-    await clientOne.clientMarkReady();
-    await clientTwo.clientMarkReady();
-    await _waitFor(() => host.state.phase == RoundPhase.captionWriting);
-    await host.submitCaption('host');
-    await clientOne.clientSubmitCaption('one');
-    await clientTwo.clientSubmitCaption('two');
-    await _waitFor(() => host.state.phase == RoundPhase.captionVoting);
-    await host.revealCaptionNow();
-    await _waitFor(() => host.state.phase == RoundPhase.captionReveal);
-    expect(host.state.lastCaptionReveal, isNotNull);
   });
 
   test('the host can remove a player during a round', () async {
@@ -836,9 +775,9 @@ void main() {
     expect(clientOne.state.localPlayerId, 'p2');
   }, timeout: const Timeout(Duration(seconds: 45)));
 
-  test('a client reconnect restores the caption vote screen', () async {
-    await host.setMode(GameMode.captionThis);
-    await _waitFor(() => clientOne.state.config.mode == GameMode.captionThis);
+  test('a client reconnect restores the sabotage vote screen', () async {
+    await host.setMode(GameMode.photoSabotage);
+    await _waitFor(() => clientOne.state.config.mode == GameMode.photoSabotage);
     await host.startPrepare();
     await _waitFor(() => host.state.candidates.isNotEmpty);
     await _waitFor(() => clientOne.state.candidates.isNotEmpty);
@@ -847,9 +786,14 @@ void main() {
     await clientOne.clientMarkReady();
     await clientTwo.clientMarkReady();
     await _waitFor(() => host.state.phase == RoundPhase.captionWriting);
-    await host.submitCaption('Host caption');
-    await clientOne.clientSubmitCaption('One caption');
-    await clientTwo.clientSubmitCaption('Two caption');
+    const stroke = SabotageStroke(
+      colorIndex: 1,
+      width: 0.012,
+      points: <Offset>[Offset(0.2, 0.2), Offset(0.6, 0.6)],
+    );
+    await host.submitSabotage(<SabotageStroke>[stroke]);
+    await clientOne.clientSubmitSabotage(<SabotageStroke>[stroke]);
+    await clientTwo.clientSubmitSabotage(<SabotageStroke>[stroke]);
     await _waitFor(() => host.state.phase == RoundPhase.captionVoting);
     await clientOne.debugDropClientConnection();
     await _waitFor(() => clientOne.state.reconnecting);
@@ -858,9 +802,8 @@ void main() {
           !clientOne.state.reconnecting &&
           clientOne.state.phase == RoundPhase.captionVoting,
     );
-    expect(clientOne.state.captionOptions, isNotEmpty);
-    expect(clientOne.state.ownCaptionId, isNotNull);
-    expect(clientOne.state.votedCaptionId, isNull);
+    expect(clientOne.state.memeCards, isNotEmpty);
+    expect(clientOne.state.memeVotedIds, isEmpty);
   }, timeout: const Timeout(Duration(seconds: 45)));
 
   test('three players build and vote on anonymous memes', () async {

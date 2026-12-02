@@ -34,7 +34,7 @@ jobs:
           TOKEN: ${{ secrets.APPLE_CI_DISPATCH_TOKEN }}
           REF_INPUT: ${{ inputs.ref }}
           DEFAULT_REF: ${{ github.event.release.tag_name || github.ref_name }}
-          REF_TYPE: ${{ github.event_name == 'release' && 'tag' || github.ref_type }}
+          DEFAULT_REF_TYPE: ${{ github.event_name == 'release' && 'tag' || github.ref_type }}
         run: |
           set -euo pipefail
           set +x
@@ -44,6 +44,10 @@ jobs:
           }
 
           ref="${REF_INPUT:-$DEFAULT_REF}"
+          ref_type="$DEFAULT_REF_TYPE"
+          if [ -n "$REF_INPUT" ] && [[ "$ref" =~ ^v[0-9] ]]; then
+            ref_type="tag"
+          fi
           [[ "$ref" =~ ^[A-Za-z0-9._/-]+$ ]] || {
             echo "::error::ref may only contain letters, digits, dot, underscore, slash and dash."
             exit 1
@@ -61,7 +65,7 @@ jobs:
             jq -n \
               --arg app "whotook" \
               --arg ref "$ref" \
-              --arg ref_type "$REF_TYPE" \
+              --arg ref_type "$ref_type" \
               --arg platforms "ios" \
               '{
                 event_type: "apple-build",

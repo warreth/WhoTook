@@ -39,7 +39,7 @@
   "guideScanIn": "Friends scan in",
   "guideScanInBody": "Friends join from the QR.",
   "guidePlay": "Play",
-  "guidePlayBody": "Guess a photo, build a meme or travel through time.",
+  "guidePlayBody": "Guess a photo, sabotage a snap or match the wildest meme.",
   "heroFact": "2-12 players · Same Wi-Fi or online",
   "heroTitle": "Whose camera\nroll is this?",
   "heroSubtitle": "One photo at a time. Everyone guesses whose it is.",
@@ -104,22 +104,14 @@
     }
   },
   "paceClassicSubtitle": "How long does everyone get to guess each photo?",
-  "paceCaptionSubtitle": "How long does everyone get to write a caption?",
-  "paceTimelineSubtitle": "How long does everyone get to choose a date?",
   "paceMixedSubtitle": "Each mode keeps its own clock.",
   "paceFastClassic": "Snap decisions.",
   "paceNormalClassic": "The party standard.",
   "paceSlowClassic": "For the big table.",
-  "paceFastCaption": "A quick caption.",
-  "paceNormalCaption": "Time to be funny.",
-  "paceSlowCaption": "No rush, make it good.",
-  "paceFastTimeline": "A quick date.",
-  "paceNormalTimeline": "Think it through.",
-  "paceSlowTimeline": "For the history buffs.",
   "paceFastMixed": "Every mode at its fast clock.",
   "paceNormalMixed": "Every mode at its normal clock.",
   "paceSlowMixed": "Every mode at its slow clock.",
-  "paceZoomSubtitle": "Fifteen seconds. One detail.",
+  "paceZoomSubtitle": "The photo zooms out as the clock runs down.",
   "paceSabotageSubtitle": "Draw, swap and submit.",
   "paceFastZoom": "Early eyes, big points.",
   "paceNormalZoom": "The detail zooms out.",
@@ -223,8 +215,6 @@
   "hostLabel": "Host",
   "choosing": "Choosing",
   "modeClassic": "Classic",
-  "modeCaptionThis": "Caption This",
-  "modeTimeTraveler": "Time Traveler",
   "modeMixedParty": "Mixed Party",
   "modeZoomOut": "Zoom-Out",
   "modePhotoSabotage": "Foto-Sabotage",
@@ -360,98 +350,7 @@
   },
   "nobodyGuessed": "Nobody guessed it",
   "everyoneNailedIt": "Everyone nailed it",
-  "writeFunniestCaption": "Write the funniest caption",
-  "captionSentWaiting": "Caption sent. Waiting for the others.",
-  "yourCaption": "Your caption",
-  "makeItWeird": "Make it weird.",
-  "waitingForOthers": "Waiting for the others",
-  "sendCaption": "Send caption",
-  "votesIn": "{votes} of {total} votes in. The reveal starts when everyone has voted.",
-  "@votesIn": {
-    "placeholders": {
-      "votes": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "tapOneCaption": "Tap one caption. You cannot pick your own.",
-  "voteLockedWaiting": "Vote locked. Waiting for the table.",
-  "revealNow": "Reveal now",
-  "noCaptions": "No captions",
-  "thisRoundMovesOn": "This round will move on.",
-  "tableHasSpoken": "The table has spoken",
-  "photoBy": "Photo by {name}",
-  "@photoBy": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "yourCaptionZero": "No votes this round.",
-  "yourCaptionVotes": "{count, plural, =1{Your caption got 1 vote.} other{Your caption got {count} votes.}}",
-  "@yourCaptionVotes": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "zeroVotes": "Zero votes",
-  "groupMenace": "Group menace",
-  "topCaption": "Top caption",
-  "voteCount": "{count, plural, =1{1 vote} other{{count} votes}}",
-  "@voteCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "captionAuthorBadge": "{author} · {badge}",
-  "@captionAuthorBadge": {
-    "placeholders": {
-      "author": {
-        "type": "String"
-      },
-      "badge": {
-        "type": "String"
-      }
-    }
-  },
-  "whenWasThisTaken": "When was this taken?",
-  "guessYearMonth": "Guess the year and month",
-  "lockedDate": "Locked: {date}",
-  "@lockedDate": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "lockInDate": "Lock in {date}",
-  "@lockInDate": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "timeLord": "Time Lord",
-  "mostDelusional": "Most delusional",
-  "noGuess": "No guess",
   "exact": "exact",
-  "offBy": "off by {distance}",
-  "@offBy": {
-    "placeholders": {
-      "distance": {
-        "type": "String"
-      }
-    }
-  },
   "monthCount": "{count, plural, =1{1 month} other{{count} months}}",
   "@monthCount": {
     "placeholders": {
@@ -595,7 +494,6 @@
       }
     }
   },
-  "lockedIn": "Locked in",
   "podium": "Podium",
   "champion": "Champion",
   "settingsTitle": "Settings",
@@ -774,9 +672,7 @@
     }
   },
   "modeClassicBlurb": "Guess who took it.",
-  "modeCaptionThisBlurb": "Write the funniest caption.",
-  "modeTimeTravelerBlurb": "Guess the year and month.",
-  "modeMixedPartyBlurb": "All 6 games, shuffled.",
+  "modeMixedPartyBlurb": "All 5 games, shuffled.",
   "modeZoomOutBlurb": "Guess the photo as it zooms out.",
   "modePhotoSabotageBlurb": "Edit the same photo with markers and stickers.",
   "mixedModesMinimum": "Keep at least two modes in Mixed Party.",
@@ -851,7 +747,6 @@
   "youreIn": "You're in",
   "swap": "Swap",
   "revealing": "Revealing...",
-  "yours": "Yours",
   "couldNotOpenLink": "Could not open this link.",
   "you": "You",
   "advancedSettings": "Advanced settings",
@@ -997,12 +892,6 @@
   "selfieStickerTitle": "Your sticker",
   "selfieStickerBody": "Snap a quick selfie or pick a cartoon face.",
   "playerVoted": "Voted",
-  "pickDecade": "Pick a decade",
-  "pickYear": "Pick a year",
-  "pickMonth": "Pick a month",
-  "actualDate": "Actual date",
-  "yourGuess": "Your guess",
-  "averageMiss": "Average miss: {distance}",
   "@memeSwapsLeft": {
     "placeholders": {
       "count": {
@@ -1014,13 +903,6 @@
     "placeholders": {
       "score": {
         "type": "int"
-      }
-    }
-  },
-  "@averageMiss": {
-    "placeholders": {
-      "distance": {
-        "type": "String"
       }
     }
   },
@@ -1440,8 +1322,6 @@
   "countdownHintZoomOut": "Guess early while the photo zooms out",
   "countdownHintMakeItMeme": "Write the funniest meme for the photo",
   "countdownHintPhotoSabotage": "Sabotage the photo with text, emojis and markers",
-  "countdownHintCaptionThis": "Write the funniest caption for the photo",
-  "countdownHintTimeTraveler": "Guess the month and year this photo was taken",
   "templateDating": "Dating",
   "memeDatingTopLabel": "Opening line / Name",
   "memeDatingBottomLabel": "Bio / Tagline",
@@ -1637,5 +1517,10 @@
         "type": "String"
       }
     }
-  }
+  },
+  "captionMatchYourOwn": "Your own combo. Waiting for votes.",
+  "shareCreation": "Share",
+  "creationSaved": "Saved to your gallery.",
+  "creationSaveFailed": "Could not save the image.",
+  "creationShareFailed": "Could not share the image."
 }

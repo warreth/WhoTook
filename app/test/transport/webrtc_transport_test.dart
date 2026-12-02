@@ -464,7 +464,10 @@ void main() {
       });
 
       await transport.start();
-      await Future<void>.delayed(const Duration(milliseconds: 1800));
+      final deadline = DateTime.now().add(const Duration(seconds: 4));
+      while (connections < 2 && DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
 
       expect(connections, greaterThanOrEqualTo(2));
     });

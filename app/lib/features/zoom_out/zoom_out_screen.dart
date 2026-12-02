@@ -176,7 +176,21 @@ class _ZoomCountdown extends StatelessWidget {
               style: TextStyle(fontSize: 15, color: colors.ink2),
             ),
             const SizedBox(height: AppSpacing.s8),
-            Text('$seconds', style: gameDisplay(size: 56, color: colors.ink)),
+            Semantics(
+              liveRegion: true,
+              label: l10n.countdown,
+              value: l10n.countdownSeconds(seconds),
+              child: Text(
+                '$seconds',
+                style: gameDisplay(size: 56, color: colors.ink),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.s8),
+            Text(
+              l10n.countdownHintZoomOut,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: colors.ink2, height: 1.4),
+            ),
           ],
         ),
       ),
@@ -196,9 +210,12 @@ class _ZoomPhoto extends StatelessWidget {
     final total = state.phaseDurationMs > 0 ? state.phaseDurationMs : 15000;
     final remaining = state.remainingMs.clamp(0, total);
     final scale = (1 + 5 * (remaining / total)).clamp(1.0, 6.0);
-    final potential =
+    final rawPotential =
         HostGameEngine.zoomBasePoints +
         (HostGameEngine.zoomEarlyPoints * remaining) ~/ total;
+    final potential = state.isFinalDoubleRound
+        ? rawPotential * 2
+        : rawPotential;
     final photoId = state.activePhotoId ?? '';
     final bytes =
         state.activePhotoBytes ?? PhotoMemoryCache.instance.bytesFor(photoId);
@@ -314,6 +331,10 @@ class _ZoomLockFeedbackState extends State<_ZoomLockFeedback> {
   @override
   void didUpdateWidget(covariant _ZoomLockFeedback oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.state.currentRound != oldWidget.state.currentRound ||
+        widget.state.lastGuessCorrect == null) {
+      _last = null;
+    }
     final next = widget.state.lastGuessCorrect;
     if (next != null && next != _last) {
       _last = next;
@@ -381,7 +402,14 @@ class _ZoomAnswerGrid extends StatelessWidget {
         ),
       );
     }
-    return Column(mainAxisSize: MainAxisSize.min, children: rows);
+    final grid = Column(mainAxisSize: MainAxisSize.min, children: rows);
+    if (options.length > 6) {
+      return ConstrainedBox(
+        constraints: const BoxConstraints(maxHeight: 220),
+        child: SingleChildScrollView(child: grid),
+      );
+    }
+    return grid;
   }
 
   Widget _button(BuildContext context, Player player) {
@@ -470,9 +498,12 @@ class _ZoomReveal extends ConsumerWidget {
                   .firstOrNull
                   ?.name ??
               l10n.player;
+    final totalDuration = state.phaseDurationMs > 0
+        ? state.phaseDurationMs
+        : 15000;
     final scale = first == null
         ? 1.0
-        : (1 + 5 * (1 - first.elapsedMs / 15000)).clamp(1.0, 6.0);
+        : (1 + 5 * (1 - first.elapsedMs / totalDuration)).clamp(1.0, 6.0);
     final photoId = reveal.photoId;
     final bytes =
         state.activePhotoBytes ?? PhotoMemoryCache.instance.bytesFor(photoId);
@@ -500,10 +531,28 @@ class _ZoomReveal extends ConsumerWidget {
               ? const Center(child: BlockedContentPlaceholder(compact: true))
               : (bytes == null
                     ? ColoredBox(color: colors.raised)
-                    : Image.memory(
-                        bytes,
-                        fit: BoxFit.cover,
-                        gaplessPlayback: true,
+                    : GestureDetector(
+                        onTap: () => showPhotoLightbox(
+                          context,
+                          bytes: bytes,
+                          photoId: photoId,
+                          caption: owner?.name,
+                        ),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: <Widget>[
+                            Image.memory(
+                              bytes,
+                              fit: BoxFit.cover,
+                              gaplessPlayback: true,
+                            ),
+                            const Positioned(
+                              right: 10,
+                              bottom: 10,
+                              child: TapToZoomBadge(),
+                            ),
+                          ],
+                        ),
                       )),
         ),
         const SizedBox(height: AppSpacing.s12),

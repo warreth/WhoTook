@@ -301,17 +301,6 @@ class SignalingIceClient {
             usedToday: parsed.usedToday,
             retryAtUtc: parsed.retryAtUtc,
           );
-    if (custom != null) {
-      return IceConfig(
-        turnAllowed: true,
-        iceServers: <IceServerConfig>[...config.iceServers, custom],
-        reason: config.reason,
-        dailyLimit: config.dailyLimit,
-        usedToday: config.usedToday,
-        retryAtUtc: config.retryAtUtc,
-        remainingMatchesToday: config.remainingMatchesToday,
-      );
-    }
     final relay = turnRelay;
     if (relay == null) return config;
     final attempt = await relay();
@@ -919,7 +908,14 @@ class WebRtcHostTransport implements HostTransport {
         role: 'host',
         settings: settings,
       );
-      _iceConfig = config;
+      // Only cache credentials with a real relay grant, expiry, or a clean
+      // STUN-only response; transient failures/denials stay uncached so
+      // subsequent peers can retry TURN.
+      if (config.turnAllowed ||
+          config.expiresAtUtc != null ||
+          config.reason == null) {
+        _iceConfig = config;
+      }
       return config;
     } on Object {
       // A missing relay must not block a direct connection, and transient
@@ -1207,8 +1203,6 @@ class WebRtcClientTransport extends _WebRtcTransportBase
     await _channelOpen!.future.timeout(
       iceTimeout,
       onTimeout: () {
-        final relayFailure = relayRequiredForTimeout(_config);
-        if (relayFailure != null) throw relayFailure;
         final notice = _turnNotice;
         if (notice != null) throw TurnQuotaBlockedException(notice);
         final reason = _config?.reason;
@@ -1218,6 +1212,8 @@ class WebRtcClientTransport extends _WebRtcTransportBase
             'the relay is not available',
           );
         }
+        final relayFailure = relayRequiredForTimeout(_config);
+        if (relayFailure != null) throw relayFailure;
         throw const TransportException('ice_failed', 'peer connection failed');
       },
     );

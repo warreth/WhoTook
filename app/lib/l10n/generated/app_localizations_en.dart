@@ -110,7 +110,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guidePlayBody =>
-      'Guess a photo, build a meme or travel through time.';
+      'Guess a photo, sabotage a snap or match the wildest meme.';
 
   @override
   String get heroFact => '2-12 players · Same Wi-Fi or online';
@@ -264,14 +264,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'How long does everyone get to guess each photo?';
 
   @override
-  String get paceCaptionSubtitle =>
-      'How long does everyone get to write a caption?';
-
-  @override
-  String get paceTimelineSubtitle =>
-      'How long does everyone get to choose a date?';
-
-  @override
   String get paceMixedSubtitle => 'Each mode keeps its own clock.';
 
   @override
@@ -284,24 +276,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get paceSlowClassic => 'For the big table.';
 
   @override
-  String get paceFastCaption => 'A quick caption.';
-
-  @override
-  String get paceNormalCaption => 'Time to be funny.';
-
-  @override
-  String get paceSlowCaption => 'No rush, make it good.';
-
-  @override
-  String get paceFastTimeline => 'A quick date.';
-
-  @override
-  String get paceNormalTimeline => 'Think it through.';
-
-  @override
-  String get paceSlowTimeline => 'For the history buffs.';
-
-  @override
   String get paceFastMixed => 'Every mode at its fast clock.';
 
   @override
@@ -311,7 +285,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get paceSlowMixed => 'Every mode at its slow clock.';
 
   @override
-  String get paceZoomSubtitle => 'Fifteen seconds. One detail.';
+  String get paceZoomSubtitle => 'The photo zooms out as the clock runs down.';
 
   @override
   String get paceSabotageSubtitle => 'Draw, swap and submit.';
@@ -493,12 +467,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get modeClassic => 'Classic';
-
-  @override
-  String get modeCaptionThis => 'Caption This';
-
-  @override
-  String get modeTimeTraveler => 'Time Traveler';
 
   @override
   String get modeMixedParty => 'Mixed Party';
@@ -695,122 +663,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get everyoneNailedIt => 'Everyone nailed it';
 
   @override
-  String get writeFunniestCaption => 'Write the funniest caption';
-
-  @override
-  String get captionSentWaiting => 'Caption sent. Waiting for the others.';
-
-  @override
-  String get yourCaption => 'Your caption';
-
-  @override
-  String get makeItWeird => 'Make it weird.';
-
-  @override
-  String get waitingForOthers => 'Waiting for the others';
-
-  @override
-  String get sendCaption => 'Send caption';
-
-  @override
-  String votesIn(int votes, int total) {
-    return '$votes of $total votes in. The reveal starts when everyone has voted.';
-  }
-
-  @override
-  String get tapOneCaption => 'Tap one caption. You cannot pick your own.';
-
-  @override
-  String get voteLockedWaiting => 'Vote locked. Waiting for the table.';
-
-  @override
-  String get revealNow => 'Reveal now';
-
-  @override
-  String get noCaptions => 'No captions';
-
-  @override
-  String get thisRoundMovesOn => 'This round will move on.';
-
-  @override
-  String get tableHasSpoken => 'The table has spoken';
-
-  @override
-  String photoBy(String name) {
-    return 'Photo by $name';
-  }
-
-  @override
-  String get yourCaptionZero => 'No votes this round.';
-
-  @override
-  String yourCaptionVotes(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Your caption got $count votes.',
-      one: 'Your caption got 1 vote.',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get zeroVotes => 'Zero votes';
-
-  @override
-  String get groupMenace => 'Group menace';
-
-  @override
-  String get topCaption => 'Top caption';
-
-  @override
-  String voteCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count votes',
-      one: '1 vote',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String captionAuthorBadge(String author, String badge) {
-    return '$author · $badge';
-  }
-
-  @override
-  String get whenWasThisTaken => 'When was this taken?';
-
-  @override
-  String get guessYearMonth => 'Guess the year and month';
-
-  @override
-  String lockedDate(String date) {
-    return 'Locked: $date';
-  }
-
-  @override
-  String lockInDate(String date) {
-    return 'Lock in $date';
-  }
-
-  @override
-  String get timeLord => 'Time Lord';
-
-  @override
-  String get mostDelusional => 'Most delusional';
-
-  @override
-  String get noGuess => 'No guess';
-
-  @override
   String get exact => 'exact';
-
-  @override
-  String offBy(String distance) {
-    return 'off by $distance';
-  }
 
   @override
   String monthCount(int count) {
@@ -1026,9 +879,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String placeNth(int place) {
     return '${place}th';
   }
-
-  @override
-  String get lockedIn => 'Locked in';
 
   @override
   String get podium => 'Podium';
@@ -1361,13 +1211,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modeClassicBlurb => 'Guess who took it.';
 
   @override
-  String get modeCaptionThisBlurb => 'Write the funniest caption.';
-
-  @override
-  String get modeTimeTravelerBlurb => 'Guess the year and month.';
-
-  @override
-  String get modeMixedPartyBlurb => 'All 6 games, shuffled.';
+  String get modeMixedPartyBlurb => 'All 5 games, shuffled.';
 
   @override
   String get modeZoomOutBlurb => 'Guess the photo as it zooms out.';
@@ -1514,9 +1358,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get revealing => 'Revealing...';
-
-  @override
-  String get yours => 'Yours';
 
   @override
   String get couldNotOpenLink => 'Could not open this link.';
@@ -1775,26 +1616,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playerVoted => 'Voted';
-
-  @override
-  String get pickDecade => 'Pick a decade';
-
-  @override
-  String get pickYear => 'Pick a year';
-
-  @override
-  String get pickMonth => 'Pick a month';
-
-  @override
-  String get actualDate => 'Actual date';
-
-  @override
-  String get yourGuess => 'Your guess';
-
-  @override
-  String averageMiss(String distance) {
-    return 'Average miss: $distance';
-  }
 
   @override
   String get ownerLabel => 'OWNER';
@@ -2603,14 +2424,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Sabotage the photo with text, emojis and markers';
 
   @override
-  String get countdownHintCaptionThis =>
-      'Write the funniest caption for the photo';
-
-  @override
-  String get countdownHintTimeTraveler =>
-      'Guess the month and year this photo was taken';
-
-  @override
   String get templateDating => 'Dating';
 
   @override
@@ -3194,4 +3007,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String soundboardUnlockButton(String price) {
     return 'Unlock with Party Pass ($price)';
   }
+
+  @override
+  String get captionMatchYourOwn => 'Your own combo. Waiting for votes.';
+
+  @override
+  String get shareCreation => 'Share';
+
+  @override
+  String get creationSaved => 'Saved to your gallery.';
+
+  @override
+  String get creationSaveFailed => 'Could not save the image.';
+
+  @override
+  String get creationShareFailed => 'Could not share the image.';
 }

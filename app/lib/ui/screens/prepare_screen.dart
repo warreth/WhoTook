@@ -506,7 +506,11 @@ class _PlantPickerSheetState extends ConsumerState<_PlantPickerSheet> {
   @override
   void initState() {
     super.initState();
-    unawaited(_loadAlbums());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        unawaited(_loadAlbums());
+      }
+    });
   }
 
   Future<void> _loadAlbums({bool reset = false}) async {

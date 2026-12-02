@@ -29,9 +29,7 @@ class HostControlsButton extends ConsumerWidget {
           RoundPhase.reveal ||
           RoundPhase.captionWriting ||
           RoundPhase.captionVoting ||
-          RoundPhase.captionReveal ||
-          RoundPhase.timelineGuessing ||
-          RoundPhase.timelineReveal => true,
+          RoundPhase.captionReveal => true,
           _ => false,
         };
     final hostOthers = state.players

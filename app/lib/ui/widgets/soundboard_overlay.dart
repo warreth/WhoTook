@@ -130,8 +130,6 @@ class _SoundboardPillState extends ConsumerState<SoundboardPill> {
     RoundPhase.captionWriting ||
     RoundPhase.captionVoting ||
     RoundPhase.captionReveal ||
-    RoundPhase.timelineGuessing ||
-    RoundPhase.timelineReveal ||
     RoundPhase.podium => true,
     RoundPhase.preparing || RoundPhase.extendPrompt => false,
   };

@@ -136,7 +136,7 @@ class SabotageScreen extends ConsumerWidget {
   }
 }
 
-class _SabotageEditor extends StatefulWidget {
+class _SabotageEditor extends ConsumerStatefulWidget {
   const _SabotageEditor({
     super.key,
     required this.state,
@@ -155,7 +155,7 @@ class _SabotageEditor extends StatefulWidget {
   onSubmit;
 
   @override
-  State<_SabotageEditor> createState() => _SabotageEditorState();
+  ConsumerState<_SabotageEditor> createState() => _SabotageEditorState();
 }
 
 class _SabotageSnapshot {
@@ -165,7 +165,7 @@ class _SabotageSnapshot {
   final List<SabotageSticker> stickers;
 }
 
-class _SabotageEditorState extends State<_SabotageEditor> {
+class _SabotageEditorState extends ConsumerState<_SabotageEditor> {
   static const List<double> _brushWidths = <double>[0.006, 0.012, 0.024];
   static const List<String> _partyEmojis = <String>[
     '😂',
@@ -211,6 +211,7 @@ class _SabotageEditorState extends State<_SabotageEditor> {
   bool _dragSnapshotSaved = false;
   bool _sending = false;
   int? _autoSubmittedRound;
+  final Set<String> _requestedPhotoIds = <String>{};
 
   List<SabotageStroke> get _visibleStrokes => <SabotageStroke>[
     ..._strokes,
@@ -250,8 +251,10 @@ class _SabotageEditorState extends State<_SabotageEditor> {
     return null;
   }
 
+  static const int _maxStickers = 20;
+
   void _addSticker(SabotageStickerKind kind) {
-    if (widget.state.memeSubmitted) return;
+    if (widget.state.memeSubmitted || _stickers.length >= _maxStickers) return;
     _pushHistory();
     final drop = _dropOffsets[_stickers.length % _dropOffsets.length];
     setState(() {
@@ -261,7 +264,7 @@ class _SabotageEditorState extends State<_SabotageEditor> {
   }
 
   void _addEmojiSticker(String emoji) {
-    if (widget.state.memeSubmitted) return;
+    if (widget.state.memeSubmitted || _stickers.length >= _maxStickers) return;
     _pushHistory();
     final drop = _dropOffsets[_stickers.length % _dropOffsets.length];
     setState(() {
@@ -278,7 +281,7 @@ class _SabotageEditorState extends State<_SabotageEditor> {
   }
 
   void _addSpeechBubble(String text) {
-    if (widget.state.memeSubmitted) return;
+    if (widget.state.memeSubmitted || _stickers.length >= _maxStickers) return;
     _pushHistory();
     final drop = _dropOffsets[_stickers.length % _dropOffsets.length];
     setState(() {
@@ -503,11 +506,11 @@ class _SabotageEditorState extends State<_SabotageEditor> {
         .firstOrNull;
     final promptIndex = widget.assignment.promptIndex;
     final bytes = _bytes;
-    if (bytes == null) {
+    final photoId = widget.assignment.photoId;
+    if (bytes == null && photoId.isNotEmpty && _requestedPhotoIds.add(photoId)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        final coordinator = ProviderScope.containerOf(context)
-            .read(matchCoordinatorProvider);
-        coordinator.requestPhoto(widget.assignment.photoId);
+        if (!mounted) return;
+        ref.read(matchCoordinatorProvider).requestPhoto(photoId);
       });
     }
     return Column(
@@ -618,8 +621,8 @@ class _SabotageEditorState extends State<_SabotageEditor> {
                     _selectedStickerIndex! < _stickers.length
                 ? _stickers[_selectedStickerIndex!]
                 : null,
-            canUndo: _history.isNotEmpty,
-            canClear: _strokes.isNotEmpty || _stickers.isNotEmpty,
+            canUndo: _history.isNotEmpty || _visibleStrokes.isNotEmpty,
+            canClear: _visibleStrokes.isNotEmpty || _stickers.isNotEmpty,
             canSwap: state.memeSwapsLeft > 0 && !_sending,
             sending: _sending,
             swapsLeft: state.memeSwapsLeft,
@@ -1302,7 +1305,7 @@ class _SabotageVotingState extends ConsumerState<_SabotageVoting> {
                   Expanded(
                     child: _VoteButton(
                       icon: Icons.thumb_up_alt_outlined,
-                      label: l10n.memeVotesUp,
+                      label: l10n.memeUpvote,
                       points: '+${HostGameEngine.memeUpPoints}',
                       onTap: () => unawaited(
                         state.isHosting
@@ -1328,7 +1331,7 @@ class _SabotageVotingState extends ConsumerState<_SabotageVoting> {
                   Expanded(
                     child: _VoteButton(
                       icon: Icons.thumb_down_alt_outlined,
-                      label: l10n.memeVotesDown,
+                      label: l10n.memeDownvote,
                       points: '${HostGameEngine.memeDownPoints}',
                       onTap: () => unawaited(
                         state.isHosting
@@ -1465,7 +1468,24 @@ class _SabotageReveal extends ConsumerStatefulWidget {
 }
 
 class _SabotageRevealState extends ConsumerState<_SabotageReveal> {
+  final GlobalKey _exportKey = GlobalKey();
   bool _comparing = false;
+  bool _saving = false;
+
+  Future<void> _saveSabotage() async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    final ok = await MemeExporter.save(_exportKey, album: 'WhoTook');
+    if (!mounted) return;
+    setState(() => _saving = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok ? context.l10n.creationSaved : context.l10n.creationSaveFailed,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1559,43 +1579,47 @@ class _SabotageRevealState extends ConsumerState<_SabotageReveal> {
                 ],
               ),
               const SizedBox(height: AppSpacing.s8),
-              AspectRatio(
-                aspectRatio: 4 / 5,
-                child:
-                    state.isPhotoHidden(winner.photoId) ||
-                        state.isPlayerBlocked(
-                          winner.authorId,
-                          winner.authorName,
-                        )
-                    ? const BlockedContentPlaceholder()
-                    : GestureDetector(
-                        onLongPressStart: (_) =>
-                            setState(() => _comparing = true),
-                        onLongPressEnd: (_) =>
-                            setState(() => _comparing = false),
-                        onLongPressCancel: () =>
-                            setState(() => _comparing = false),
-                        child: TweenAnimationBuilder<double>(
-                          tween: Tween<double>(begin: reduce ? 1 : 0, end: 1),
-                          duration: reduce
-                              ? Duration.zero
-                              : const Duration(milliseconds: 900),
-                          builder: (context, progress, _) => SabotageArt(
-                            photoId: winner.photoId,
-                            photoBytes: PhotoMemoryCache.instance.bytesFor(
-                              winner.photoId,
+              RepaintBoundary(
+                key: _exportKey,
+                child: AspectRatio(
+                  aspectRatio: 4 / 5,
+                  child:
+                      state.isPhotoHidden(winner.photoId) ||
+                          state.isPlayerBlocked(
+                            winner.authorId,
+                            winner.authorName,
+                          )
+                      ? const BlockedContentPlaceholder()
+                      : GestureDetector(
+                          onLongPressStart: (_) =>
+                              setState(() => _comparing = true),
+                          onLongPressEnd: (_) =>
+                              setState(() => _comparing = false),
+                          onLongPressCancel: () =>
+                              setState(() => _comparing = false),
+                          child: TweenAnimationBuilder<double>(
+                            tween: Tween<double>(begin: reduce ? 1 : 0, end: 1),
+                            duration: reduce
+                                ? Duration.zero
+                                : const Duration(milliseconds: 900),
+                            builder: (context, progress, _) => SabotageArt(
+                              photoId: winner.photoId,
+                              photoBytes: PhotoMemoryCache.instance.bytesFor(
+                                winner.photoId,
+                              ),
+                              strokes: _comparing
+                                  ? const <SabotageStroke>[]
+                                  : winner.strokes,
+                              stickers: _comparing
+                                  ? const <SabotageSticker>[]
+                                  : winner.stickers,
+                              progress: progress,
+                              showWatermark: !_comparing,
+                              borderColor: colors.ink,
                             ),
-                            strokes: _comparing
-                                ? const <SabotageStroke>[]
-                                : winner.strokes,
-                            stickers: _comparing
-                                ? const <SabotageSticker>[]
-                                : winner.stickers,
-                            progress: progress,
-                            borderColor: colors.ink,
                           ),
                         ),
-                      ),
+                ),
               ),
               const SizedBox(height: 4),
               Text(
@@ -1612,6 +1636,21 @@ class _SabotageRevealState extends ConsumerState<_SabotageReveal> {
                 ),
                 style: TextStyle(fontSize: 12, color: colors.ink2),
               ),
+              if (!state.isPhotoHidden(winner.photoId) &&
+                  !state.isPlayerBlocked(
+                    winner.authorId,
+                    winner.authorName,
+                  )) ...<Widget>[
+                const SizedBox(height: AppSpacing.s8),
+                GameButton(
+                  label: l10n.sabotageSave,
+                  onPressed: _saving ? null : _saveSabotage,
+                  variant: GameButtonVariant.gold,
+                  icon: Icons.download_outlined,
+                  small: true,
+                  fullWidth: true,
+                ),
+              ],
             ],
           ),
         ),

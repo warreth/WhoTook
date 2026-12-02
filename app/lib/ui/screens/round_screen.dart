@@ -309,8 +309,6 @@ class _CountdownView extends StatelessWidget {
                   GameMode.makeItMeme => l10n.countdownHintMakeItMeme,
                   GameMode.photoSabotage => l10n.countdownHintPhotoSabotage,
                   GameMode.captionMatch => l10n.countdownHintCaptionMatch,
-                  GameMode.captionThis => l10n.countdownHintCaptionThis,
-                  GameMode.timeTraveler => l10n.countdownHintTimeTraveler,
                 },
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13, color: colors.ink2, height: 1.4),
@@ -460,7 +458,14 @@ class _GuessGrid extends StatelessWidget {
         ),
       );
     }
-    return Column(mainAxisSize: MainAxisSize.min, children: rows);
+    final grid = Column(mainAxisSize: MainAxisSize.min, children: rows);
+    if (options.length > 6) {
+      return ConstrainedBox(
+        constraints: const BoxConstraints(maxHeight: 240),
+        child: SingleChildScrollView(child: grid),
+      );
+    }
+    return grid;
   }
 
   Widget _guessButton(BuildContext context, Player player) {
@@ -818,7 +823,7 @@ class _RevealHero extends StatelessWidget {
         ? l10n.playersFooled(fooled)
         : null;
     final summary = <String>[
-      if (fooledText != null) fooledText,
+      ?fooledText,
       if (missed > 0) l10n.playersDidNotAnswer(missed),
     ].join(' · ');
     final fallbackSummary = nobodyGuessed
@@ -891,7 +896,7 @@ class _RevealHero extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 6),
-                if (fastest != null)
+                if (shown && fastest != null)
                   _RevealBadge(
                     icon: Icons.bolt,
                     background: GamePalette.gold,
@@ -917,7 +922,7 @@ class _RevealHero extends StatelessWidget {
                             totalOpponents,
                           ),
                   ),
-                if (owner != null) ...<Widget>[
+                if (shown && owner != null) ...<Widget>[
                   const SizedBox(height: 6),
                   Row(
                     children: <Widget>[

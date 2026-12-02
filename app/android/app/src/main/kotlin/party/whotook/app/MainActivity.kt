@@ -16,6 +16,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : FlutterActivity() {
 
@@ -75,6 +76,13 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onPause() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            stopMediaObserver()
+        }
+        super.onPause()
+    }
+
     override fun onStop() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             unregisterCaptureCallback()
@@ -92,18 +100,19 @@ class MainActivity : FlutterActivity() {
     /// marker so the same install cannot join the same room again later.
     private fun readInstallReferrer(result: MethodChannel.Result) {
         val client = InstallReferrerClient.newBuilder(this).build()
-        var replied = false
+        val replied = AtomicBoolean(false)
 
         fun finish(value: String?) {
-            if (replied) return
-            replied = true
+            if (!replied.compareAndSet(false, true)) return
             installReferrer = value
             try {
                 client.endConnection()
             } catch (_: Exception) {
                 // The connection may already be gone.
             }
-            result.success(value)
+            runOnUiThread {
+                result.success(value)
+            }
         }
 
         try {
@@ -229,8 +238,7 @@ class MainActivity : FlutterActivity() {
         val lower = value.lowercase(Locale.ROOT)
         return lower.contains("screenshot") ||
             lower.contains("schermafbeelding") ||
-            lower.contains("screencap") ||
-            lower.contains("capture")
+            lower.contains("screencap")
     }
 
     private fun queryScreenshotMetadata(uri: Uri): String? {

@@ -96,17 +96,17 @@ class _AvatarCropScreenState extends ConsumerState<AvatarCropScreen> {
             ),
             const SizedBox(height: AppSpacing.s20),
             Center(
-              child: RepaintBoundary(
-                key: _boundaryKey,
-                child: ClipRect(
-                  child: SizedBox.square(
-                    dimension: _cropSize,
-                    child: ColoredBox(
-                      color: colors.bg,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: <Widget>[
-                          InteractiveViewer(
+              child: SizedBox.square(
+                dimension: _cropSize,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: <Widget>[
+                    RepaintBoundary(
+                      key: _boundaryKey,
+                      child: ClipRect(
+                        child: ColoredBox(
+                          color: colors.bg,
+                          child: InteractiveViewer(
                             minScale: 1,
                             maxScale: 4,
                             boundaryMargin: EdgeInsets.zero,
@@ -118,21 +118,21 @@ class _AvatarCropScreenState extends ConsumerState<AvatarCropScreen> {
                               gaplessPlayback: true,
                             ),
                           ),
-                          IgnorePointer(
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: colors.onAccent,
-                                  width: 2,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
+                    IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: colors.onAccent,
+                            width: 2,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

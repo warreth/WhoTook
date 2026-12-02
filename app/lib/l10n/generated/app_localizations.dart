@@ -293,7 +293,7 @@ abstract class AppLocalizations {
   /// No description provided for @guidePlayBody.
   ///
   /// In en, this message translates to:
-  /// **'Guess a photo, build a meme or travel through time.'**
+  /// **'Guess a photo, sabotage a snap or match the wildest meme.'**
   String get guidePlayBody;
 
   /// No description provided for @heroFact.
@@ -554,18 +554,6 @@ abstract class AppLocalizations {
   /// **'How long does everyone get to guess each photo?'**
   String get paceClassicSubtitle;
 
-  /// No description provided for @paceCaptionSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'How long does everyone get to write a caption?'**
-  String get paceCaptionSubtitle;
-
-  /// No description provided for @paceTimelineSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'How long does everyone get to choose a date?'**
-  String get paceTimelineSubtitle;
-
   /// No description provided for @paceMixedSubtitle.
   ///
   /// In en, this message translates to:
@@ -590,42 +578,6 @@ abstract class AppLocalizations {
   /// **'For the big table.'**
   String get paceSlowClassic;
 
-  /// No description provided for @paceFastCaption.
-  ///
-  /// In en, this message translates to:
-  /// **'A quick caption.'**
-  String get paceFastCaption;
-
-  /// No description provided for @paceNormalCaption.
-  ///
-  /// In en, this message translates to:
-  /// **'Time to be funny.'**
-  String get paceNormalCaption;
-
-  /// No description provided for @paceSlowCaption.
-  ///
-  /// In en, this message translates to:
-  /// **'No rush, make it good.'**
-  String get paceSlowCaption;
-
-  /// No description provided for @paceFastTimeline.
-  ///
-  /// In en, this message translates to:
-  /// **'A quick date.'**
-  String get paceFastTimeline;
-
-  /// No description provided for @paceNormalTimeline.
-  ///
-  /// In en, this message translates to:
-  /// **'Think it through.'**
-  String get paceNormalTimeline;
-
-  /// No description provided for @paceSlowTimeline.
-  ///
-  /// In en, this message translates to:
-  /// **'For the history buffs.'**
-  String get paceSlowTimeline;
-
   /// No description provided for @paceFastMixed.
   ///
   /// In en, this message translates to:
@@ -647,7 +599,7 @@ abstract class AppLocalizations {
   /// No description provided for @paceZoomSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Fifteen seconds. One detail.'**
+  /// **'The photo zooms out as the clock runs down.'**
   String get paceZoomSubtitle;
 
   /// No description provided for @paceSabotageSubtitle.
@@ -962,18 +914,6 @@ abstract class AppLocalizations {
   /// **'Classic'**
   String get modeClassic;
 
-  /// No description provided for @modeCaptionThis.
-  ///
-  /// In en, this message translates to:
-  /// **'Caption This'**
-  String get modeCaptionThis;
-
-  /// No description provided for @modeTimeTraveler.
-  ///
-  /// In en, this message translates to:
-  /// **'Time Traveler'**
-  String get modeTimeTraveler;
-
   /// No description provided for @modeMixedParty.
   ///
   /// In en, this message translates to:
@@ -1268,185 +1208,11 @@ abstract class AppLocalizations {
   /// **'Everyone nailed it'**
   String get everyoneNailedIt;
 
-  /// No description provided for @writeFunniestCaption.
-  ///
-  /// In en, this message translates to:
-  /// **'Write the funniest caption'**
-  String get writeFunniestCaption;
-
-  /// No description provided for @captionSentWaiting.
-  ///
-  /// In en, this message translates to:
-  /// **'Caption sent. Waiting for the others.'**
-  String get captionSentWaiting;
-
-  /// No description provided for @yourCaption.
-  ///
-  /// In en, this message translates to:
-  /// **'Your caption'**
-  String get yourCaption;
-
-  /// No description provided for @makeItWeird.
-  ///
-  /// In en, this message translates to:
-  /// **'Make it weird.'**
-  String get makeItWeird;
-
-  /// No description provided for @waitingForOthers.
-  ///
-  /// In en, this message translates to:
-  /// **'Waiting for the others'**
-  String get waitingForOthers;
-
-  /// No description provided for @sendCaption.
-  ///
-  /// In en, this message translates to:
-  /// **'Send caption'**
-  String get sendCaption;
-
-  /// No description provided for @votesIn.
-  ///
-  /// In en, this message translates to:
-  /// **'{votes} of {total} votes in. The reveal starts when everyone has voted.'**
-  String votesIn(int votes, int total);
-
-  /// No description provided for @tapOneCaption.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap one caption. You cannot pick your own.'**
-  String get tapOneCaption;
-
-  /// No description provided for @voteLockedWaiting.
-  ///
-  /// In en, this message translates to:
-  /// **'Vote locked. Waiting for the table.'**
-  String get voteLockedWaiting;
-
-  /// No description provided for @revealNow.
-  ///
-  /// In en, this message translates to:
-  /// **'Reveal now'**
-  String get revealNow;
-
-  /// No description provided for @noCaptions.
-  ///
-  /// In en, this message translates to:
-  /// **'No captions'**
-  String get noCaptions;
-
-  /// No description provided for @thisRoundMovesOn.
-  ///
-  /// In en, this message translates to:
-  /// **'This round will move on.'**
-  String get thisRoundMovesOn;
-
-  /// No description provided for @tableHasSpoken.
-  ///
-  /// In en, this message translates to:
-  /// **'The table has spoken'**
-  String get tableHasSpoken;
-
-  /// No description provided for @photoBy.
-  ///
-  /// In en, this message translates to:
-  /// **'Photo by {name}'**
-  String photoBy(String name);
-
-  /// No description provided for @yourCaptionZero.
-  ///
-  /// In en, this message translates to:
-  /// **'No votes this round.'**
-  String get yourCaptionZero;
-
-  /// No description provided for @yourCaptionVotes.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{Your caption got 1 vote.} other{Your caption got {count} votes.}}'**
-  String yourCaptionVotes(int count);
-
-  /// No description provided for @zeroVotes.
-  ///
-  /// In en, this message translates to:
-  /// **'Zero votes'**
-  String get zeroVotes;
-
-  /// No description provided for @groupMenace.
-  ///
-  /// In en, this message translates to:
-  /// **'Group menace'**
-  String get groupMenace;
-
-  /// No description provided for @topCaption.
-  ///
-  /// In en, this message translates to:
-  /// **'Top caption'**
-  String get topCaption;
-
-  /// No description provided for @voteCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 vote} other{{count} votes}}'**
-  String voteCount(int count);
-
-  /// No description provided for @captionAuthorBadge.
-  ///
-  /// In en, this message translates to:
-  /// **'{author} · {badge}'**
-  String captionAuthorBadge(String author, String badge);
-
-  /// No description provided for @whenWasThisTaken.
-  ///
-  /// In en, this message translates to:
-  /// **'When was this taken?'**
-  String get whenWasThisTaken;
-
-  /// No description provided for @guessYearMonth.
-  ///
-  /// In en, this message translates to:
-  /// **'Guess the year and month'**
-  String get guessYearMonth;
-
-  /// No description provided for @lockedDate.
-  ///
-  /// In en, this message translates to:
-  /// **'Locked: {date}'**
-  String lockedDate(String date);
-
-  /// No description provided for @lockInDate.
-  ///
-  /// In en, this message translates to:
-  /// **'Lock in {date}'**
-  String lockInDate(String date);
-
-  /// No description provided for @timeLord.
-  ///
-  /// In en, this message translates to:
-  /// **'Time Lord'**
-  String get timeLord;
-
-  /// No description provided for @mostDelusional.
-  ///
-  /// In en, this message translates to:
-  /// **'Most delusional'**
-  String get mostDelusional;
-
-  /// No description provided for @noGuess.
-  ///
-  /// In en, this message translates to:
-  /// **'No guess'**
-  String get noGuess;
-
   /// No description provided for @exact.
   ///
   /// In en, this message translates to:
   /// **'exact'**
   String get exact;
-
-  /// No description provided for @offBy.
-  ///
-  /// In en, this message translates to:
-  /// **'off by {distance}'**
-  String offBy(String distance);
 
   /// No description provided for @monthCount.
   ///
@@ -1759,12 +1525,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{place}th'**
   String placeNth(int place);
-
-  /// No description provided for @lockedIn.
-  ///
-  /// In en, this message translates to:
-  /// **'Locked in'**
-  String get lockedIn;
 
   /// No description provided for @podium.
   ///
@@ -2323,22 +2083,10 @@ abstract class AppLocalizations {
   /// **'Guess who took it.'**
   String get modeClassicBlurb;
 
-  /// No description provided for @modeCaptionThisBlurb.
-  ///
-  /// In en, this message translates to:
-  /// **'Write the funniest caption.'**
-  String get modeCaptionThisBlurb;
-
-  /// No description provided for @modeTimeTravelerBlurb.
-  ///
-  /// In en, this message translates to:
-  /// **'Guess the year and month.'**
-  String get modeTimeTravelerBlurb;
-
   /// No description provided for @modeMixedPartyBlurb.
   ///
   /// In en, this message translates to:
-  /// **'All 6 games, shuffled.'**
+  /// **'All 5 games, shuffled.'**
   String get modeMixedPartyBlurb;
 
   /// No description provided for @modeZoomOutBlurb.
@@ -2580,12 +2328,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Revealing...'**
   String get revealing;
-
-  /// No description provided for @yours.
-  ///
-  /// In en, this message translates to:
-  /// **'Yours'**
-  String get yours;
 
   /// No description provided for @couldNotOpenLink.
   ///
@@ -3072,42 +2814,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Voted'**
   String get playerVoted;
-
-  /// No description provided for @pickDecade.
-  ///
-  /// In en, this message translates to:
-  /// **'Pick a decade'**
-  String get pickDecade;
-
-  /// No description provided for @pickYear.
-  ///
-  /// In en, this message translates to:
-  /// **'Pick a year'**
-  String get pickYear;
-
-  /// No description provided for @pickMonth.
-  ///
-  /// In en, this message translates to:
-  /// **'Pick a month'**
-  String get pickMonth;
-
-  /// No description provided for @actualDate.
-  ///
-  /// In en, this message translates to:
-  /// **'Actual date'**
-  String get actualDate;
-
-  /// No description provided for @yourGuess.
-  ///
-  /// In en, this message translates to:
-  /// **'Your guess'**
-  String get yourGuess;
-
-  /// No description provided for @averageMiss.
-  ///
-  /// In en, this message translates to:
-  /// **'Average miss: {distance}'**
-  String averageMiss(String distance);
 
   /// No description provided for @ownerLabel.
   ///
@@ -4513,18 +4219,6 @@ abstract class AppLocalizations {
   /// **'Sabotage the photo with text, emojis and markers'**
   String get countdownHintPhotoSabotage;
 
-  /// No description provided for @countdownHintCaptionThis.
-  ///
-  /// In en, this message translates to:
-  /// **'Write the funniest caption for the photo'**
-  String get countdownHintCaptionThis;
-
-  /// No description provided for @countdownHintTimeTraveler.
-  ///
-  /// In en, this message translates to:
-  /// **'Guess the month and year this photo was taken'**
-  String get countdownHintTimeTraveler;
-
   /// No description provided for @templateDating.
   ///
   /// In en, this message translates to:
@@ -5490,6 +5184,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unlock with Party Pass ({price})'**
   String soundboardUnlockButton(String price);
+
+  /// No description provided for @captionMatchYourOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own combo. Waiting for votes.'**
+  String get captionMatchYourOwn;
+
+  /// No description provided for @shareCreation.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get shareCreation;
+
+  /// No description provided for @creationSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to your gallery.'**
+  String get creationSaved;
+
+  /// No description provided for @creationSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the image.'**
+  String get creationSaveFailed;
+
+  /// No description provided for @creationShareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not share the image.'**
+  String get creationShareFailed;
 }
 
 class _AppLocalizationsDelegate

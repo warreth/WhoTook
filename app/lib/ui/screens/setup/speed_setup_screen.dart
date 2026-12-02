@@ -77,11 +77,9 @@ class _SpeedSetupScreenState extends ConsumerState<SpeedSetupScreen> {
 
 String _subtitle(GameMode mode, AppLocalizations l10n) => switch (mode) {
   GameMode.classic => l10n.paceClassicSubtitle,
-  GameMode.captionThis => l10n.paceCaptionSubtitle,
   GameMode.zoomOut => l10n.paceZoomSubtitle,
   GameMode.makeItMeme => l10n.paceMemeSubtitle,
   GameMode.photoSabotage => l10n.paceSabotageSubtitle,
-  GameMode.timeTraveler => l10n.paceTimelineSubtitle,
   GameMode.captionMatch => l10n.paceCaptionMatchSubtitle,
   GameMode.mixedParty => l10n.paceMixedSubtitle,
 };
@@ -128,26 +126,6 @@ List<_PaceOption> _paceOptions(GameMode mode, AppLocalizations l10n) =>
           icon: Icons.hourglass_empty,
         ),
       ],
-      GameMode.captionThis => <_PaceOption>[
-        _PaceOption(
-          pace: GamePace.fast,
-          blurb: l10n.paceFastCaption,
-          seconds: GamePace.fast.captionSeconds,
-          icon: Icons.bolt_outlined,
-        ),
-        _PaceOption(
-          pace: GamePace.normal,
-          blurb: l10n.paceNormalCaption,
-          seconds: GamePace.normal.captionSeconds,
-          icon: Icons.timer_outlined,
-        ),
-        _PaceOption(
-          pace: GamePace.slow,
-          blurb: l10n.paceSlowCaption,
-          seconds: GamePace.slow.captionSeconds,
-          icon: Icons.hourglass_empty,
-        ),
-      ],
       GameMode.makeItMeme => <_PaceOption>[
         _PaceOption(
           pace: GamePace.fast,
@@ -165,26 +143,6 @@ List<_PaceOption> _paceOptions(GameMode mode, AppLocalizations l10n) =>
           pace: GamePace.slow,
           blurb: l10n.paceSlowMeme,
           seconds: GamePace.slow.memeSeconds,
-          icon: Icons.hourglass_empty,
-        ),
-      ],
-      GameMode.timeTraveler => <_PaceOption>[
-        _PaceOption(
-          pace: GamePace.fast,
-          blurb: l10n.paceFastTimeline,
-          seconds: GamePace.fast.timelineSeconds,
-          icon: Icons.bolt_outlined,
-        ),
-        _PaceOption(
-          pace: GamePace.normal,
-          blurb: l10n.paceNormalTimeline,
-          seconds: GamePace.normal.timelineSeconds,
-          icon: Icons.timer_outlined,
-        ),
-        _PaceOption(
-          pace: GamePace.slow,
-          blurb: l10n.paceSlowTimeline,
-          seconds: GamePace.slow.timelineSeconds,
           icon: Icons.hourglass_empty,
         ),
       ],

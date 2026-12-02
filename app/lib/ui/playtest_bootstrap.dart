@@ -183,17 +183,6 @@ class _PlaytestBootstrapState extends ConsumerState<PlaytestBootstrap> {
         } else {
           await coordinator.clientVoteMeme(focus, vote);
         }
-      case 'timelineSubmit':
-        final map = value is Map<String, dynamic>
-            ? value
-            : const <String, dynamic>{};
-        final year = map['year'] as int? ?? 2015;
-        final month = map['month'] as int? ?? 6;
-        if (coordinator.state.isHosting) {
-          await coordinator.submitTimeline(year, month);
-        } else {
-          await coordinator.clientSubmitTimeline(year, month);
-        }
       case 'openPhotoZoom':
         final state = coordinator.state;
         final bytes = state.activePhotoBytes;
@@ -253,8 +242,6 @@ class _PlaytestBootstrapState extends ConsumerState<PlaytestBootstrap> {
       'memeCards': state.memeCards.length,
       'ownMemeId': state.memeCards.where((card) => card.isOwn).firstOrNull?.id,
       'memeRevealCards': state.memeRevealCards.length,
-      'timelineSubmitted': state.timelineSubmitted,
-      'timelineGuesses': state.timelineGuesses,
       'topMemes': <Map<String, dynamic>>[
         for (final meme in state.topMemes)
           <String, dynamic>{

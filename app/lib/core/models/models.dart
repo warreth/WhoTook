@@ -88,11 +88,9 @@ class Player {
 
 enum GameMode {
   classic,
-  captionThis,
   zoomOut,
   makeItMeme,
   photoSabotage,
-  timeTraveler,
   captionMatch,
   mixedParty,
 }
@@ -110,18 +108,6 @@ enum GamePace {
     GamePace.fast => 5,
     GamePace.normal => 8,
     GamePace.slow => 12,
-  };
-
-  int get captionSeconds => switch (this) {
-    GamePace.fast => 25,
-    GamePace.normal => 40,
-    GamePace.slow => 60,
-  };
-
-  int get timelineSeconds => switch (this) {
-    GamePace.fast => 15,
-    GamePace.normal => 25,
-    GamePace.slow => 40,
   };
 
   int get memeSeconds => switch (this) {
@@ -150,11 +136,9 @@ enum GamePace {
 
   int mainSeconds(GameMode mode) => switch (mode) {
     GameMode.classic || GameMode.mixedParty => classicSeconds,
-    GameMode.captionThis => captionSeconds,
     GameMode.zoomOut => zoomOutSeconds,
     GameMode.makeItMeme => memeSeconds,
     GameMode.photoSabotage => sabotageSeconds,
-    GameMode.timeTraveler => timelineSeconds,
     GameMode.captionMatch => captionMatchSeconds,
   };
 }
@@ -240,14 +224,16 @@ class MatchConfig {
             for (final mode in coreMixedModes)
               if (mode.name == value) mode,
     };
-    final decodedRaw = GameMode.values.firstWhere(
-      (mode) => mode.name == json['mode'],
-      orElse: () => GameMode.classic,
-    );
-    // Time Traveler is retired from playable UI modes; older configs fall back cleanly.
-    final decodedMode = decodedRaw == GameMode.timeTraveler
-        ? GameMode.classic
-        : decodedRaw;
+    final rawMode = json['mode'];
+    // Retired modes map to active equivalents when decoding older configs.
+    final decodedMode = switch (rawMode) {
+      'timeTraveler' => GameMode.classic,
+      'captionThis' => GameMode.captionMatch,
+      _ => GameMode.values.firstWhere(
+        (mode) => mode.name == rawMode,
+        orElse: () => GameMode.classic,
+      ),
+    };
     return MatchConfig(
       roundsK: (json['roundsK'] as int?) ?? 10,
       roundSeconds: (json['roundSeconds'] as int?) ?? 8,
@@ -353,8 +339,6 @@ enum RoundPhase {
   captionWriting,
   captionVoting,
   captionReveal,
-  timelineGuessing,
-  timelineReveal,
   extendPrompt,
   podium,
 }
@@ -531,97 +515,6 @@ class MatchAward {
     playerId: json['playerId'] as String,
     playerName: json['playerName'] as String,
     value: json['value'] as int?,
-  );
-}
-
-/// One anonymous caption shown to voters.
-class CaptionOption {
-  const CaptionOption({required this.id, required this.text});
-
-  final String id;
-  final String text;
-
-  Map<String, dynamic> toJson() => <String, dynamic>{'id': id, 'text': text};
-
-  factory CaptionOption.fromJson(Map<String, dynamic> json) =>
-      CaptionOption(id: json['id'] as String, text: json['text'] as String);
-}
-
-/// A caption after the votes are counted, with its author revealed.
-class CaptionEntry {
-  const CaptionEntry({
-    required this.id,
-    required this.text,
-    required this.authorId,
-    required this.authorName,
-    required this.votes,
-    required this.points,
-  });
-
-  final String id;
-  final String text;
-  final String authorId;
-  final String authorName;
-  final int votes;
-  final int points;
-
-  Map<String, dynamic> toJson() => <String, dynamic>{
-    'id': id,
-    'text': text,
-    'authorId': authorId,
-    'authorName': authorName,
-    'votes': votes,
-    'points': points,
-  };
-
-  factory CaptionEntry.fromJson(Map<String, dynamic> json) => CaptionEntry(
-    id: json['id'] as String,
-    text: json['text'] as String,
-    authorId: json['authorId'] as String,
-    authorName: json['authorName'] as String,
-    votes: json['votes'] as int,
-    points: json['points'] as int,
-  );
-}
-
-class CaptionReveal {
-  const CaptionReveal({
-    required this.roundNumber,
-    required this.photoId,
-    required this.ownerId,
-    required this.entries,
-    required this.winnerIds,
-    required this.scoreDeltas,
-  });
-
-  final int roundNumber;
-  final String photoId;
-  final String ownerId;
-  final List<CaptionEntry> entries;
-  final List<String> winnerIds;
-  final Map<String, int> scoreDeltas;
-
-  Map<String, dynamic> toJson() => <String, dynamic>{
-    'roundNumber': roundNumber,
-    'photoId': photoId,
-    'ownerId': ownerId,
-    'entries': entries.map((entry) => entry.toJson()).toList(),
-    'winnerIds': winnerIds,
-    'scoreDeltas': scoreDeltas,
-  };
-
-  factory CaptionReveal.fromJson(Map<String, dynamic> json) => CaptionReveal(
-    roundNumber: json['roundNumber'] as int,
-    photoId: json['photoId'] as String,
-    ownerId: json['ownerId'] as String,
-    entries: (json['entries'] as List<dynamic>)
-        .map((entry) => CaptionEntry.fromJson(entry as Map<String, dynamic>))
-        .toList(),
-    winnerIds: ((json['winnerIds'] as List<dynamic>?) ?? const [])
-        .cast<String>(),
-    scoreDeltas: (json['scoreDeltas'] as Map<String, dynamic>).map(
-      (key, value) => MapEntry(key, value as int),
-    ),
   );
 }
 
@@ -1091,130 +984,6 @@ class MemeReveal {
     scoreDeltas: (json['scoreDeltas'] as Map<String, dynamic>? ?? const {}).map(
       (key, value) => MapEntry(key, value as int),
     ),
-  );
-}
-
-class TimelineGuess {
-  const TimelineGuess({
-    required this.playerId,
-    required this.year,
-    required this.month,
-    required this.elapsedMs,
-  });
-
-  final String playerId;
-  final int year;
-  final int month;
-  final int elapsedMs;
-
-  Map<String, dynamic> toJson() => <String, dynamic>{
-    'playerId': playerId,
-    'year': year,
-    'month': month,
-    'elapsedMs': elapsedMs,
-  };
-
-  factory TimelineGuess.fromJson(Map<String, dynamic> json) => TimelineGuess(
-    playerId: json['playerId'] as String,
-    year: json['year'] as int,
-    month: json['month'] as int,
-    elapsedMs: json['elapsedMs'] as int,
-  );
-}
-
-class TimelineEntry {
-  const TimelineEntry({
-    required this.playerId,
-    required this.playerName,
-    required this.points,
-    this.year,
-    this.month,
-    this.monthsOff,
-    this.isOwner = false,
-    this.timedOut = false,
-  });
-
-  final String playerId;
-  final String playerName;
-  final int points;
-  final int? year;
-  final int? month;
-  final int? monthsOff;
-  final bool isOwner;
-  final bool timedOut;
-
-  Map<String, dynamic> toJson() => <String, dynamic>{
-    'playerId': playerId,
-    'playerName': playerName,
-    'points': points,
-    'year': year,
-    'month': month,
-    'monthsOff': monthsOff,
-    'isOwner': isOwner,
-    'timedOut': timedOut,
-  };
-
-  factory TimelineEntry.fromJson(Map<String, dynamic> json) => TimelineEntry(
-    playerId: json['playerId'] as String,
-    playerName: json['playerName'] as String,
-    points: json['points'] as int,
-    year: json['year'] as int?,
-    month: json['month'] as int?,
-    monthsOff: json['monthsOff'] as int?,
-    isOwner: (json['isOwner'] as bool?) ?? false,
-    timedOut: (json['timedOut'] as bool?) ?? false,
-  );
-}
-
-class TimelineReveal {
-  const TimelineReveal({
-    required this.roundNumber,
-    required this.photoId,
-    required this.ownerId,
-    required this.actualYear,
-    required this.actualMonth,
-    required this.entries,
-    required this.scoreDeltas,
-    this.closestId,
-    this.furthestId,
-  });
-
-  final int roundNumber;
-  final String photoId;
-  final String ownerId;
-  final int actualYear;
-  final int actualMonth;
-  final List<TimelineEntry> entries;
-  final Map<String, int> scoreDeltas;
-  final String? closestId;
-  final String? furthestId;
-
-  Map<String, dynamic> toJson() => <String, dynamic>{
-    'roundNumber': roundNumber,
-    'photoId': photoId,
-    'ownerId': ownerId,
-    'actualYear': actualYear,
-    'actualMonth': actualMonth,
-    'entries': entries.map((entry) => entry.toJson()).toList(),
-    'scoreDeltas': scoreDeltas,
-    'closestId': closestId,
-    'furthestId': furthestId,
-  };
-
-  factory TimelineReveal.fromJson(Map<String, dynamic> json) => TimelineReveal(
-    roundNumber: json['roundNumber'] as int,
-    photoId: json['photoId'] as String,
-    ownerId: json['ownerId'] as String,
-    actualYear: json['actualYear'] as int,
-    actualMonth: json['actualMonth'] as int,
-    entries: (json['entries'] as List<dynamic>)
-        .map((entry) => TimelineEntry.fromJson(entry as Map<String, dynamic>))
-        .toList(),
-    scoreDeltas: (json['scoreDeltas'] as Map<String, dynamic>).map(
-      (key, value) => MapEntry(key, value as int),
-    ),
-    closestId: json['closestId'] as String?,
-    furthestId: json['furthestId'] as String?,
   );
 }
 

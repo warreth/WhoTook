@@ -46,5 +46,6 @@ class SoundboardService {
       await player.dispose();
     }
     _players.clear();
+    _configured.clear();
   }
 }

@@ -44,15 +44,11 @@ class PodiumScreen extends ConsumerWidget {
     final displayAwards = state.awards
         .where((award) => award.kind != MatchAwardKind.champion)
         .toList();
-    final skin = state.topMemes.isNotEmpty
-        ? GameModeSkin.meme
-        : GameModeSkin.forMode(state.config.mode);
+    final skin = GameModeSkin.forMode(state.config.mode);
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: GameBackdrop(
-        mode: state.topMemes.isNotEmpty
-            ? GameMode.makeItMeme
-            : state.config.mode,
+        mode: state.config.mode,
         child: SafeArea(
           child: Column(
             children: <Widget>[
@@ -399,9 +395,23 @@ class _PodiumActions extends StatelessWidget {
                     ),
                   ],
                 )
-              : NoticeBanner(
-                  message: l10n.waitingForHost,
-                  icon: Icons.hourglass_empty,
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    NoticeBanner(
+                      message: l10n.waitingForHost,
+                      icon: Icons.hourglass_empty,
+                    ),
+                    const SizedBox(height: AppSpacing.s4),
+                    TextButton(
+                      onPressed: () => unawaited(coordinator.leaveMatch()),
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, 44),
+                        foregroundColor: WhoTookColors.of(context).ink2,
+                      ),
+                      child: Text(l10n.leaveMatch),
+                    ),
+                  ],
                 ),
         ),
       ),
@@ -475,20 +485,44 @@ class _TopMemeCard extends StatefulWidget {
 class _TopMemeCardState extends State<_TopMemeCard> {
   final GlobalKey _key = GlobalKey();
   bool _saving = false;
+  bool _sharing = false;
 
   Future<void> _save() async {
-    if (_saving) return;
+    if (_saving || _sharing) return;
     setState(() => _saving = true);
     final ok = await MemeExporter.save(_key, album: 'WhoTook');
     if (!mounted) return;
     setState(() => _saving = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          ok ? context.l10n.memeSaved : context.l10n.memeSaveFailed,
-        ),
-      ),
+    final l10n = context.l10n;
+    final message = ok
+        ? (widget.meme.isSabotage || widget.meme.isCaptionMatch
+              ? l10n.creationSaved
+              : l10n.memeSaved)
+        : (widget.meme.isSabotage || widget.meme.isCaptionMatch
+              ? l10n.creationSaveFailed
+              : l10n.memeSaveFailed);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _share() async {
+    if (_saving || _sharing) return;
+    final box = context.findRenderObject() as RenderBox?;
+    final origin = box != null && box.hasSize
+        ? (box.localToGlobal(Offset.zero) & box.size)
+        : null;
+    setState(() => _sharing = true);
+    final ok = await MemeExporter.share(
+      _key,
+      fileName: 'whotook-${widget.meme.id}.png',
+      sharePositionOrigin: origin,
     );
+    if (!mounted) return;
+    setState(() => _sharing = false);
+    if (!ok) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.creationShareFailed)),
+      );
+    }
   }
 
   @override
@@ -558,7 +592,7 @@ class _TopMemeCardState extends State<_TopMemeCard> {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontFamily: 'JetBrainsMono',
-                          fontSize: 7,
+                          fontSize: 9,
                           letterSpacing: 0.6,
                           color: GamePalette.goldDeep,
                         ),
@@ -607,9 +641,11 @@ class _TopMemeCardState extends State<_TopMemeCard> {
                           aspectRatio: 4 / 5,
                           child: SabotageArt(
                             photoId: meme.photoId,
-                            photoBytes: PhotoMemoryCache.instance.bytesFor(
-                              meme.photoId,
-                            ),
+                            photoBytes:
+                                PhotoMemoryCache.instance.bytesFor(
+                                  meme.photoId,
+                                ) ??
+                                _decodeMeme(meme.photoBase64),
                             strokes: meme.strokes,
                             stickers: meme.stickers,
                             showWatermark: true,
@@ -622,12 +658,18 @@ class _TopMemeCardState extends State<_TopMemeCard> {
                             meme.promptIndex ?? 0,
                           ),
                           photoId: meme.photoId,
-                          photoBytes: _decodeMeme(meme.photoBase64),
+                          photoBytes:
+                              PhotoMemoryCache.instance.bytesFor(
+                                meme.photoId,
+                              ) ??
+                              _decodeMeme(meme.photoBase64),
                           showWatermark: true,
                           compact: true,
                         )
                       : MemeCanvas(
-                          bytes: _decodeMeme(meme.photoBase64),
+                          bytes:
+                              _decodeMeme(meme.photoBase64) ??
+                              PhotoMemoryCache.instance.bytesFor(meme.photoId),
                           photoId: meme.photoId,
                           template: meme.template,
                           topText: meme.topText,
@@ -637,16 +679,34 @@ class _TopMemeCardState extends State<_TopMemeCard> {
                         )),
           ),
           const SizedBox(height: AppSpacing.s8),
-          GameButton(
-            label: meme.isSabotage
-                ? l10n.sabotageSave
-                : meme.isCaptionMatch
-                ? l10n.captionMatchSave
-                : l10n.memeDownload,
-            onPressed: _saving || widget.hidden ? null : _save,
-            variant: GameButtonVariant.gold,
-            icon: Icons.download_outlined,
-            fullWidth: true,
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: GameButton(
+                  label: meme.isSabotage
+                      ? l10n.sabotageSave
+                      : meme.isCaptionMatch
+                      ? l10n.captionMatchSave
+                      : l10n.memeDownload,
+                  onPressed: _saving || _sharing || widget.hidden ? null : _save,
+                  variant: GameButtonVariant.gold,
+                  icon: Icons.download_outlined,
+                  fullWidth: true,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.s8),
+              Expanded(
+                child: GameButton(
+                  label: l10n.shareCreation,
+                  onPressed: _saving || _sharing || widget.hidden
+                      ? null
+                      : _share,
+                  variant: GameButtonVariant.secondary,
+                  icon: Icons.share_outlined,
+                  fullWidth: true,
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -746,7 +806,7 @@ class _Champion extends StatelessWidget {
                 l10n.champion.toUpperCase(),
                 style: TextStyle(
                   fontFamily: 'JetBrainsMono',
-                  fontSize: 8,
+                  fontSize: 10,
                   letterSpacing: 0.8,
                   color: colors.ink,
                 ),
@@ -840,7 +900,7 @@ class _PodiumStep extends StatelessWidget {
             label.toUpperCase(),
             style: TextStyle(
               fontFamily: 'JetBrainsMono',
-              fontSize: 8,
+              fontSize: 10,
               color: colors.ink3,
             ),
           ),

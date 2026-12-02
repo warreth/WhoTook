@@ -161,7 +161,11 @@ class _MemeScreenState extends ConsumerState<MemeScreen> {
                       );
                     },
                     onEndVoting: () => unawaited(coordinator.endMemeVoting()),
-                    onRequestPhoto: coordinator.requestPhoto,
+                    onRequestPhoto: (photoId) {
+                      if (_requestedPhotos.add(photoId)) {
+                        coordinator.requestPhoto(photoId);
+                      }
+                    },
                   ),
                   RoundPhase.captionReveal => _MemeReveal(
                     state: state,
@@ -268,16 +272,74 @@ class _MemeEditor extends StatelessWidget {
     final fields = memeFieldLabels(l10n, template);
     final layout = ResponsiveGameLayout.of(context);
     if (layout.isCompactHeight || layout.isTablet) {
-      return Padding(
-        padding: EdgeInsets.fromLTRB(
-          layout.pagePadding,
-          layout.sectionGap,
-          layout.pagePadding,
-          layout.sectionGap,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
+      if (assignment == null) {
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            layout.pagePadding,
+            layout.sectionGap,
+            layout.pagePadding,
+            layout.sectionGap,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      l10n.modeMakeItMeme,
+                      style: gameDisplay(size: 21, color: colors.ink),
+                    ),
+                  ),
+                  const HostControlsButton(),
+                  FrameCounter(
+                    current: state.currentRound,
+                    total: state.totalRounds,
+                    label: l10n.roundBadge(
+                      state.currentRound,
+                      state.totalRounds,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              ProgressSegments(
+                current: state.currentRound,
+                total: state.totalRounds,
+              ),
+              const SizedBox(height: 5),
+              PanicTimerBar(
+                remainingMs: state.remainingMs,
+                totalMs: state.phaseDurationMs,
+                label: l10n.memeWritingLabel,
+              ),
+              const Expanded(child: EmptyState(title: '…', body: '')),
+            ],
+          ),
+        );
+      }
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final tightHeight =
+              constraints.maxHeight < 460 ||
+              MediaQuery.viewInsetsOf(context).bottom > 0;
+          final canvasWidget =
+              state.isPhotoHidden(assignment.photoId) ||
+                  state.isPlayerBlocked(
+                    assignment.ownerId,
+                    assignment.ownerName,
+                  )
+              ? const Center(child: BlockedContentPlaceholder(compact: true))
+              : MemeCanvas(
+                  bytes: bytes,
+                  photoId: state.memeAssignment?.photoId,
+                  template: template,
+                  topText: topController.text,
+                  bottomText: bottomController.text,
+                  snapY: snapY,
+                  onSnapChanged: onSnap,
+                );
+          final bodyChildren = <Widget>[
             Row(
               children: <Widget>[
                 Expanded(
@@ -306,107 +368,114 @@ class _MemeEditor extends StatelessWidget {
               label: l10n.memeWritingLabel,
             ),
             const SizedBox(height: 5),
-            if (assignment == null)
-              const Expanded(
-                child: EmptyState(title: '…', body: ''),
-              )
-            else ...<Widget>[
-              Row(
-                children: <Widget>[
-                  PlayerAvatar(
-                    initial: owner?.name ?? assignment.ownerName,
-                    avatar: owner?.avatar ?? '',
-                    photoBase64: owner == null
-                        ? null
-                        : state.safeAvatarPhoto(owner.id, owner.name),
-                    size: 24,
+            Row(
+              children: <Widget>[
+                PlayerAvatar(
+                  initial: owner?.name ?? assignment.ownerName,
+                  avatar: owner?.avatar ?? '',
+                  photoBase64: owner == null
+                      ? null
+                      : state.safeAvatarPhoto(owner.id, owner.name),
+                  size: 24,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    l10n.memePhotoFrom(owner?.name ?? assignment.ownerName),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11, color: colors.ink2),
                   ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      l10n.memePhotoFrom(owner?.name ?? assignment.ownerName),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 11, color: colors.ink2),
-                    ),
-                  ),
-                  _SwapBank(swaps: state.memeSwapsLeft, l10n: l10n),
-                ],
-              ),
-              const SizedBox(height: 5),
-              Expanded(
-                child:
-                    state.isPhotoHidden(assignment.photoId) ||
-                        state.isPlayerBlocked(
-                          assignment.ownerId,
-                          assignment.ownerName,
-                        )
-                    ? const Center(child: BlockedContentPlaceholder(compact: true))
-                    : MemeCanvas(
-                        bytes: bytes,
-                        photoId: state.memeAssignment?.photoId,
-                        template: template,
-                        topText: topController.text,
-                        bottomText: bottomController.text,
-                        snapY: snapY,
-                        onSnapChanged: onSnap,
-                      ),
-              ),
-              const SizedBox(height: 5),
-              MemeTemplatePicker(selected: template, onSelected: onTemplate),
-              const SizedBox(height: 5),
+                ),
+                _SwapBank(swaps: state.memeSwapsLeft, l10n: l10n),
+              ],
+            ),
+            const SizedBox(height: 5),
+            if (tightHeight)
+              SizedBox(height: 160, child: canvasWidget)
+            else
+              Expanded(child: canvasWidget),
+            const SizedBox(height: 5),
+            MemeTemplatePicker(selected: template, onSelected: onTemplate),
+            const SizedBox(height: 5),
+            _MemeField(
+              controller: topController,
+              label: fields.$1,
+              hint: l10n.memeWritePrompt,
+              canvasUpdater: () {},
+              enabled: !state.memeSubmitted,
+            ),
+            if (fields.$2 != null) ...<Widget>[
+              const SizedBox(height: 4),
               _MemeField(
-                controller: topController,
-                label: fields.$1,
-                hint: l10n.memeWritePrompt,
+                controller: bottomController,
+                label: fields.$2!,
                 canvasUpdater: () {},
                 enabled: !state.memeSubmitted,
               ),
-              if (fields.$2 != null) ...<Widget>[
-                const SizedBox(height: 4),
-                _MemeField(
-                  controller: bottomController,
-                  label: fields.$2!,
-                  canvasUpdater: () {},
-                  enabled: !state.memeSubmitted,
-                ),
-              ],
-              const SizedBox(height: 5),
-              if (state.memeSubmitted) ...<Widget>[
-                NoticeBanner(
-                  message: l10n.memeSentWaiting,
-                  icon: Icons.hourglass_empty,
-                ),
-                const SizedBox(height: 4),
-                WaitingOnPill(state: state, localDone: true),
-              ] else ...<Widget>[
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: GameButton(
-                        label: l10n.memeSwapPhoto,
-                        onPressed: state.memeSwapsLeft > 0 ? onSwap : null,
-                        variant: GameButtonVariant.secondary,
-                        small: true,
-                        icon: Icons.swap_horiz,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: GameButton(
-                        label: l10n.memeSend,
-                        onPressed: onSubmit,
-                        icon: Icons.arrow_upward,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                WaitingOnPill(state: state, localDone: false),
-              ],
             ],
-          ],
-        ),
+            const SizedBox(height: 5),
+            if (state.memeSubmitted) ...<Widget>[
+              NoticeBanner(
+                message: l10n.memeSentWaiting,
+                icon: Icons.hourglass_empty,
+              ),
+              const SizedBox(height: 4),
+              WaitingOnPill(state: state, localDone: true),
+            ] else ...<Widget>[
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: GameButton(
+                      label: l10n.memeSwapPhoto,
+                      onPressed: state.memeSwapsLeft > 0 ? onSwap : null,
+                      variant: GameButtonVariant.secondary,
+                      small: true,
+                      icon: Icons.swap_horiz,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: GameButton(
+                      label: l10n.memeSend,
+                      onPressed: onSubmit,
+                      icon: Icons.arrow_upward,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              WaitingOnPill(state: state, localDone: false),
+            ],
+            if (state.errorMessage != null) ...<Widget>[
+              const SizedBox(height: 6),
+              NoticeBanner(
+                message: state.errorMessage!,
+                tone: StatusTone.warning,
+                icon: Icons.error_outline,
+              ),
+            ],
+          ];
+          return Padding(
+            padding: EdgeInsets.fromLTRB(
+              layout.pagePadding,
+              layout.sectionGap,
+              layout.pagePadding,
+              layout.sectionGap,
+            ),
+            child: tightHeight
+                ? SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: bodyChildren,
+                    ),
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: bodyChildren,
+                  ),
+          );
+        },
       );
     }
     return ListView(
@@ -715,16 +784,6 @@ class _MemeVoting extends StatelessWidget {
               current: state.currentRound,
               total: state.totalRounds,
             ),
-            if (state.isHosting && !state.memeTallying) ...<Widget>[
-              const SizedBox(height: 4),
-              GameButton(
-                label: l10n.endVoting,
-                onPressed: onEndVoting,
-                variant: GameButtonVariant.secondary,
-                small: true,
-                fullWidth: true,
-              ),
-            ],
             const SizedBox(height: 4),
             Text(
               l10n.memeVoteTitle,
@@ -904,6 +963,16 @@ class _MemeVoting extends StatelessWidget {
               ),
             const SizedBox(height: 2),
             WaitingOnPill(state: state, localDone: voted || card.isOwn),
+            if (state.isHosting && !state.memeTallying) ...<Widget>[
+              const SizedBox(height: 4),
+              GameButton(
+                label: l10n.endVoting,
+                onPressed: onEndVoting,
+                variant: GameButtonVariant.secondary,
+                small: true,
+                fullWidth: true,
+              ),
+            ],
           ],
         ),
       );

@@ -85,17 +85,6 @@ class GameModeSkin {
     shapeB: Color(0xFFFFE0EC),
   );
 
-  static const GameModeSkin time = GameModeSkin(
-    id: 'time',
-    name: 'Time Traveler',
-    base: Color(0xFF16264C),
-    deep: Color(0xFF0A1530),
-    accent: Color(0xFFF5B82E),
-    onAccent: Color(0xFF241A05),
-    shapeA: Color(0xFF314C86),
-    shapeB: Color(0xFFF5B82E),
-  );
-
   static const GameModeSkin captionMatch = GameModeSkin(
     id: 'caption-match',
     name: 'Caption Match',
@@ -111,9 +100,8 @@ class GameModeSkin {
     if (lobby) return GameModeSkin.lobby;
     return switch (mode) {
       GameMode.zoomOut => GameModeSkin.zoomOut,
-      GameMode.makeItMeme || GameMode.captionThis => GameModeSkin.meme,
+      GameMode.makeItMeme => GameModeSkin.meme,
       GameMode.photoSabotage => GameModeSkin.sabotage,
-      GameMode.timeTraveler => GameModeSkin.time,
       GameMode.captionMatch => GameModeSkin.captionMatch,
       GameMode.classic || GameMode.mixedParty || null => GameModeSkin.classic,
     };

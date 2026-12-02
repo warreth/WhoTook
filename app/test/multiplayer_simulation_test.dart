@@ -7,7 +7,6 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 import 'package:whotook/core/models/models.dart';
 import 'package:whotook/core/storage/last_room_repository.dart';
 import 'package:whotook/core/storage/settings_repository.dart';
-import 'package:whotook/engine/host_game_engine.dart';
 import 'package:whotook/state/match_coordinator.dart';
 import 'package:whotook/transport/game_transport.dart';
 import 'package:whotook/transport/hybrid_connector.dart';
@@ -18,13 +17,6 @@ const int _simPlayerCount = int.fromEnvironment(
   'SIM_PLAYER_COUNT',
   defaultValue: 5,
 );
-const int _simRoundsOverride = int.fromEnvironment(
-  'SIM_ROUNDS',
-  defaultValue: 0,
-);
-
-int _roundsFor(int fallback) =>
-    _simRoundsOverride > 0 ? _simRoundsOverride : fallback;
 
 /// A real host plus three to five real clients over the in-memory WebRTC
 /// bridge. Every phone runs the production coordinator, so this covers the same
@@ -53,7 +45,6 @@ class Simulation {
       vaultFallbackDelay: const Duration(milliseconds: 400),
       revealDuration: const Duration(milliseconds: 30),
       captionRevealDuration: const Duration(seconds: 5),
-      timelineRevealDuration: const Duration(seconds: 5),
       memeTallyDuration: const Duration(milliseconds: 30),
       sabotageDuration: const Duration(milliseconds: 500),
       captionMatchDuration: const Duration(milliseconds: 500),
@@ -142,7 +133,6 @@ Future<void> _waitForNextRound(MatchCoordinator host) async {
         host.state.phase == RoundPhase.countdown ||
         host.state.phase == RoundPhase.guessing ||
         host.state.phase == RoundPhase.captionWriting ||
-        host.state.phase == RoundPhase.timelineGuessing ||
         host.state.phase == RoundPhase.podium,
     timeout: const Duration(seconds: 20),
   );
@@ -223,36 +213,6 @@ Future<void> playMemeRound(Simulation sim, {required int round}) async {
   await _waitForPhase(host, RoundPhase.captionReveal);
   expect(host.state.memeRevealCards, isNotEmpty);
   await host.advanceMemeReveal();
-  await _waitForNextRound(host);
-}
-
-Future<void> playTimelineRound(Simulation sim, {required int round}) async {
-  final host = sim.host;
-  await _waitForPhase(host, RoundPhase.timelineGuessing);
-  for (final client in sim.peers.skip(1)) {
-    await _waitForPhase(client, RoundPhase.timelineGuessing);
-  }
-  await host.submitTimeline(2012 + round, (round % 12) + 1);
-  for (var i = 0; i < sim.clients; i++) {
-    await sim.peers[i + 1].clientSubmitTimeline(
-      2010 + round + i,
-      ((round + i) % 12) + 1,
-    );
-    final expected = i + 2;
-    await waitFor(
-      () => host.state.timelineGuesses >= expected,
-      reason: 'host missed timeline guess ${i + 1}',
-    );
-  }
-  await _waitForPhase(host, RoundPhase.timelineReveal);
-  final reveal = host.state.lastTimelineReveal!;
-  expect(reveal.entries, hasLength(sim.players));
-  expect(reveal.actualYear, inInclusiveRange(1970, DateTime.now().year));
-  expect(reveal.actualMonth, inInclusiveRange(1, 12));
-  // The reveal is host-paced: it must not jump by itself.
-  await Future<void>.delayed(const Duration(milliseconds: 120));
-  expect(host.state.phase, RoundPhase.timelineReveal);
-  await host.skipRound();
   await _waitForNextRound(host);
 }
 
@@ -419,7 +379,6 @@ Future<void> playRound(Simulation sim, {required int round}) async {
   final mode = sim.host.state.activeMode;
   switch (mode) {
     case GameMode.classic:
-    case GameMode.captionThis:
       await playClassicRound(sim, round: round);
     case GameMode.zoomOut:
       await playZoomRound(sim, round: round);
@@ -427,8 +386,6 @@ Future<void> playRound(Simulation sim, {required int round}) async {
       await playMemeRound(sim, round: round);
     case GameMode.photoSabotage:
       await playSabotageRound(sim, round: round);
-    case GameMode.timeTraveler:
-      await playTimelineRound(sim, round: round);
     case GameMode.captionMatch:
       await playCaptionMatchRound(sim, round: round, exerciseSwap: round == 1);
     case GameMode.mixedParty:
@@ -559,75 +516,6 @@ void main() {
     timeout: const Timeout(Duration(seconds: 60)),
   );
 
-  test('time traveler carries EXIF dates and host-paced reveals', () async {
-    final sim = Simulation();
-    addTearDown(sim.dispose);
-    final rounds = _roundsFor(3);
-    await sim.start(mode: GameMode.timeTraveler, rounds: rounds);
-    await sim.prepare();
-
-    for (var round = 1; round <= rounds; round++) {
-      await playTimelineRound(sim, round: round);
-    }
-    await _waitForPhase(sim.host, RoundPhase.podium);
-    expect(sim.host.state.awards, isNotEmpty);
-  }, timeout: const Timeout(Duration(seconds: 90)));
-
-  test('eight player timeline reveals stagger all eight guesses', () {
-    final engine = HostGameEngine(
-      config: const MatchConfig(
-        roundsK: 1,
-        roundSeconds: 8,
-        mode: GameMode.timeTraveler,
-      ),
-      random: Random(31),
-      planterOverride: 'p0',
-    );
-    for (var i = 0; i < 8; i++) {
-      engine.addPlayer(id: 'p$i', name: 'Player $i', isHost: i == 0);
-    }
-    engine.startPrepare();
-    for (var i = 0; i < 8; i++) {
-      engine.submitInitialPhotos(
-        'p$i',
-        List<PhotoCandidate>.generate(
-          2,
-          (index) => PhotoCandidate(
-            photoId: 'p$i-$index',
-            localAssetId: 'asset-$i-$index',
-            ownerId: 'p$i',
-            capturedYear: 1994 + index * 4,
-            capturedMonth: 1 + (index * 5) % 12,
-          ),
-        ),
-      );
-      engine.markReady('p$i');
-    }
-    engine.startGame();
-    final entry = engine.startRound();
-    expect(engine.phase, RoundPhase.timelineGuessing);
-    for (var i = 0; i < 8; i++) {
-      engine.submitTimelineGuess(
-        playerId: 'p$i',
-        year: 1990 + i * 3,
-        month: (i % 12) + 1,
-        elapsedMs: 1000 + i * 250,
-      );
-    }
-    final reveal = engine.finishTimelineRound(durationMs: 8000);
-    expect(reveal.actualYear, isNotNull);
-    expect(reveal.actualMonth, isNotNull);
-    expect(reveal.entries, hasLength(8));
-    expect(reveal.entries.where((entry) => entry.year != null), hasLength(8));
-    // Every guess lands on a different fraction of the timeline, so the pin
-    // layouter has eight distinct horizontal anchors to stack.
-    final fractions = reveal.entries
-        .map((entry) => entry.year! * 12 + (entry.month ?? 1))
-        .toSet();
-    expect(fractions, hasLength(8));
-    expect(entry.ownerId, isNotEmpty);
-  });
-
   test('zoom-out keeps every phone on the same anchor', () async {
     final sim = Simulation();
     addTearDown(sim.dispose);
@@ -709,7 +597,6 @@ void main() {
         () =>
             sim.host.state.phase == RoundPhase.guessing ||
             sim.host.state.phase == RoundPhase.captionWriting ||
-            sim.host.state.phase == RoundPhase.timelineGuessing ||
             sim.host.state.phase == RoundPhase.podium,
         timeout: const Duration(seconds: 20),
       );
@@ -729,7 +616,6 @@ void main() {
     await _waitForPhase(sim.host, RoundPhase.podium);
 
     expect(modes, hasLength(10));
-    expect(modes.where((candidate) => candidate == GameMode.timeTraveler), isEmpty);
     for (final mode in MatchConfig.coreMixedModes) {
       expect(
         modes.where((candidate) => candidate == mode).length,

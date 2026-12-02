@@ -3,8 +3,8 @@ import 'package:photo_manager/photo_manager.dart';
 
 import '../core/media/photo_service.dart';
 
-/// Bundled photo source for the offline demo. No gallery permission, no
-/// network, and every asset has a date so Time Traveler can run too.
+/// Bundled photo source for the offline demo. No gallery permission or
+/// network needed.
 class DemoPhotoLibrary implements PhotoLibraryService {
   DemoPhotoLibrary({this.playerIndex = 0, this.assetOffset = 0});
 
@@ -56,8 +56,8 @@ class DemoPhotoLibrary implements PhotoLibraryService {
     return bytes;
   }
 
-  String _assetId(int index) {
-    final absolute = (index + assetOffset) % _assets.length;
+  String _assetId(int absoluteIndex) {
+    final absolute = absoluteIndex % _assets.length;
     return 'demo-$playerIndex-$absolute';
   }
 
@@ -84,7 +84,11 @@ class DemoPhotoLibrary implements PhotoLibraryService {
 
   @override
   Future<List<AlbumSummary>> listAlbums() async => <AlbumSummary>[
-    const AlbumSummary(id: 'demo-photos', name: 'Demo photos', assetCount: 6),
+    AlbumSummary(
+      id: 'demo-photos',
+      name: 'Demo photos',
+      assetCount: _assets.length,
+    ),
   ];
 
   @override
@@ -126,10 +130,11 @@ class DemoPhotoLibrary implements PhotoLibraryService {
     if (page > 0) return const <AlbumPhotoThumb>[];
     final photos = <AlbumPhotoThumb>[];
     for (var i = 0; i < _assets.length; i++) {
+      final absolute = (i + assetOffset) % _assets.length;
       photos.add(
         AlbumPhotoThumb(
-          assetId: _assetId(i),
-          thumbnailBytes: await _load(_assets[i]),
+          assetId: _assetId(absolute),
+          thumbnailBytes: await _load(_assets[absolute]),
         ),
       );
     }

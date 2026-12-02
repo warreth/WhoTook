@@ -35,6 +35,12 @@ void main() {
     );
     expect(
       MatchConfig.fromJson(<String, dynamic>{
+        'mode': 'captionThis',
+      }).mode,
+      GameMode.captionMatch,
+    );
+    expect(
+      MatchConfig.fromJson(<String, dynamic>{
         'mode': 'captionMatch',
       }).mode,
       GameMode.captionMatch,
@@ -60,7 +66,7 @@ void main() {
       GameMode.classic,
     );
     expect(MatchConfig.coreMixedModes, hasLength(5));
-    expect(MatchConfig.coreMixedModes, isNot(contains(GameMode.timeTraveler)));
+    expect(MatchConfig.coreMixedModes, contains(GameMode.captionMatch));
     expect(
       const MatchConfig(mode: GameMode.captionMatch).needsSixPhotoVault,
       isTrue,
@@ -250,18 +256,14 @@ void main() {
       RoundPhase.captionWriting,
       RoundPhase.captionVoting,
       RoundPhase.captionReveal,
-      RoundPhase.timelineGuessing,
-      RoundPhase.timelineReveal,
       RoundPhase.extendPrompt,
       RoundPhase.podium,
     ]);
     expect(GameMode.values, <GameMode>[
       GameMode.classic,
-      GameMode.captionThis,
       GameMode.zoomOut,
       GameMode.makeItMeme,
       GameMode.photoSabotage,
-      GameMode.timeTraveler,
       GameMode.captionMatch,
       GameMode.mixedParty,
     ]);

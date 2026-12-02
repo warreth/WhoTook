@@ -109,7 +109,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get guidePlayBody =>
-      'Raad een foto, maak een meme of reis door de tijd.';
+      'Raad een foto, saboteer een plaatje of maak de gekste meme.';
 
   @override
   String get heroFact => '2-12 spelers · Zelfde wifi of online';
@@ -263,14 +263,6 @@ class AppLocalizationsNl extends AppLocalizations {
       'Hoeveel tijd krijgt iedereen om elke foto te raden?';
 
   @override
-  String get paceCaptionSubtitle =>
-      'Hoeveel tijd krijgt iedereen om een bijschrift te schrijven?';
-
-  @override
-  String get paceTimelineSubtitle =>
-      'Hoeveel tijd krijgt iedereen om een datum te kiezen?';
-
-  @override
   String get paceMixedSubtitle => 'Elke modus houdt zijn eigen klok.';
 
   @override
@@ -283,24 +275,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get paceSlowClassic => 'Voor de grote tafel.';
 
   @override
-  String get paceFastCaption => 'Snel een bijschrift.';
-
-  @override
-  String get paceNormalCaption => 'Tijd om grappig te zijn.';
-
-  @override
-  String get paceSlowCaption => 'Geen haast, maak het goed.';
-
-  @override
-  String get paceFastTimeline => 'Snel een datum.';
-
-  @override
-  String get paceNormalTimeline => 'Denk er rustig over na.';
-
-  @override
-  String get paceSlowTimeline => 'Voor de geschiedenisfans.';
-
-  @override
   String get paceFastMixed => 'Elke modus op snel tempo.';
 
   @override
@@ -310,7 +284,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get paceSlowMixed => 'Elke modus op rustig tempo.';
 
   @override
-  String get paceZoomSubtitle => 'Vijftien seconden. Eén detail.';
+  String get paceZoomSubtitle => 'De foto zoomt uit terwijl de klok afloopt.';
 
   @override
   String get paceSabotageSubtitle => 'Teken, wissel en stuur in.';
@@ -491,12 +465,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get modeClassic => 'Klassiek';
-
-  @override
-  String get modeCaptionThis => 'Bijschrift';
-
-  @override
-  String get modeTimeTraveler => 'Tijdreiziger';
 
   @override
   String get modeMixedParty => 'Feestmix';
@@ -694,125 +662,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get everyoneNailedIt => 'Allemaal juist';
 
   @override
-  String get writeFunniestCaption => 'Schrijf het grappigste bijschrift';
-
-  @override
-  String get captionSentWaiting =>
-      'Bijschrift verstuurd. Wachten op de anderen.';
-
-  @override
-  String get yourCaption => 'Jouw bijschrift';
-
-  @override
-  String get makeItWeird => 'Maak het raar.';
-
-  @override
-  String get waitingForOthers => 'Wachten op de anderen';
-
-  @override
-  String get sendCaption => 'Bijschrift versturen';
-
-  @override
-  String votesIn(int votes, int total) {
-    return '$votes van $total stemmen binnen. De onthulling start zodra iedereen heeft gestemd.';
-  }
-
-  @override
-  String get tapOneCaption =>
-      'Tik op één bijschrift. Je kunt niet op je eigen bijschrift stemmen.';
-
-  @override
-  String get voteLockedWaiting =>
-      'Stem vastgelegd. Wachten tot de rest klaar is.';
-
-  @override
-  String get revealNow => 'Nu onthullen';
-
-  @override
-  String get noCaptions => 'Geen bijschriften';
-
-  @override
-  String get thisRoundMovesOn => 'Deze ronde gaat verder.';
-
-  @override
-  String get tableHasSpoken => 'De groep heeft gesproken';
-
-  @override
-  String photoBy(String name) {
-    return 'Foto van $name';
-  }
-
-  @override
-  String get yourCaptionZero => 'Geen stemmen deze ronde.';
-
-  @override
-  String yourCaptionVotes(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Je bijschrift kreeg $count stemmen.',
-      one: 'Je bijschrift kreeg 1 stem.',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get zeroVotes => 'Geen stemmen';
-
-  @override
-  String get groupMenace => 'Groepsgevaar';
-
-  @override
-  String get topCaption => 'Topbijschrift';
-
-  @override
-  String voteCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count stemmen',
-      one: '1 stem',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String captionAuthorBadge(String author, String badge) {
-    return '$author · $badge';
-  }
-
-  @override
-  String get whenWasThisTaken => 'Wanneer is dit genomen?';
-
-  @override
-  String get guessYearMonth => 'Raad het jaar en de maand';
-
-  @override
-  String lockedDate(String date) {
-    return 'Vastgelegd: $date';
-  }
-
-  @override
-  String lockInDate(String date) {
-    return '$date vastleggen';
-  }
-
-  @override
-  String get timeLord => 'Tijdheer';
-
-  @override
-  String get mostDelusional => 'Meest ernaast';
-
-  @override
-  String get noGuess => 'Geen gok';
-
-  @override
   String get exact => 'exact';
-
-  @override
-  String offBy(String distance) {
-    return '$distance ernaast';
-  }
 
   @override
   String monthCount(int count) {
@@ -1030,9 +880,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String placeNth(int place) {
     return '${place}e';
   }
-
-  @override
-  String get lockedIn => 'Vastgelegd';
 
   @override
   String get podium => 'Podium';
@@ -1367,13 +1214,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get modeClassicBlurb => 'Raad wie de foto nam.';
 
   @override
-  String get modeCaptionThisBlurb => 'Schrijf het grappigste bijschrift.';
-
-  @override
-  String get modeTimeTravelerBlurb => 'Raad het jaar en de maand.';
-
-  @override
-  String get modeMixedPartyBlurb => 'Alle 6 spellen door elkaar.';
+  String get modeMixedPartyBlurb => 'Alle 5 spellen door elkaar.';
 
   @override
   String get modeZoomOutBlurb => 'Raad de foto terwijl hij uitzoomt.';
@@ -1520,9 +1361,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get revealing => 'Onthullen...';
-
-  @override
-  String get yours => 'Van jou';
 
   @override
   String get couldNotOpenLink => 'Deze link kon niet worden geopend.';
@@ -1771,7 +1609,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String memeVoteTally(int up, int meh, int down) {
-    return '$up op · $meh meh · $down neer';
+    return '$up leuk · $meh meh · $down min';
   }
 
   @override
@@ -1783,26 +1621,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get playerVoted => 'Gestemd';
-
-  @override
-  String get pickDecade => 'Kies een decennium';
-
-  @override
-  String get pickYear => 'Kies een jaar';
-
-  @override
-  String get pickMonth => 'Kies een maand';
-
-  @override
-  String get actualDate => 'Echte datum';
-
-  @override
-  String get yourGuess => 'Jouw gok';
-
-  @override
-  String averageMiss(String distance) {
-    return 'Gemiddeld ernaast: $distance';
-  }
 
   @override
   String get ownerLabel => 'EIGENAAR';
@@ -2615,14 +2433,6 @@ class AppLocalizationsNl extends AppLocalizations {
       'Saboteer de foto met tekst, emoji\'s en stiften';
 
   @override
-  String get countdownHintCaptionThis =>
-      'Schrijf het grappigste bijschrift bij de foto';
-
-  @override
-  String get countdownHintTimeTraveler =>
-      'Raad in welke maand en welk jaar de foto werd genomen';
-
-  @override
   String get templateDating => 'Dating';
 
   @override
@@ -3220,4 +3030,19 @@ class AppLocalizationsNl extends AppLocalizations {
   String soundboardUnlockButton(String price) {
     return 'Ontgrendel met Party Pass ($price)';
   }
+
+  @override
+  String get captionMatchYourOwn => 'Jouw eigen combi. Wachten op stemmen.';
+
+  @override
+  String get shareCreation => 'Delen';
+
+  @override
+  String get creationSaved => 'Bewaard in je galerij.';
+
+  @override
+  String get creationSaveFailed => 'De afbeelding kon niet worden bewaard.';
+
+  @override
+  String get creationShareFailed => 'De afbeelding kon niet worden gedeeld.';
 }

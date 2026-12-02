@@ -86,7 +86,6 @@ class DemoMatchController {
         countdownDuration: countdownDuration,
         revealDuration: revealDuration,
         captionRevealDuration: captionRevealDuration,
-        timelineRevealDuration: revealDuration,
         roundDuration: roundDuration,
       );
       host.updateSettings(settings);
@@ -181,7 +180,7 @@ class DemoMatchController {
     final hostState = host.state;
     final phaseKey =
         '${hostState.phase.name}:${hostState.currentRound}:'
-        '${hostState.activeMode.name}';
+        '${hostState.activeMode.name}:${hostState.memeFocusId ?? ''}';
     if (phaseKey != _phaseKey) {
       _phaseKey = phaseKey;
       _phaseStarted = DateTime.now();
@@ -271,24 +270,21 @@ class DemoMatchController {
             final pick = assignment.hand[bot.index % assignment.hand.length];
             unawaited(client.clientSubmitCaptionMatch(pick.photoId));
           }
-        } else if (hostState.activeMode == GameMode.captionThis) {
-          if (state.captionSubmitted) return;
-          if (DateTime.now().difference(_phaseStarted) <
-              const Duration(seconds: 3)) {
-            return;
-          }
-          if (_once('caption:${bot.index}:${hostState.currentRound}')) {
-            unawaited(
-              client.clientSubmitCaption(bot.caption(hostState.currentRound)),
-            );
-          }
         }
       case RoundPhase.captionVoting:
         if (hostState.memeCards.isNotEmpty) {
+          final focusId = hostState.memeFocusId;
+          final hostFocusedOwn =
+              focusId != null &&
+              hostState.memeCards.any(
+                (card) => card.id == focusId && card.isOwn,
+              );
+          final elapsed = DateTime.now().difference(_phaseStarted);
           final ready =
-              hostState.memeVotedIds.isNotEmpty ||
-              DateTime.now().difference(_phaseStarted) >
-                  const Duration(seconds: 12);
+              (focusId != null && hostState.memeVotedIds.contains(focusId)) ||
+              (hostFocusedOwn &&
+                  elapsed >= const Duration(milliseconds: 1500)) ||
+              elapsed > const Duration(seconds: 4);
           if (!ready) return;
           for (final card in state.memeCards) {
             if (card.isOwn || state.memeVotedIds.contains(card.id)) continue;
@@ -302,39 +298,17 @@ class DemoMatchController {
             };
             unawaited(client.clientVoteMeme(card.id, vote));
           }
-        } else if (state.captionOptions.isNotEmpty) {
-          final ready =
-              hostState.votedCaptionId != null ||
-              DateTime.now().difference(_phaseStarted) >
-                  const Duration(seconds: 12);
-          if (!ready) return;
-          final options = state.captionOptions
-              .where((option) => option.id != state.ownCaptionId)
-              .toList();
-          if (options.isEmpty) return;
-          final option = options[bot.random.nextInt(options.length)];
-          if (_once('captionvote:${bot.index}:${hostState.currentRound}')) {
-            unawaited(client.clientVoteCaption(option.id));
-          }
         }
-      case RoundPhase.timelineGuessing:
-        if (state.timelineSubmitted) return;
-        if (DateTime.now().difference(_phaseStarted) <
-            const Duration(seconds: 3)) {
-          return;
-        }
-        if (_once('timeline:${bot.index}:${hostState.currentRound}')) {
-          final year =
-              1994 + ((hostState.currentRound * 7 + bot.index * 5) % 30);
-          final month = 1 + ((hostState.currentRound * 3 + bot.index * 4) % 12);
-          unawaited(client.clientSubmitTimeline(year, month));
+      case RoundPhase.extendPrompt:
+        if (state.extensionCandidates.isNotEmpty &&
+            !state.extensionApproved &&
+            _once('extend:${bot.index}:${hostState.totalRounds}')) {
+          unawaited(client.clientApproveExtension());
         }
       case RoundPhase.lobby ||
           RoundPhase.countdown ||
           RoundPhase.reveal ||
           RoundPhase.captionReveal ||
-          RoundPhase.timelineReveal ||
-          RoundPhase.extendPrompt ||
           RoundPhase.podium:
         return;
     }
@@ -469,27 +443,6 @@ class _DemoBot {
           ];
     final pick = (round + index) % templates.length;
     return (templates[pick], tops[pick], bottoms[pick]);
-  }
-
-  String caption(int round) {
-    final lines = locale.languageCode == 'nl'
-        ? const <String>[
-            'Dit wordt een lange avond.',
-            'Ik kan dit uitleggen. Denk ik.',
-            'De taart heeft het niet overleefd.',
-            'Niet lachen, ik denk na.',
-            'Daarom mogen wij geen mooie dingen.',
-            'Zelfde kamer, zelfde chaos.',
-          ]
-        : const <String>[
-            'This is going to be a long night.',
-            'I can explain. Probably.',
-            'The cake did not survive.',
-            'Nobody move, I am thinking.',
-            'This is why we cannot have nice things.',
-            'Same room, same Wi-Fi, same chaos.',
-          ];
-    return lines[(round + index) % lines.length];
   }
 }
 

@@ -16,23 +16,30 @@ class AudioToggleButtons extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(appSettingsProvider).value;
     final sfx = settings?.soundEnabled ?? true;
-    final music = settings?.musicEnabled ?? true;
     final l10n = context.l10n;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        IconButton(
-          tooltip: l10n.music,
-          onPressed: () {
-            final next = !music;
-            unawaited(
-              ref
-                  .read(appSettingsProvider.notifier)
-                  .apply((value) => value.copyWith(musicEnabled: next)),
+        ValueListenableBuilder<bool>(
+          valueListenable: GameAudioService.instance.musicEnabledNotifier,
+          builder: (context, effectiveMusic, _) {
+            final music = GameAudioService.instance.inRoom
+                ? effectiveMusic
+                : (settings?.musicEnabled ?? effectiveMusic);
+            return IconButton(
+              tooltip: l10n.music,
+              onPressed: () {
+                final next = !music;
+                unawaited(
+                  ref
+                      .read(appSettingsProvider.notifier)
+                      .apply((value) => value.copyWith(musicEnabled: next)),
+                );
+                unawaited(GameAudioService.instance.setMusicEnabled(next));
+              },
+              icon: Icon(music ? Icons.music_note : Icons.music_off),
             );
-            unawaited(GameAudioService.instance.setMusicEnabled(next));
           },
-          icon: Icon(music ? Icons.music_note : Icons.music_off),
         ),
         IconButton(
           tooltip: l10n.soundEffects,

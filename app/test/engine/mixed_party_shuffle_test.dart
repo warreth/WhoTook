@@ -43,20 +43,37 @@ void main() {
     }
   });
 
-  test('remainders go to Classic first', () {
+  test('remainders stay balanced and rotate across modes by seed', () {
     const three = <GameMode>{
       GameMode.classic,
       GameMode.zoomOut,
       GameMode.makeItMeme,
     };
     final ten = balancedMixedPartyModes(10, Random(3), enabled: three);
-    expect(ten.where((mode) => mode == GameMode.classic), hasLength(4));
-    expect(ten.where((mode) => mode == GameMode.zoomOut), hasLength(3));
-    expect(ten.where((mode) => mode == GameMode.makeItMeme), hasLength(3));
+    final tenCounts = <GameMode, int>{
+      for (final mode in three) mode: ten.where((m) => m == mode).length,
+    };
+    expect(tenCounts.values.reduce(max) - tenCounts.values.reduce(min), 1);
+    expect(tenCounts.values.where((c) => c == 4), hasLength(1));
+
     final eleven = balancedMixedPartyModes(11, Random(4), enabled: three);
-    expect(eleven.where((mode) => mode == GameMode.classic), hasLength(4));
-    expect(eleven.where((mode) => mode == GameMode.zoomOut), hasLength(4));
-    expect(eleven.where((mode) => mode == GameMode.makeItMeme), hasLength(3));
+    final elevenCounts = <GameMode, int>{
+      for (final mode in three) mode: eleven.where((m) => m == mode).length,
+    };
+    expect(elevenCounts.values.reduce(max) - elevenCounts.values.reduce(min), 1);
+    expect(elevenCounts.values.where((c) => c == 4), hasLength(2));
+
+    // Over several seeds, non-Classic modes receive remainder rounds too.
+    final sabotageGotExtra = List<bool>.generate(30, (seed) {
+      final q = balancedMixedPartyModes(6, Random(seed));
+      return q.where((m) => m == GameMode.photoSabotage).length == 2;
+    }).any((hit) => hit);
+    final captionMatchGotExtra = List<bool>.generate(30, (seed) {
+      final q = balancedMixedPartyModes(6, Random(seed));
+      return q.where((m) => m == GameMode.captionMatch).length == 2;
+    }).any((hit) => hit);
+    expect(sabotageGotExtra, isTrue);
+    expect(captionMatchGotExtra, isTrue);
   });
 
   test('all five core modes share an even schedule', () {
@@ -65,7 +82,15 @@ void main() {
       expect(ten.where((candidate) => candidate == mode), hasLength(2));
     }
     final eleven = balancedMixedPartyModes(11, Random(8));
-    expect(eleven.where((mode) => mode == GameMode.classic), hasLength(3));
+    final elevenCounts = <GameMode, int>{
+      for (final mode in MatchConfig.coreMixedModes)
+        mode: eleven.where((m) => m == mode).length,
+    };
+    expect(
+      elevenCounts.values.reduce(max) - elevenCounts.values.reduce(min),
+      1,
+    );
+    expect(elevenCounts.values.where((c) => c == 3), hasLength(1));
   });
 
   test('short queues use distinct modes when possible', () {
@@ -106,14 +131,16 @@ void main() {
     }
   });
 
-  test('the odd round goes to Classic when it is enabled', () {
+  test('an odd round stays balanced across two enabled modes', () {
     final queue = balancedMixedPartyModes(
       11,
       Random(9),
       enabled: <GameMode>{GameMode.classic, GameMode.makeItMeme},
     );
-    expect(queue.where((mode) => mode == GameMode.classic), hasLength(6));
-    expect(queue.where((mode) => mode == GameMode.makeItMeme), hasLength(5));
+    final c = queue.where((mode) => mode == GameMode.classic).length;
+    final m = queue.where((mode) => mode == GameMode.makeItMeme).length;
+    expect(c + m, 11);
+    expect((c - m).abs(), 1);
   });
 
   test('a malformed enabled set still produces a playable schedule', () {

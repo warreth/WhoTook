@@ -371,30 +371,40 @@ class PartyPassController extends AsyncNotifier<PartyPassState> {
 
   /// Called by the transport at ICE setup time. A null grant lets direct P2P
   /// get its chance; [TurnRelayAttempt.passActive] drives the failure prompt.
-  Future<TurnRelayAttempt> relayAttempt() {
-    if (_disposed) return Future.value(const TurnRelayAttempt());
-    final current = state.value ?? const PartyPassState();
-    final credential = current.credential;
-    if (!current.active || credential == null) {
-      return Future.value(const TurnRelayAttempt(passActive: false));
+  Future<TurnRelayAttempt> relayAttempt() async {
+    if (_disposed) return const TurnRelayAttempt();
+    var current = state.value;
+    if (current == null) {
+      try {
+        current = await future.timeout(const Duration(seconds: 3));
+      } on Object {
+        current = state.value;
+      }
+    }
+    final resolved = current ?? const PartyPassState();
+    final credential = resolved.credential;
+    if (!resolved.active || credential == null) {
+      return const TurnRelayAttempt(passActive: false);
     }
     final cached = _cachedGrant;
     if (cached != null &&
         cached.expiresAtUtc.isAfter(
           DateTime.now().toUtc().add(const Duration(minutes: 10)),
         )) {
-      return Future.value(TurnRelayAttempt(grant: cached, passActive: true));
+      return TurnRelayAttempt(grant: cached, passActive: true);
     }
     final pending = _pendingRelayAttempt;
     if (pending != null) return pending;
-    final future = _fetchRelayAttempt(current, credential);
-    _pendingRelayAttempt = future;
-    future.whenComplete(() {
-      if (identical(_pendingRelayAttempt, future)) {
-        _pendingRelayAttempt = null;
-      }
-    });
-    return future;
+    final futureAttempt = _fetchRelayAttempt(resolved, credential);
+    _pendingRelayAttempt = futureAttempt;
+    unawaited(
+      futureAttempt.whenComplete(() {
+        if (identical(_pendingRelayAttempt, futureAttempt)) {
+          _pendingRelayAttempt = null;
+        }
+      }),
+    );
+    return futureAttempt;
   }
 
   Future<TurnRelayAttempt> _fetchRelayAttempt(

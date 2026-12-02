@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
+import '../../core/audio/game_audio_service.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/game_skin.dart';
 import '../../core/theme/whotook_theme.dart';
@@ -43,11 +43,9 @@ const List<GameMode> playableGameModes = <GameMode>[
 ModeInfo modeInfo(GameMode mode) => ModeInfo(
   icon: switch (mode) {
     GameMode.classic => Icons.photo_camera_outlined,
-    GameMode.captionThis => Icons.chat_bubble_outline,
     GameMode.zoomOut => Icons.zoom_in,
     GameMode.makeItMeme => Icons.emoji_emotions_outlined,
     GameMode.photoSabotage => Icons.brush_outlined,
-    GameMode.timeTraveler => Icons.history,
     GameMode.captionMatch => Icons.question_answer_outlined,
     GameMode.mixedParty => Icons.shuffle,
   },
@@ -55,22 +53,18 @@ ModeInfo modeInfo(GameMode mode) => ModeInfo(
 
 String modeLabel(AppLocalizations l10n, GameMode mode) => switch (mode) {
   GameMode.classic => l10n.modeClassic,
-  GameMode.captionThis => l10n.modeCaptionThis,
   GameMode.zoomOut => l10n.modeZoomOut,
   GameMode.makeItMeme => l10n.modeMakeItMeme,
   GameMode.photoSabotage => l10n.modePhotoSabotage,
-  GameMode.timeTraveler => l10n.modeTimeTraveler,
   GameMode.captionMatch => l10n.modeCaptionMatch,
   GameMode.mixedParty => l10n.modeMixedParty,
 };
 
 String modeBlurb(AppLocalizations l10n, GameMode mode) => switch (mode) {
   GameMode.classic => l10n.modeClassicBlurb,
-  GameMode.captionThis => l10n.modeCaptionThisBlurb,
   GameMode.zoomOut => l10n.modeZoomOutBlurb,
   GameMode.makeItMeme => l10n.modeMakeItMemeBlurb,
   GameMode.photoSabotage => l10n.modePhotoSabotageBlurb,
-  GameMode.timeTraveler => l10n.modeTimeTravelerBlurb,
   GameMode.captionMatch => l10n.modeCaptionMatchBlurb,
   GameMode.mixedParty => l10n.modeMixedPartyBlurb,
 };
@@ -116,13 +110,13 @@ class _MixedModesBottomSheetState extends State<_MixedModesBottomSheet> {
     final next = Set<GameMode>.of(_selected);
     if (next.contains(mode)) {
       if (next.length <= 2) {
-        unawaited(HapticFeedback.mediumImpact());
+        unawaited(GameHaptics.instance.light());
         setState(() => _showMinWarning = true);
         return;
       }
       next.remove(mode);
     } else {
-      unawaited(HapticFeedback.selectionClick());
+      unawaited(GameHaptics.instance.selection());
       next.add(mode);
     }
     setState(() {
@@ -331,7 +325,7 @@ class ModePicker extends StatelessWidget {
   final bool fitViewport;
 
   void _selectMode(GameMode next) {
-    unawaited(HapticFeedback.selectionClick());
+    unawaited(GameHaptics.instance.selection());
     onSelect(next);
   }
 
@@ -339,7 +333,7 @@ class ModePicker extends StatelessWidget {
     if (mode != GameMode.mixedParty) {
       _selectMode(GameMode.mixedParty);
     } else {
-      unawaited(HapticFeedback.selectionClick());
+      unawaited(GameHaptics.instance.selection());
     }
     final handler = onMixedModesChanged;
     if (handler == null) return;
@@ -638,7 +632,7 @@ class MixedModePicker extends StatelessWidget {
     final next = Set<GameMode>.of(selected);
     if (next.contains(mode)) {
       if (next.length <= 2) {
-        unawaited(HapticFeedback.mediumImpact());
+        unawaited(GameHaptics.instance.light());
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
@@ -648,7 +642,7 @@ class MixedModePicker extends StatelessWidget {
       }
       next.remove(mode);
     } else {
-      unawaited(HapticFeedback.selectionClick());
+      unawaited(GameHaptics.instance.selection());
       next.add(mode);
     }
     onChanged(next);
@@ -1067,7 +1061,7 @@ class CaptionSpicePicker extends StatelessWidget {
               l10n: l10n,
               colors: colors,
               onTap: () {
-                unawaited(HapticFeedback.selectionClick());
+                unawaited(GameHaptics.instance.selection());
                 onSelected(CaptionSpice.values[i]);
               },
             ),

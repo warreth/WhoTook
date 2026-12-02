@@ -121,7 +121,6 @@ void main() {
       'lobby',
       'online',
       'hostLabel',
-      'captionAuthorBadge',
       'exact',
       'paparazzi',
       'awardSeconds',

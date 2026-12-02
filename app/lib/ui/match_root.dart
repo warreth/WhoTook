@@ -17,7 +17,6 @@ import '../l10n/l10n.dart';
 import '../core/theme/whotook_theme.dart';
 import '../state/match_coordinator.dart';
 import '../state/providers.dart';
-import 'screens/caption_screen.dart';
 import 'screens/extend_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/lobby_screen.dart';
@@ -26,7 +25,6 @@ import 'screens/podium_screen.dart';
 import 'screens/prepare_screen.dart';
 import 'screens/round_screen.dart';
 import 'screens/waiting_room_screen.dart';
-import 'screens/timeline_screen.dart';
 import 'widgets/firewall_prompt.dart';
 import 'widgets/game_background.dart';
 import 'widgets/game_widgets.dart';
@@ -265,11 +263,7 @@ class _MatchRootState extends ConsumerState<MatchRoot>
                   ? const CaptionMatchScreen(
                       key: ValueKey<String>('caption-match'),
                     )
-                  : state.activeMode == GameMode.makeItMeme
-                  ? const MemeScreen(key: ValueKey<String>('meme'))
-                  : const CaptionScreen(key: ValueKey<String>('caption')),
-            RoundPhase.timelineGuessing || RoundPhase.timelineReveal =>
-              const TimelineScreen(key: ValueKey<String>('timeline')),
+                  : const MemeScreen(key: ValueKey<String>('meme')),
             RoundPhase.extendPrompt => const ExtendScreen(
               key: ValueKey<String>('extend'),
             ),
@@ -386,11 +380,9 @@ class _MatchRootState extends ConsumerState<MatchRoot>
 
 String _diagnosticMode(GameMode mode) => switch (mode) {
   GameMode.classic => 'Classic',
-  GameMode.captionThis => 'Caption This',
   GameMode.zoomOut => 'Zoom-Out',
   GameMode.makeItMeme => 'Make It Meme',
   GameMode.photoSabotage => 'Foto-Sabotage',
-  GameMode.timeTraveler => 'Time Traveler',
   GameMode.captionMatch => 'Caption Match',
   GameMode.mixedParty => 'Mixed Party',
 };
@@ -404,8 +396,6 @@ String _diagnosticPhase(RoundPhase phase) => switch (phase) {
   RoundPhase.captionWriting => 'Caption writing',
   RoundPhase.captionVoting => 'Caption voting',
   RoundPhase.captionReveal => 'Caption reveal',
-  RoundPhase.timelineGuessing => 'Time Traveler',
-  RoundPhase.timelineReveal => 'Timeline reveal',
   RoundPhase.extendPrompt => 'Extra photos',
   RoundPhase.podium => 'Podium',
 };

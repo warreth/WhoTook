@@ -58,8 +58,9 @@ jobs:
           fi
           grep -q 'xcodebuild -exportArchive' "$file"
           grep -q 'WhoTook-Android-FFOSS.apk' "$file"
-          grep -q 'WhoTook-iOS-FFOSS.ipa' "$file"
-          echo "Release workflow builds iOS once and runs only for a published release."
+          grep -q 'WhoTook-AppStore.ipa' "$file"
+          grep -q 'WhoTook-iOS-FFOSS.ipa' scripts/ci/build_apple.sh
+          echo "Release workflow builds Store iOS once, offloads FFOSS IPA, and runs only for a published release."
 
   android:
     name: Android build and tests

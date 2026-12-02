@@ -26,7 +26,6 @@ import 'package:whotook/ui/screens/podium_screen.dart';
 import 'package:whotook/ui/screens/prepare_screen.dart';
 import 'package:whotook/ui/screens/round_screen.dart';
 import 'package:whotook/ui/screens/settings_screen.dart';
-import 'package:whotook/ui/screens/timeline_screen.dart';
 import 'package:whotook/ui/screens/setup/mode_setup_screen.dart';
 import 'package:whotook/ui/screens/setup/rounds_setup_screen.dart';
 import 'package:whotook/ui/screens/setup/speed_setup_screen.dart';
@@ -475,22 +474,6 @@ void main() {
     );
   });
 
-  testWidgets('dark timeline reveal', (tester) async {
-    final photo = _fixturePhoto('party-hamster');
-    await _precachePhoto(tester, photo);
-    await _pump(
-      tester,
-      const TimelineScreen(),
-      _settings(),
-      state: _timelineRevealState(photo),
-      brightness: Brightness.dark,
-    );
-    await expectLater(
-      find.byType(TimelineScreen),
-      matchesGoldenFile('goldens/dark-timeline-reveal.png'),
-    );
-  });
-
   testWidgets('dark podium with top memes', (tester) async {
     final photo = _fixturePhoto('party-dog');
     await _precachePhoto(tester, photo);
@@ -648,14 +631,6 @@ void main() {
 
     await _pump(
       tester,
-      const TimelineScreen(),
-      _settings(),
-      state: _timelineRevealState(hamster),
-    );
-    expect(tester.takeException(), isNull);
-
-    await _pump(
-      tester,
       const PodiumScreen(),
       _settings(),
       state: _podiumState(),
@@ -702,19 +677,6 @@ void main() {
       state: _memeVoteState(photo),
     );
     expect(find.text('Upvote').hitTestable(), findsOneWidget);
-    expect(tester.takeException(), isNull);
-
-    await _pump(
-      tester,
-      const TimelineScreen(),
-      _settings(),
-      state: _timelineRevealState(hamster).copyWith(
-        phase: RoundPhase.timelineGuessing,
-        remainingMs: 22000,
-        phaseDurationMs: 30000,
-      ),
-    );
-    expect(find.textContaining('Lock in').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await _pump(tester, const LobbyScreen(), _settings(), state: _lobbyState());
@@ -866,23 +828,6 @@ void main() {
       );
       await check(
         size,
-        const TimelineScreen(),
-        _timelineRevealState(hamster).copyWith(
-          phase: RoundPhase.timelineGuessing,
-          remainingMs: 22000,
-          phaseDurationMs: 30000,
-        ),
-        'Lock in',
-        hostControls: true,
-      );
-      await check(
-        size,
-        const TimelineScreen(),
-        _timelineRevealState(hamster),
-        'Next Round',
-      );
-      await check(
-        size,
         const PodiumScreen(),
         _podiumState(),
         'One more round (5)',
@@ -929,14 +874,6 @@ void main() {
 
     await _pump(
       tester,
-      const TimelineScreen(),
-      _settings(),
-      state: _timelineRevealState(hamster),
-    );
-    expect(tester.takeException(), isNull);
-
-    await _pump(
-      tester,
       const PodiumScreen(),
       _settings(),
       state: _podiumState(),
@@ -976,14 +913,6 @@ void main() {
       const MemeScreen(),
       _settings(),
       state: _memeVoteState(photo),
-    );
-    expect(tester.takeException(), isNull);
-
-    await _pump(
-      tester,
-      const TimelineScreen(),
-      _settings(),
-      state: _timelineRevealState(photo),
     );
     expect(tester.takeException(), isNull);
 
@@ -1176,20 +1105,6 @@ void main() {
       await shot('meme-vote', const MemeScreen(), _memeVoteState(cat));
       await shot('meme-reveal', const MemeScreen(), _memeRevealState(cat));
       await shot(
-        'timeline-guessing',
-        const TimelineScreen(),
-        _timelineRevealState(hamster).copyWith(
-          phase: RoundPhase.timelineGuessing,
-          remainingMs: 22000,
-          phaseDurationMs: 30000,
-        ),
-      );
-      await shot(
-        'timeline-reveal',
-        const TimelineScreen(),
-        _timelineRevealState(hamster),
-      );
-      await shot(
         'modes',
         const ModeSetupScreen(),
         _setupState(mode: GameMode.makeItMeme),
@@ -1280,20 +1195,6 @@ void main() {
       3,
     );
 
-    await _pump(
-      tester,
-      const TimelineScreen(),
-      _settings(),
-      state: _timelineRevealState(hamster),
-    );
-    await _settleImages(tester);
-    await _storeShot(
-      tester,
-      find.byType(TimelineScreen),
-      'play-05-timeline.png',
-      3,
-    );
-
     await _pumpWidget(
       tester,
       const PodiumScreen(),
@@ -1368,20 +1269,6 @@ void main() {
       3,
     );
 
-    await _pump(
-      tester,
-      const TimelineScreen(),
-      _settings(),
-      state: _timelineRevealState(hamster),
-    );
-    await _settleImages(tester);
-    await _storeShot(
-      tester,
-      find.byType(TimelineScreen),
-      'iphone-05-timeline.png',
-      3,
-    );
-
     await _pumpWidget(
       tester,
       const PodiumScreen(),
@@ -1453,20 +1340,6 @@ void main() {
 
     await _pump(tester, const LobbyScreen(), _settings(), state: _lobbyState());
     await _storeShot(tester, find.byType(LobbyScreen), 'ipad-04-lobby.png', 2);
-
-    await _pump(
-      tester,
-      const TimelineScreen(),
-      _settings(),
-      state: _timelineRevealState(hamster),
-    );
-    await _settleImages(tester);
-    await _storeShot(
-      tester,
-      find.byType(TimelineScreen),
-      'ipad-05-timeline.png',
-      2,
-    );
 
     await _pumpWidget(
       tester,
@@ -1806,66 +1679,6 @@ MatchUiState _roundState(Uint8List photo) => MatchUiState(
 );
 
 String _encoded(Uint8List bytes) => base64Encode(bytes);
-
-MatchUiState _timelineRevealState(Uint8List photo) => MatchUiState(
-  isHosting: true,
-  roomId: 'k8m2p9x4',
-  localPlayerId: 'host',
-  players: _players(),
-  phase: RoundPhase.timelineReveal,
-  activeMode: GameMode.timeTraveler,
-  config: const MatchConfig(
-    roundsK: 6,
-    roundSeconds: 8,
-    mode: GameMode.timeTraveler,
-  ),
-  currentRound: 2,
-  totalRounds: 6,
-  activePhotoBytes: photo,
-  lastTimelineReveal: TimelineReveal(
-    roundNumber: 2,
-    photoId: 'p-hamster',
-    ownerId: 'c3',
-    actualYear: 2019,
-    actualMonth: 8,
-    entries: const <TimelineEntry>[
-      TimelineEntry(
-        playerId: 'c1',
-        playerName: 'Lotte',
-        year: 2019,
-        month: 8,
-        monthsOff: 0,
-        points: 1000,
-      ),
-      TimelineEntry(
-        playerId: 'c2',
-        playerName: 'Sam',
-        year: 2014,
-        month: 2,
-        monthsOff: 66,
-        points: 300,
-      ),
-      TimelineEntry(
-        playerId: 'c3',
-        playerName: 'Noor',
-        year: 2019,
-        month: 8,
-        monthsOff: 0,
-        points: 1120,
-        isOwner: true,
-      ),
-      TimelineEntry(
-        playerId: 'host',
-        playerName: 'Bram',
-        points: 0,
-        timedOut: true,
-      ),
-    ],
-    scoreDeltas: const <String, int>{'c1': 1000, 'c2': 300, 'c3': 1120},
-    closestId: 'c1',
-    furthestId: 'c2',
-  ),
-);
 
 MatchUiState _classicRevealState(Uint8List photo) => MatchUiState(
   isHosting: true,

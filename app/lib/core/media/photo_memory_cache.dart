@@ -65,6 +65,16 @@ class PhotoMemoryCache {
   }
 
   void clear() {
+    if (_providers.isNotEmpty) {
+      try {
+        final imageCache = PaintingBinding.instance.imageCache;
+        for (final provider in _providers.values) {
+          imageCache.evict(provider);
+        }
+      } on Object {
+        // Ignore when called before WidgetsFlutterBinding is initialized.
+      }
+    }
     _bytes.clear();
     _providers.clear();
   }

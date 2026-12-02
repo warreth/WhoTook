@@ -1,8 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter/services.dart' show Uint8List;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/audio/game_audio_service.dart';
@@ -120,6 +121,7 @@ class _CaptionMatchSelectView extends ConsumerStatefulWidget {
 class _CaptionMatchSelectViewState
     extends ConsumerState<_CaptionMatchSelectView> {
   String? _selectedPhotoId;
+  bool _autoSubmitted = false;
 
   @override
   void didUpdateWidget(covariant _CaptionMatchSelectView oldWidget) {
@@ -128,6 +130,7 @@ class _CaptionMatchSelectViewState
         oldWidget.state.memeAssignment?.promptIndex !=
             widget.state.memeAssignment?.promptIndex) {
       _selectedPhotoId = null;
+      _autoSubmitted = false;
     }
     final handIds =
         widget.state.memeAssignment?.hand.map((item) => item.photoId).toSet() ??
@@ -136,6 +139,26 @@ class _CaptionMatchSelectViewState
         handIds.isNotEmpty &&
         !handIds.contains(_selectedPhotoId)) {
       _selectedPhotoId = null;
+    }
+    final state = widget.state;
+    if (state.phase == RoundPhase.captionWriting &&
+        state.activeMode == GameMode.captionMatch &&
+        state.remainingMs > 0 &&
+        state.remainingMs <= 1000 &&
+        !state.memeSubmitted &&
+        !_autoSubmitted &&
+        _selectedPhotoId != null) {
+      _autoSubmitted = true;
+      final selectedId = _selectedPhotoId!;
+      final coordinator = ref.read(matchCoordinatorProvider);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || coordinator.state.memeSubmitted) return;
+        unawaited(
+          state.isHosting
+              ? coordinator.submitCaptionMatch(selectedId)
+              : coordinator.clientSubmitCaptionMatch(selectedId),
+        );
+      });
     }
   }
 
@@ -261,7 +284,8 @@ class _CaptionMatchSelectViewState
                                                   ),
                                               onTap: () {
                                                 unawaited(
-                                                  HapticFeedback.selectionClick(),
+                                                  GameHaptics.instance
+                                                      .selection(),
                                                 );
                                                 unawaited(
                                                   GameAudioService.instance
@@ -498,7 +522,9 @@ class _CaptionMatchVotingState extends ConsumerState<_CaptionMatchVoting> {
   @override
   void didUpdateWidget(covariant _CaptionMatchVoting oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.state.memeFocusId != widget.state.memeFocusId) {
+    if (oldWidget.state.memeFocusId != widget.state.memeFocusId ||
+        oldWidget.state.isHosting != widget.state.isHosting ||
+        oldWidget.state.memeTallying != widget.state.memeTallying) {
       _resetFocusTimer(widget.state.memeFocusId);
     }
   }
@@ -507,9 +533,19 @@ class _CaptionMatchVotingState extends ConsumerState<_CaptionMatchVoting> {
     _focusId = focusId;
     _secondsOnFocus = 0;
     _focusTimer?.cancel();
-    _focusTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted) return;
-      setState(() => _secondsOnFocus += 1);
+    if (!widget.state.isHosting || widget.state.memeTallying) {
+      return;
+    }
+    _focusTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted || !widget.state.isHosting || widget.state.memeTallying) {
+        timer.cancel();
+        return;
+      }
+      final next = _secondsOnFocus + 1;
+      setState(() => _secondsOnFocus = next);
+      if (next >= 12) {
+        timer.cancel();
+      }
     });
   }
 
@@ -549,7 +585,9 @@ class _CaptionMatchVotingState extends ConsumerState<_CaptionMatchVoting> {
     final eligible = state.memeFocusEligible > 0
         ? state.memeFocusEligible
         : cards.where((item) => !item.isOwn).length;
-    final bytes = PhotoMemoryCache.instance.bytesFor(card.photoId);
+    final bytes =
+        PhotoMemoryCache.instance.bytesFor(card.photoId) ??
+        _decodeBase64(card.photoBase64);
     final showAfkEnd =
         state.isHosting && !state.memeTallying && _secondsOnFocus >= 12;
 
@@ -643,7 +681,7 @@ class _CaptionMatchVotingState extends ConsumerState<_CaptionMatchVoting> {
               )
             else if (card.isOwn)
               NoticeBanner(
-                message: l10n.memeYourOwn,
+                message: l10n.captionMatchYourOwn,
                 icon: Icons.style_outlined,
               )
             else if (!voted)
@@ -663,7 +701,7 @@ class _CaptionMatchVotingState extends ConsumerState<_CaptionMatchVoting> {
                       Expanded(
                         child: _VoteChoiceButton(
                           icon: Icons.thumb_up_alt_outlined,
-                          label: l10n.memeVotesUp,
+                          label: l10n.memeUpvote,
                           points: '+${HostGameEngine.memeUpPoints}',
                           color: upBg,
                           onTap: () => unawaited(
@@ -697,7 +735,7 @@ class _CaptionMatchVotingState extends ConsumerState<_CaptionMatchVoting> {
                       Expanded(
                         child: _VoteChoiceButton(
                           icon: Icons.thumb_down_alt_outlined,
-                          label: l10n.memeVotesDown,
+                          label: l10n.memeDownvote,
                           points: '${HostGameEngine.memeDownPoints}',
                           color: downBg,
                           onTap: () => unawaited(
@@ -836,7 +874,7 @@ class _CaptionMatchRevealState extends ConsumerState<_CaptionMatchReveal> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          ok ? context.l10n.memeSaved : context.l10n.memeSaveFailed,
+          ok ? context.l10n.creationSaved : context.l10n.creationSaveFailed,
         ),
       ),
     );
@@ -1081,5 +1119,14 @@ class _CaptionMatchRevealState extends ConsumerState<_CaptionMatchReveal> {
           ),
       ],
     );
+  }
+}
+
+Uint8List? _decodeBase64(String value) {
+  if (value.isEmpty) return null;
+  try {
+    return base64Decode(value);
+  } on FormatException {
+    return null;
   }
 }

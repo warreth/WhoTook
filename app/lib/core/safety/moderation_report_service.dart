@@ -45,8 +45,8 @@ class ModerationReportResult {
 class ModerationReportService {
   ModerationReportService({
     this.baseUrl = kDefaultSignalingUrl,
-    http.Client? client,
-  }) : _client = client;
+    this._client,
+  });
 
   final String baseUrl;
   final http.Client? _client;

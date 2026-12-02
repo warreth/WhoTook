@@ -24,6 +24,7 @@ class DemoScreen extends ConsumerStatefulWidget {
 
 class _DemoScreenState extends ConsumerState<DemoScreen> {
   GameMode _mode = GameMode.mixedParty;
+  CaptionSpice _captionSpice = CaptionSpice.party;
 
   @override
   Widget build(BuildContext context) {
@@ -74,6 +75,7 @@ class _DemoScreenState extends ConsumerState<DemoScreen> {
                             roundSeconds: GamePace.fast.mainSeconds(_mode),
                             mode: _mode,
                             pace: GamePace.fast,
+                            captionSpice: _captionSpice,
                           ),
                         ),
                       ),
@@ -156,6 +158,18 @@ class _DemoScreenState extends ConsumerState<DemoScreen> {
                       color: colors.ink2,
                     ),
                   ),
+                  if (_mode == GameMode.captionMatch ||
+                      _mode == GameMode.mixedParty) ...<Widget>[
+                    const SizedBox(height: AppSpacing.s16),
+                    SectionLabel(l10n.captionSpiceLabel),
+                    const SizedBox(height: AppSpacing.s8),
+                    CaptionSpicePicker(
+                      selected: _captionSpice,
+                      compact: true,
+                      onSelected: (spice) =>
+                          setState(() => _captionSpice = spice),
+                    ),
+                  ],
                   const SizedBox(height: AppSpacing.s16),
                   SurfaceCard(
                     child: Column(

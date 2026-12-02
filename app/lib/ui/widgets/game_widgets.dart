@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -6,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:gal/gal.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../core/audio/game_audio_service.dart';
 import '../../core/constants.dart';
@@ -1077,7 +1080,10 @@ class MemeCanvas extends StatelessWidget {
                     Positioned(
                       left: 0,
                       right: 0,
-                      top: (snapY / 100 * h).clamp(20, h - 70),
+                      top: (snapY / 100 * h).clamp(
+                        math.min(20.0, math.max(0.0, h - 48.0)),
+                        math.max(0.0, h - 48.0),
+                      ),
                       child: GestureDetector(
                         onVerticalDragUpdate: onSnapChanged == null
                             ? null
@@ -1536,10 +1542,26 @@ class _DatingSwipeCircle extends StatelessWidget {
   }
 }
 
-/// Captures a meme canvas and writes it to the device gallery. Returns false
-/// when the platform has no gallery permission or the plugin is unavailable.
+/// Captures a meme or creation canvas to PNG bytes for gallery export or sharing.
 class MemeExporter {
   const MemeExporter._();
+
+  static Future<Uint8List?> capturePngBytes(GlobalKey boundaryKey) async {
+    ui.Image? image;
+    try {
+      final boundary =
+          boundaryKey.currentContext?.findRenderObject()
+              as RenderRepaintBoundary?;
+      if (boundary == null) return null;
+      image = await boundary.toImage(pixelRatio: 3);
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      return data?.buffer.asUint8List();
+    } on Object {
+      return null;
+    } finally {
+      image?.dispose();
+    }
+  }
 
   static Future<bool> save(GlobalKey boundaryKey, {String? album}) async {
     try {
@@ -1547,16 +1569,33 @@ class MemeExporter {
         final granted = await Gal.requestPermission(toAlbum: true);
         if (!granted) return false;
       }
-      final boundary =
-          boundaryKey.currentContext?.findRenderObject()
-              as RenderRepaintBoundary?;
-      if (boundary == null) return false;
-      final image = await boundary.toImage(pixelRatio: 3);
-      final data = await image.toByteData(format: ui.ImageByteFormat.png);
-      if (data == null) return false;
-      await Gal.putImageBytes(
-        data.buffer.asUint8List(),
-        album: album ?? 'WhoTook',
+      final png = await capturePngBytes(boundaryKey);
+      if (png == null) return false;
+      await Gal.putImageBytes(png, album: album ?? 'WhoTook');
+      return true;
+    } on Object {
+      return false;
+    }
+  }
+
+  static Future<bool> share(
+    GlobalKey boundaryKey, {
+    required String fileName,
+    String? text,
+    Rect? sharePositionOrigin,
+  }) async {
+    try {
+      final png = await capturePngBytes(boundaryKey);
+      if (png == null) return false;
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}${Platform.pathSeparator}$fileName');
+      await file.writeAsBytes(png, flush: true);
+      await SharePlus.instance.share(
+        ShareParams(
+          files: <XFile>[XFile(file.path)],
+          text: text,
+          sharePositionOrigin: sharePositionOrigin,
+        ),
       );
       return true;
     } on Object {

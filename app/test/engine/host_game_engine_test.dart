@@ -276,158 +276,6 @@ void main() {
     });
   });
 
-  group('Caption This', () {
-    test('keeps captions anonymous and pays the vote winners', () {
-      final engine = readyEngine(
-        players: 3,
-        roundsK: 3,
-        photosPerPlayer: 3,
-        mode: GameMode.captionThis,
-      );
-      engine.startGame();
-      final entry = engine.startRound();
-      expect(entry.mode, GameMode.captionThis);
-      expect(engine.phase, RoundPhase.captionWriting);
-
-      engine.submitCaption('p0', 'the first one');
-      engine.submitCaption('p1', 'the funny one');
-      engine.submitCaption('p2', 'the quiet one');
-      expect(engine.allCaptionsSubmitted, isTrue);
-      engine.beginCaptionVoting();
-      expect(engine.phase, RoundPhase.captionVoting);
-      expect(engine.captionOptions, hasLength(3));
-
-      final p0Caption = engine.captionIdFor('p0')!;
-      final p1Caption = engine.captionIdFor('p1')!;
-      expect(
-        () => engine.submitCaptionVote('p0', p0Caption),
-        throwsA(
-          isA<EngineException>().having((e) => e.code, 'code', 'own_caption'),
-        ),
-      );
-      engine.submitCaptionVote('p0', p1Caption);
-      engine.submitCaptionVote('p1', p0Caption);
-      engine.submitCaptionVote('p2', p1Caption);
-      expect(engine.allCaptionVotesSubmitted, isTrue);
-
-      final reveal = engine.finishCaptionRound();
-      expect(engine.phase, RoundPhase.captionReveal);
-      expect(reveal.entries.first.authorId, 'p1');
-      expect(reveal.entries.first.votes, 2);
-      expect(reveal.entries.first.points, 25);
-      expect(reveal.winnerIds, <String>[p1Caption]);
-      expect(engine.player('p1')!.score, 25);
-      expect(engine.player('p0')!.score, 10);
-      expect(engine.player('p2')!.score, 0);
-      final before = engine.player('p1')!.score;
-      engine.advanceAfterReveal();
-      expect(engine.phase, RoundPhase.countdown);
-      expect(engine.player('p1')!.score, before);
-    });
-  });
-
-  group('Time Traveler', () {
-    test('scores by month distance and crowns the closest and furthest', () {
-      final engine = readyEngine(
-        players: 3,
-        roundsK: 3,
-        photosPerPlayer: 3,
-        mode: GameMode.timeTraveler,
-        datedPhotos: true,
-      );
-      engine.startGame();
-      final entry = engine.startRound();
-      expect(entry.mode, GameMode.timeTraveler);
-      expect(engine.phase, RoundPhase.timelineGuessing);
-      final actualYear = entry.photo.capturedYear!;
-      final actualMonth = entry.photo.capturedMonth!;
-      final others = engine.players
-          .where((player) => player.id != entry.ownerId)
-          .toList();
-      final exact = others.first;
-      final far = others.last;
-      if (exact.id == far.id) {
-        return;
-      }
-      engine.submitTimelineGuess(
-        playerId: exact.id,
-        year: actualYear,
-        month: actualMonth,
-        elapsedMs: 1000,
-      );
-      final farDate = DateTime(actualYear - 3, actualMonth, 1);
-      engine.submitTimelineGuess(
-        playerId: far.id,
-        year: farDate.year,
-        month: farDate.month,
-        elapsedMs: 9000,
-      );
-      engine.submitTimelineGuess(
-        playerId: entry.ownerId,
-        year: actualYear,
-        month: actualMonth,
-        elapsedMs: 2000,
-      );
-      expect(engine.allTimelineGuessed, isTrue);
-
-      final reveal = engine.finishTimelineRound(durationMs: 30000);
-      expect(engine.phase, RoundPhase.timelineReveal);
-      expect(reveal.actualYear, actualYear);
-      expect(reveal.actualMonth, actualMonth);
-      expect(reveal.closestId, exact.id);
-      expect(reveal.furthestId, far.id);
-      final exactEntry = reveal.entries.firstWhere(
-        (item) => item.playerId == exact.id,
-      );
-      final farEntry = reveal.entries.firstWhere(
-        (item) => item.playerId == far.id,
-      );
-      final ownerEntry = reveal.entries.firstWhere(
-        (item) => item.playerId == entry.ownerId,
-      );
-      expect(exactEntry.monthsOff, 0);
-      expect(exactEntry.points, greaterThan(farEntry.points));
-      expect(farEntry.monthsOff, 36);
-      expect(ownerEntry.isOwner, isTrue);
-      // The owner guesses their own photo and scores like everyone else:
-      // 20 accuracy + 5 speed - round(5 * 2000 / 30000) = 25 (round = 0).
-      expect(ownerEntry.monthsOff, 0);
-      expect(ownerEntry.points, 25);
-      expect(reveal.scoreDeltas[entry.ownerId], 25);
-    });
-    test('the owner has to answer before the round closes', () {
-      final engine = readyEngine(
-        players: 3,
-        roundsK: 3,
-        photosPerPlayer: 3,
-        mode: GameMode.timeTraveler,
-        datedPhotos: true,
-      );
-      engine.startGame();
-      final entry = engine.startRound();
-      final ownerId = entry.ownerId;
-      final actualYear = entry.photo.capturedYear!;
-      final actualMonth = entry.photo.capturedMonth!;
-      for (final player in engine.players) {
-        if (player.id == ownerId) continue;
-        engine.submitTimelineGuess(
-          playerId: player.id,
-          year: actualYear,
-          month: actualMonth,
-          elapsedMs: 1000,
-        );
-      }
-      expect(engine.allTimelineGuessed, isFalse);
-      engine.submitTimelineGuess(
-        playerId: ownerId,
-        year: actualYear,
-        month: actualMonth,
-        elapsedMs: 1500,
-      );
-      expect(engine.allTimelineGuessed, isTrue);
-    });
-  });
-
   group('Mixed Party', () {
     test('balances every mode and never repeats a neighbour', () {
       final engine = readyEngine(
@@ -440,11 +288,12 @@ void main() {
       final modes = engine.deck.map((entry) => entry.mode).toList();
       expect(modes, hasLength(6));
       expect(modes.toSet(), hasLength(5));
-      expect(modes.where((m) => m == GameMode.classic), hasLength(2));
-      expect(modes.where((m) => m == GameMode.zoomOut), hasLength(1));
-      expect(modes.where((m) => m == GameMode.makeItMeme), hasLength(1));
-      expect(modes.where((m) => m == GameMode.photoSabotage), hasLength(1));
-      expect(modes.where((m) => m == GameMode.captionMatch), hasLength(1));
+      final counts = <GameMode, int>{
+        for (final mode in MatchConfig.coreMixedModes)
+          mode: modes.where((m) => m == mode).length,
+      };
+      expect(counts.values.reduce(max) - counts.values.reduce(min), 1);
+      expect(counts.values.where((c) => c == 2), hasLength(1));
       for (var i = 1; i < modes.length; i++) {
         expect(modes[i], isNot(modes[i - 1]));
       }
@@ -463,7 +312,6 @@ void main() {
       for (final mode in MatchConfig.coreMixedModes) {
         expect(modes.where((m) => m == mode), hasLength(2));
       }
-      expect(modes.where((m) => m == GameMode.timeTraveler), isEmpty);
       for (var i = 1; i < modes.length; i++) {
         expect(modes[i], isNot(modes[i - 1]));
       }
@@ -544,15 +392,15 @@ void main() {
       photosPerPlayer: 8,
     );
     engine.startGame();
-    final deckIds = engine.deck.map((entry) => entry.photo.photoId).toSet();
-    expect(engine.usedPhotoIds, containsAll(deckIds));
+    // Make It Meme does not burn deck photos in _buildDeck; photos only become
+    // used when a player actually submits a meme or swaps past them.
+    expect(engine.usedPhotoIds, isEmpty);
     engine.startRound();
     final assigned = <String>{
       for (final player in engine.players)
         engine.memeAssignmentFor(player.id)!.photoId,
     };
     expect(assigned, hasLength(4));
-    expect(assigned.intersection(deckIds), isEmpty);
     expect(engine.usedPhotoIds.intersection(assigned), isEmpty);
 
     final first = engine.players.first;

@@ -30,10 +30,6 @@ abstract final class WireType {
   static const String partyPass = 'party_pass';
   static const String avatarUpdate = 'avatar_update';
   static const String roundReveal = 'round_reveal';
-  static const String captionSubmit = 'caption_submit';
-  static const String captionOptions = 'caption_options';
-  static const String captionVote = 'caption_vote';
-  static const String captionReveal = 'caption_reveal';
   static const String memeAssignment = 'meme_assignment';
   static const String memeSubmit = 'meme_submit';
   static const String memeOptions = 'meme_options';
@@ -42,8 +38,6 @@ abstract final class WireType {
   static const String memeVote = 'meme_vote';
   static const String memeReveal = 'meme_reveal';
   static const String memeSwap = 'meme_swap';
-  static const String timelineSubmit = 'timeline_submit';
-  static const String timelineReveal = 'timeline_reveal';
   static const String extendPrepare = 'extend_prepare';
   static const String extendSubmit = 'extend_submit';
   static const String gamePodium = 'game_podium';
@@ -80,10 +74,6 @@ abstract final class WireType {
     partyPass,
     avatarUpdate,
     roundReveal,
-    captionSubmit,
-    captionOptions,
-    captionVote,
-    captionReveal,
     memeAssignment,
     memeSubmit,
     memeOptions,
@@ -92,8 +82,6 @@ abstract final class WireType {
     memeVote,
     memeReveal,
     memeSwap,
-    timelineSubmit,
-    timelineReveal,
     extendPrepare,
     extendSubmit,
     gamePodium,

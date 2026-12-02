@@ -46,10 +46,14 @@ List<GameMode> balancedMixedPartyModes(
   final counts = <GameMode, int>{
     for (final mode in modes) mode: rounds ~/ modes.length,
   };
-  // Remainders go to the earliest enabled modes first. With two enabled modes
-  // the first half gets the odd round.
-  for (var i = 0; i < rounds % modes.length; i++) {
-    counts[modes[i]] = counts[modes[i]]! + 1;
+  // Shuffle which enabled modes receive remainder rounds so later modes such as
+  // Foto-Sabotage and Caption Match are not systematically underrepresented.
+  final remainder = rounds % modes.length;
+  if (remainder > 0) {
+    final remainderOrder = List<GameMode>.of(modes)..shuffle(random);
+    for (var i = 0; i < remainder; i++) {
+      counts[remainderOrder[i]] = counts[remainderOrder[i]]! + 1;
+    }
   }
 
   final result = <GameMode>[];

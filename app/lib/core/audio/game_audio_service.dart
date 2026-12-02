@@ -46,16 +46,28 @@ class GameAudioService {
   double _musicLevel = _musicVolume;
 
   bool _inRoom = false;
+  bool get inRoom => _inRoom;
   bool _roleIsHost = false;
   bool _userMusic = true;
   bool _hostMusicChoice = true;
   bool _guestMusicChoice = false;
 
-  /// Effective music state: the host starts as the room speaker, a guest only
-  /// plays after turning their own speaker on.
+  /// Effective music state: the host follows their preference when entering a
+  /// room, while guests start muted until they opt in.
   bool get musicEnabled => _inRoom
       ? (_roleIsHost ? _hostMusicChoice : _guestMusicChoice)
       : _userMusic;
+
+  /// Emits whenever [musicEnabled] changes so UI switches stay in sync with
+  /// room-role changes.
+  final ValueNotifier<bool> musicEnabledNotifier = ValueNotifier<bool>(true);
+
+  void _syncMusicNotifier() {
+    final effective = musicEnabled;
+    if (musicEnabledNotifier.value != effective) {
+      musicEnabledNotifier.value = effective;
+    }
+  }
 
   static final bool _isTest =
       !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
@@ -166,12 +178,17 @@ class GameAudioService {
   Future<void> configure({required bool sfx, required bool music}) async {
     enabled = sfx;
     _userMusic = music;
-    if (!_inRoom) _guestMusicChoice = music;
+    if (!_inRoom) {
+      _guestMusicChoice = music;
+    } else if (_roleIsHost) {
+      _hostMusicChoice = music;
+    }
+    _syncMusicNotifier();
     await _applyMusic();
   }
 
-  /// Called once when the local phone enters or leaves a room. The host becomes
-  /// the room speaker; guests default to silent until they tap the music
+  /// Called once when the local phone enters or leaves a room. The host keeps
+  /// their music preference; guests default to silent until they tap the music
   /// toggle themselves.
   Future<void> applyRoomRole({
     required bool isHost,
@@ -181,9 +198,10 @@ class GameAudioService {
     _inRoom = inRoom;
     _roleIsHost = isHost;
     if (enteringRoom) {
-      _hostMusicChoice = true;
+      _hostMusicChoice = _userMusic;
       _guestMusicChoice = false;
     }
+    _syncMusicNotifier();
     await _applyMusic();
   }
 
@@ -198,13 +216,14 @@ class GameAudioService {
         _guestMusicChoice = music;
       }
     }
+    _syncMusicNotifier();
     await _applyMusic();
   }
 
   Future<void> _applyMusic() async {
-    if (musicEnabled && !_ducking) {
+    if (musicEnabled) {
       await startMusic();
-    } else if (!musicEnabled) {
+    } else {
       await stopMusic();
     }
   }
@@ -248,8 +267,12 @@ class GameAudioService {
   /// track, then back to the normal groove.
   Future<void> setPanic(bool active) async {
     if (_panicActive == active) return;
+    if (active && (!musicEnabled || _isTest)) return;
     _panicActive = active;
-    if (!musicEnabled || _isTest) return;
+    if (!musicEnabled || _isTest) {
+      if (!active) await setDucking(false);
+      return;
+    }
     await initialize();
     final player = _panic;
     if (player == null) return;
@@ -268,6 +291,7 @@ class GameAudioService {
 
   /// Duck the music while the panic timer or a reveal effect needs the stage.
   Future<void> setDucking(bool ducked) async {
+    if (!ducked && _panicActive) return;
     if (_ducking == ducked) return;
     _ducking = ducked;
     _duckTimer?.cancel();

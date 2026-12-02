@@ -73,11 +73,6 @@ class HostGameEngine {
   static const int memeMehPoints = 0;
   static const int memeDownPoints = -5;
   static const int memeWinnerBonus = 5;
-  static const int captionVotePoints = 10;
-  static const int captionWinnerBonus = 5;
-  static const int timelineAccuracyPoints = 20;
-  static const int timelinePenaltyPerMonth = 1;
-  static const int timelineSpeedPoints = 5;
   static const int extendWindowMs = 10000;
   static const int defaultExtraRounds = 5;
   static const int defaultExtraPhotos = 3;
@@ -93,11 +88,6 @@ class HostGameEngine {
   final Set<String> _usedPhotoIds = <String>{};
   final Map<String, int> _roundDeltas = <String, int>{};
   final Map<String, GuessRecord> _guesses = <String, GuessRecord>{};
-  final Map<String, String> _captions = <String, String>{};
-  final Map<String, String> _captionIdByPlayer = <String, String>{};
-  final Map<String, String> _captionPlayerById = <String, String>{};
-  final Map<String, String> _captionVotes = <String, String>{};
-  final Map<String, TimelineGuess> _timelineGuesses = <String, TimelineGuess>{};
   final Map<String, MemeSubmission> _memes = <String, MemeSubmission>{};
   final Map<String, String> _memeIdByPlayer = <String, String>{};
   final Map<String, String> _memePlayerById = <String, String>{};
@@ -134,7 +124,6 @@ class HostGameEngine {
   Set<GameMode> _enabledMixedModes;
   CaptionSpice _captionSpice;
   GameMode _activeMode = GameMode.classic;
-  int _captionSerial = 0;
   RoundPhase _phase = RoundPhase.lobby;
   int _photosNeeded = 0;
   int _currentRound = 0;
@@ -145,8 +134,6 @@ class HostGameEngine {
   String? _plantedOwnerId;
   String? _planterId;
   RoundReveal? _lastReveal;
-  CaptionReveal? _lastCaptionReveal;
-  TimelineReveal? _lastTimelineReveal;
   MicroAward? _lastMicroAward;
 
   MatchConfig get config => MatchConfig(
@@ -160,12 +147,7 @@ class HostGameEngine {
   RoundPhase get phase => _phase;
   GameMode get mode => _mode;
   GameMode get activeMode => _activeMode;
-  CaptionReveal? get lastCaptionReveal => _lastCaptionReveal;
-  TimelineReveal? get lastTimelineReveal => _lastTimelineReveal;
   MemeReveal? get lastMemeReveal => _lastMemeReveal;
-  int get captionCount => _captions.length;
-  int get captionVoteCount => _captionVotes.length;
-  int get timelineGuessCount => _timelineGuesses.length;
   int get memeCount => _memes.length;
   int get memeVoteCount =>
       _memeVotes.values.fold<int>(0, (sum, votes) => sum + votes.length);
@@ -222,17 +204,12 @@ class HostGameEngine {
         .take(3),
   );
 
-  bool hasCaption(String playerId) => _captions.containsKey(playerId);
-  String? captionVoteFor(String playerId) => _captionVotes[playerId];
-  bool hasTimelineGuess(String playerId) =>
-      _timelineGuesses.containsKey(playerId);
-  TimelineGuess? timelineGuessFor(String playerId) =>
-      _timelineGuesses[playerId];
   GuessRecord? guessFor(String playerId) => _guesses[playerId];
   int get roundsK => _roundsK;
 
-  /// Zoom-Out uses a fixed 15 second window; other modes use the lobby pace.
-  int get activeRoundMs => _activeMode == GameMode.zoomOut ? 15000 : roundMs;
+  /// Zoom-Out uses the lobby pace's zoom-out window; other guessing modes use roundMs.
+  int get activeRoundMs =>
+      _activeMode == GameMode.zoomOut ? _pace.zoomOutSeconds * 1000 : roundMs;
   int get roundSeconds => _roundSeconds;
   int get roundMs => _roundSeconds * 1000;
   int get photosNeeded => _photosNeeded;
@@ -358,8 +335,9 @@ class HostGameEngine {
     }
     player.connected = false;
     _activeHeldPhotos.remove(playerId);
+    _activeCaptionMatchHeld.remove(playerId);
+    _captionMatchHands.remove(playerId);
     _memeSkippedThisRound.remove(playerId);
-    _memeAssignments.remove(playerId);
   }
 
   /// Adds a player who joined mid-match right as the next round countdown
@@ -402,50 +380,28 @@ class HostGameEngine {
               p.id,
         ];
       case RoundPhase.captionWriting:
-        final isMemeStyle =
-            _activeMode == GameMode.makeItMeme ||
-            _activeMode == GameMode.photoSabotage ||
-            _activeMode == GameMode.captionMatch;
         return <String>[
           for (final p in connected)
-            if (isMemeStyle
-                ? !_memes.containsKey(p.id)
-                : !_captions.containsKey(p.id))
-              p.id,
+            if (!_memes.containsKey(p.id)) p.id,
         ];
       case RoundPhase.captionVoting:
-        final isMemeStyle =
-            _activeMode == GameMode.makeItMeme ||
-            _activeMode == GameMode.photoSabotage ||
-            _activeMode == GameMode.captionMatch;
-        if (isMemeStyle) {
-          if (memeFocusId != null && memeFocusId.isNotEmpty) {
-            final authorId = _memePlayerById[memeFocusId];
-            final voters = _memeVotes[memeFocusId] ?? const <String, MemeVote>{};
-            return <String>[
-              for (final p in connected)
-                if (p.id != authorId && !voters.containsKey(p.id)) p.id,
-            ];
-          }
-          final memeIds = _memePlayerById.keys.toList();
+        if (memeFocusId != null && memeFocusId.isNotEmpty) {
+          final authorId = _memePlayerById[memeFocusId];
+          final voters = _memeVotes[memeFocusId] ?? const <String, MemeVote>{};
           return <String>[
             for (final p in connected)
-              if (memeIds.any(
-                (id) =>
-                    _memePlayerById[id] != p.id &&
-                    !(_memeVotes[id]?.containsKey(p.id) ?? false),
-              ))
-                p.id,
+              if (p.id != authorId && !voters.containsKey(p.id)) p.id,
           ];
         }
+        final memeIds = _memePlayerById.keys.toList();
         return <String>[
           for (final p in connected)
-            if (!_captionVotes.containsKey(p.id)) p.id,
-        ];
-      case RoundPhase.timelineGuessing:
-        return <String>[
-          for (final p in connected)
-            if (!_timelineGuesses.containsKey(p.id)) p.id,
+            if (memeIds.any(
+              (id) =>
+                  _memePlayerById[id] != p.id &&
+                  !(_memeVotes[id]?.containsKey(p.id) ?? false),
+            ))
+              p.id,
         ];
       case RoundPhase.extendPrompt:
         return <String>[
@@ -456,7 +412,6 @@ class HostGameEngine {
       case RoundPhase.countdown:
       case RoundPhase.reveal:
       case RoundPhase.captionReveal:
-      case RoundPhase.timelineReveal:
       case RoundPhase.podium:
         return const <String>[];
     }
@@ -664,7 +619,13 @@ class HostGameEngine {
       throw const EngineException('wrong_phase', 'not preparing');
     }
     final queue = _photoQueue[playerId] ?? const <PhotoCandidate>[];
-    if (queue.isEmpty || (_mode == GameMode.makeItMeme && queue.length < 6)) {
+    final needsReserveHand =
+        _mode == GameMode.makeItMeme ||
+        _mode == GameMode.captionMatch ||
+        (_mode == GameMode.mixedParty &&
+            (_enabledMixedModes.contains(GameMode.makeItMeme) ||
+                _enabledMixedModes.contains(GameMode.captionMatch)));
+    if (queue.isEmpty || (needsReserveHand && queue.length < 6)) {
       throw const EngineException(
         'no_photos',
         'submit approved photos before ready',
@@ -777,9 +738,10 @@ class HostGameEngine {
       }
     }
     var previousLast = _deck.isEmpty ? null : _deck.last.ownerId;
-    final neededCycles = (rounds / order.length).ceil();
     final entries = <DeckEntry>[];
-    for (var cycle = 0; cycle < neededCycles; cycle++) {
+    var consecutiveEmptyCycles = 0;
+    while (entries.length < rounds && consecutiveEmptyCycles < 2) {
+      var addedInCycle = 0;
       final cycleOrder = List<String>.of(order)..shuffle(_random);
       if (order.length > 2 &&
           previousLast != null &&
@@ -791,22 +753,19 @@ class HostGameEngine {
       }
       for (final ownerId in cycleOrder) {
         if (entries.length >= rounds) break;
-        final photo = _drawPhoto(ownerId);
+        final roundIndex = startRound - 1 + entries.length;
+        final mode = _mode == GameMode.mixedParty
+            ? _mixedModes[roundIndex]
+            : _mode;
+        // Make It Meme and Caption Match deal their own photos during
+        // startRound, so reserve deck draws for photo-revealing modes only.
+        final needsDeckPhoto =
+            mode != GameMode.makeItMeme && mode != GameMode.captionMatch;
+        final photo = needsDeckPhoto ? _drawPhoto(ownerId) : _peekPhoto(ownerId);
         if (photo == null) {
           continue;
         }
-        final roundIndex = startRound - 1 + entries.length;
-        var mode = _mode == GameMode.mixedParty
-            ? _mixedModes[roundIndex]
-            : _mode;
-        if (mode == GameMode.timeTraveler && !photo.hasCaptureDate) {
-          mode = _enabledMixedModes.contains(GameMode.classic)
-              ? GameMode.classic
-              : _enabledMixedModes.firstWhere(
-                  (candidate) => candidate != GameMode.timeTraveler,
-                  orElse: () => GameMode.classic,
-                );
-        }
+        addedInCycle++;
         entries.add(
           DeckEntry(
             roundNumber: startRound + entries.length,
@@ -825,9 +784,33 @@ class HostGameEngine {
       if (cycleOrder.isNotEmpty) {
         previousLast = cycleOrder.last;
       }
+      if (addedInCycle == 0) {
+        consecutiveEmptyCycles++;
+      } else {
+        consecutiveEmptyCycles = 0;
+      }
     }
     final trimmed = entries.take(rounds).toList();
     _deck.addAll(trimmed);
+  }
+
+  PhotoCandidate? _peekPhoto(String ownerId) {
+    final queue = _photoQueue[ownerId];
+    if (queue != null && queue.isNotEmpty) {
+      final cursor = _photoCursor[ownerId] ?? 0;
+      for (var i = cursor; i < queue.length; i++) {
+        if (!_usedPhotoIds.contains(queue[i].photoId)) {
+          return queue[i];
+        }
+      }
+      return queue.first;
+    }
+    for (final list in _photoQueue.values) {
+      if (list.isNotEmpty) {
+        return list.first;
+      }
+    }
+    return null;
   }
 
   PhotoCandidate? _drawPhoto(String ownerId) {
@@ -904,12 +887,6 @@ class HostGameEngine {
     }
     _currentRound++;
     _guesses.clear();
-    _captions.clear();
-    _captionIdByPlayer.clear();
-    _captionPlayerById.clear();
-    _captionVotes.clear();
-    _captionSerial = 0;
-    _timelineGuesses.clear();
     _memes.clear();
     _memeIdByPlayer.clear();
     _memePlayerById.clear();
@@ -947,13 +924,11 @@ class HostGameEngine {
     _roundStartedAtMs = _clock().millisecondsSinceEpoch;
     _activeMode = entry.mode;
     _phase = switch (entry.mode) {
-      GameMode.classic || GameMode.zoomOut => RoundPhase.guessing,
-      GameMode.captionThis ||
+      GameMode.classic || GameMode.zoomOut || GameMode.mixedParty =>
+        RoundPhase.guessing,
       GameMode.makeItMeme ||
       GameMode.photoSabotage ||
       GameMode.captionMatch => RoundPhase.captionWriting,
-      GameMode.timeTraveler => RoundPhase.timelineGuessing,
-      GameMode.mixedParty => RoundPhase.guessing,
     };
     if (entry.mode == GameMode.makeItMeme) {
       _assignMemePhotos();
@@ -1048,6 +1023,7 @@ class HostGameEngine {
       throw const EngineException('wrong_phase', 'not guessing');
     }
     final entry = _deck[_currentRound - 1];
+    final totalMs = activeRoundMs;
     for (final player in _players.values) {
       if (!player.connected || _guesses.containsKey(player.id)) {
         continue;
@@ -1057,159 +1033,12 @@ class HostGameEngine {
       _guesses[player.id] = GuessRecord(
         playerId: player.id,
         guessedOwnerId: '',
-        elapsedMs: roundMs,
+        elapsedMs: totalMs,
         isCorrect: false,
         isOwnPhoto: isOwnPhoto,
         pointsAwarded: 0,
       );
     }
-  }
-
-  // Caption This ------------------------------------------------------------
-
-  bool get allCaptionsSubmitted =>
-      _phase == RoundPhase.captionWriting &&
-      _players.values
-          .where((player) => player.connected)
-          .every((player) => _captions.containsKey(player.id));
-
-  bool get allCaptionVotesSubmitted =>
-      _phase == RoundPhase.captionVoting &&
-      _players.values
-          .where((player) => player.connected)
-          .every((player) => _captionVotes.containsKey(player.id));
-
-  List<CaptionOption> get captionOptions {
-    final options = <CaptionOption>[
-      for (final entry in _captionPlayerById.entries)
-        if (_captions[entry.value] != null)
-          CaptionOption(id: entry.key, text: _captions[entry.value]!),
-    ]..sort((a, b) => a.id.compareTo(b.id));
-    return List<CaptionOption>.unmodifiable(options);
-  }
-
-  String? captionIdFor(String playerId) => _captionIdByPlayer[playerId];
-
-  bool isOwnCaption(String playerId, String captionId) =>
-      _captionPlayerById[captionId] == playerId;
-
-  void submitCaption(String playerId, String text) {
-    _requirePlayer(playerId);
-    if (_phase != RoundPhase.captionWriting) {
-      throw const EngineException('wrong_phase', 'not writing captions');
-    }
-    if (_captions.containsKey(playerId)) {
-      throw const EngineException('already_captioned', 'caption is locked');
-    }
-    final trimmed = text.trim();
-    if (trimmed.isEmpty) {
-      throw const EngineException('empty_caption', 'write something first');
-    }
-    if (trimmed.length > 80) {
-      throw const EngineException('caption_too_long', 'keep it under 80');
-    }
-    final id = 'cap-${_captionSerial++}';
-    _captions[playerId] = trimmed;
-    _captionIdByPlayer[playerId] = id;
-    _captionPlayerById[id] = playerId;
-  }
-
-  void beginCaptionVoting() {
-    if (_phase != RoundPhase.captionWriting) {
-      throw const EngineException('wrong_phase', 'not writing captions');
-    }
-    if (_captions.isEmpty) {
-      throw const EngineException('no_captions', 'nothing to vote on');
-    }
-    _phase = RoundPhase.captionVoting;
-  }
-
-  void submitCaptionVote(String playerId, String captionId) {
-    _requirePlayer(playerId);
-    if (_phase != RoundPhase.captionVoting) {
-      throw const EngineException('wrong_phase', 'not voting');
-    }
-    if (!_captionPlayerById.containsKey(captionId)) {
-      throw const EngineException('unknown_caption', 'caption not found');
-    }
-    if (_captionPlayerById[captionId] == playerId) {
-      throw const EngineException(
-        'own_caption',
-        'you cannot vote for yourself',
-      );
-    }
-    if (_captionVotes.containsKey(playerId)) {
-      throw const EngineException('already_voted', 'vote is locked');
-    }
-    _captionVotes[playerId] = captionId;
-  }
-
-  CaptionReveal finishCaptionRound() {
-    if (_phase != RoundPhase.captionWriting &&
-        _phase != RoundPhase.captionVoting) {
-      throw const EngineException('wrong_phase', 'no caption round running');
-    }
-    final entry = _deck[_currentRound - 1];
-    final deltas = <String, int>{
-      for (final player in _players.values) player.id: 0,
-    };
-    final votesById = <String, int>{
-      for (final id in _captionPlayerById.keys) id: 0,
-    };
-    for (final captionId in _captionVotes.values) {
-      votesById[captionId] = (votesById[captionId] ?? 0) + 1;
-    }
-    final maxVotes = votesById.values.fold<int>(0, max);
-
-    final entries = <CaptionEntry>[];
-    for (final mapEntry in _captionPlayerById.entries) {
-      final author = _players[mapEntry.value];
-      if (author == null) continue;
-      final votes = votesById[mapEntry.key] ?? 0;
-      final points =
-          votes * captionVotePoints +
-          (maxVotes > 0 && votes == maxVotes ? captionWinnerBonus : 0);
-      deltas[author.id] = (deltas[author.id] ?? 0) + points;
-      entries.add(
-        CaptionEntry(
-          id: mapEntry.key,
-          text: _captions[author.id] ?? '',
-          authorId: author.id,
-          authorName: author.name,
-          votes: votes,
-          points: points,
-        ),
-      );
-    }
-    entries.sort((a, b) {
-      final byVotes = b.votes.compareTo(a.votes);
-      return byVotes != 0 ? byVotes : a.id.compareTo(b.id);
-    });
-    if (maxVotes > 0 && entries.isNotEmpty) {
-      final winner = entries.first;
-      entries.removeAt(0);
-      entries.insert(0, winner);
-    }
-    for (final player in _players.values) {
-      player.score = max(0, player.score + (deltas[player.id] ?? 0));
-    }
-    final winners = maxVotes <= 0
-        ? const <String>[]
-        : <String>[
-            for (final caption in entries)
-              if (caption.votes == maxVotes) caption.id,
-          ];
-    final reveal = CaptionReveal(
-      roundNumber: entry.roundNumber,
-      photoId: entry.photo.photoId,
-      ownerId: entry.ownerId,
-      entries: List<CaptionEntry>.unmodifiable(entries),
-      winnerIds: List<String>.unmodifiable(winners),
-      scoreDeltas: Map<String, int>.unmodifiable(deltas),
-    );
-    _lastCaptionReveal = reveal;
-    _phase = RoundPhase.captionReveal;
-    return reveal;
   }
 
   // Make It Meme -----------------------------------------------------------
@@ -1832,142 +1661,6 @@ class HostGameEngine {
     return reveal;
   }
 
-  // Time Traveler -----------------------------------------------------------
-
-  bool get allTimelineGuessed {
-    if (_phase != RoundPhase.timelineGuessing) return false;
-    // The owner guesses their own photo too, so the round cannot close before
-    // they have had the same turn as everyone else.
-    return _players.values
-        .where((player) => player.connected)
-        .every((player) => _timelineGuesses.containsKey(player.id));
-  }
-
-  void submitTimelineGuess({
-    required String playerId,
-    required int year,
-    required int month,
-    required int elapsedMs,
-  }) {
-    _requirePlayer(playerId);
-    if (_phase != RoundPhase.timelineGuessing) {
-      throw const EngineException('wrong_phase', 'not guessing a date');
-    }
-    final now = _clock().year;
-    if (year < 1970 || year > now + 1 || month < 1 || month > 12) {
-      throw const EngineException('invalid_date', 'that date is out of range');
-    }
-    if (_timelineGuesses.containsKey(playerId)) {
-      throw const EngineException('already_guessed', 'guess is locked');
-    }
-    _timelineGuesses[playerId] = TimelineGuess(
-      playerId: playerId,
-      year: year,
-      month: month,
-      elapsedMs: elapsedMs.clamp(0, 3600000),
-    );
-  }
-
-  TimelineReveal finishTimelineRound({int durationMs = 30000}) {
-    if (_phase != RoundPhase.timelineGuessing) {
-      throw const EngineException('wrong_phase', 'not guessing a date');
-    }
-    final entry = _deck[_currentRound - 1];
-    final actualYear = entry.photo.capturedYear;
-    final actualMonth = entry.photo.capturedMonth;
-    if (actualYear == null || actualMonth == null) {
-      throw const EngineException('no_date', 'photo has no capture date');
-    }
-    final deltas = <String, int>{
-      for (final player in _players.values) player.id: 0,
-    };
-    final entries = <TimelineEntry>[];
-    String? closestId;
-    String? furthestId;
-    int? closestOff;
-    int? furthestOff;
-    int? closestMs;
-    int? furthestMs;
-
-    for (final player in _players.values) {
-      final isOwner = player.id == entry.ownerId;
-      final guess = _timelineGuesses[player.id];
-      if (guess == null) {
-        entries.add(
-          TimelineEntry(
-            playerId: player.id,
-            playerName: player.name,
-            points: 0,
-            timedOut: true,
-            isOwner: isOwner,
-          ),
-        );
-        continue;
-      }
-      final monthsOff =
-          ((guess.year - actualYear) * 12 + (guess.month - actualMonth)).abs();
-      final accuracy = max(
-        0,
-        timelineAccuracyPoints - monthsOff * timelinePenaltyPerMonth,
-      );
-      final speed = max(
-        0,
-        timelineSpeedPoints -
-            ((guess.elapsedMs / max(1, durationMs)) * timelineSpeedPoints)
-                .round(),
-      );
-      final points = accuracy + speed;
-      deltas[player.id] = points;
-      entries.add(
-        TimelineEntry(
-          playerId: player.id,
-          playerName: player.name,
-          points: points,
-          year: guess.year,
-          month: guess.month,
-          monthsOff: monthsOff,
-          isOwner: isOwner,
-        ),
-      );
-      if (closestOff == null ||
-          monthsOff < closestOff ||
-          (monthsOff == closestOff &&
-              guess.elapsedMs < (closestMs ?? 1 << 30))) {
-        closestId = player.id;
-        closestOff = monthsOff;
-        closestMs = guess.elapsedMs;
-      }
-      if (furthestOff == null ||
-          monthsOff > furthestOff ||
-          (monthsOff == furthestOff && guess.elapsedMs > (furthestMs ?? -1))) {
-        furthestId = player.id;
-        furthestOff = monthsOff;
-        furthestMs = guess.elapsedMs;
-      }
-    }
-    for (final player in _players.values) {
-      player.score = max(0, player.score + (deltas[player.id] ?? 0));
-    }
-    entries.sort((a, b) {
-      if (a.isOwner != b.isOwner) return a.isOwner ? 1 : -1;
-      return (a.monthsOff ?? 9999).compareTo(b.monthsOff ?? 9999);
-    });
-    final reveal = TimelineReveal(
-      roundNumber: entry.roundNumber,
-      photoId: entry.photo.photoId,
-      ownerId: entry.ownerId,
-      actualYear: actualYear,
-      actualMonth: actualMonth,
-      entries: List<TimelineEntry>.unmodifiable(entries),
-      scoreDeltas: Map<String, int>.unmodifiable(deltas),
-      closestId: closestId,
-      furthestId: furthestId,
-    );
-    _lastTimelineReveal = reveal;
-    _phase = RoundPhase.timelineReveal;
-    return reveal;
-  }
-
   RoundReveal finishRound() {
     if (_phase != RoundPhase.guessing) {
       throw const EngineException('wrong_phase', 'not guessing');
@@ -2028,8 +1721,6 @@ class HostGameEngine {
         playerId: entry.ownerId,
         playerName: owner.name,
       );
-    } else if (everyoneGuessed) {
-      micro = const MicroAward(kind: MicroAwardKind.everyoneGuessed);
     }
 
     final reveal = RoundReveal(
@@ -2055,9 +1746,7 @@ class HostGameEngine {
   /// Closes the reveal. Moves to the podium after the last round, otherwise
   /// to the next countdown.
   void advanceAfterReveal() {
-    if (_phase != RoundPhase.reveal &&
-        _phase != RoundPhase.captionReveal &&
-        _phase != RoundPhase.timelineReveal) {
+    if (_phase != RoundPhase.reveal && _phase != RoundPhase.captionReveal) {
       throw const EngineException('wrong_phase', 'not revealing');
     }
     if (_currentRound >= _deck.length) {
@@ -2111,7 +1800,7 @@ class HostGameEngine {
     }
     _pendingExtension[playerId] = List<PhotoCandidate>.of(photos);
     player.ready = true;
-    if (_players.values.every((p) => p.ready)) {
+    if (_players.values.where((p) => p.connected).every((p) => p.ready)) {
       commitExtension();
     }
   }
@@ -2134,17 +1823,30 @@ class HostGameEngine {
       throw const EngineException('wrong_phase', 'no extension running');
     }
     for (final player in _players.values) {
+      final queue = _photoQueue[player.id] ?? const <PhotoCandidate>[];
+      final cursor = _photoCursor[player.id] ?? 0;
+      final remaining = queue
+          .skip(cursor)
+          .where((p) => !_usedPhotoIds.contains(p.photoId))
+          .toList();
       final extra = _pendingExtension[player.id];
       if (extra != null) {
-        _photoQueue[player.id] = extra;
+        final existingIds = <String>{for (final p in remaining) p.photoId};
+        final combined = <PhotoCandidate>[
+          ...remaining,
+          for (final p in extra)
+            if (existingIds.add(p.photoId)) p,
+        ];
+        _photoQueue[player.id] = combined;
+        _photoCursor[player.id] = 0;
+      } else if (remaining.isNotEmpty) {
+        _photoQueue[player.id] = List<PhotoCandidate>.of(remaining);
         _photoCursor[player.id] = 0;
       } else {
-        // Fallback: reuse the photos this player has left, or their last set.
-        final queue = _photoQueue[player.id] ?? const <PhotoCandidate>[];
-        final cursor = _photoCursor[player.id] ?? 0;
-        final remaining = queue.skip(cursor).toList();
-        final fallback = remaining.isNotEmpty ? remaining : queue;
-        _photoQueue[player.id] = List<PhotoCandidate>.of(fallback);
+        for (final p in queue) {
+          _usedPhotoIds.remove(p.photoId);
+        }
+        _photoQueue[player.id] = List<PhotoCandidate>.of(queue);
         _photoCursor[player.id] = 0;
       }
       player.ready = false;
@@ -2353,8 +2055,6 @@ class HostGameEngine {
     'lastReveal': _lastReveal?.toJson(),
     'mode': _mode.name,
     'activeMode': _activeMode.name,
-    'captionReveal': _lastCaptionReveal?.toJson(),
-    'timelineReveal': _lastTimelineReveal?.toJson(),
   };
 
   Player _requirePlayer(String id) {
