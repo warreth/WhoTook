@@ -10,8 +10,6 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:whotook/core/models/models.dart';
-import 'package:whotook/core/party_pass/party_pass_controller.dart';
-import 'package:whotook/core/party_pass/purchase_service.dart';
 import 'package:whotook/core/safety/moderation_report_service.dart';
 import 'package:whotook/core/storage/settings_repository.dart';
 import 'package:whotook/core/theme/whotook_theme.dart';
@@ -23,7 +21,6 @@ import 'package:whotook/transport/hybrid_connector.dart';
 import 'package:whotook/ui/screens/podium_screen.dart';
 import 'package:whotook/ui/screens/round_screen.dart';
 import 'package:whotook/ui/widgets/host_controls.dart';
-import 'package:whotook/ui/widgets/party_pass_sheet.dart';
 import 'package:whotook/ui/widgets/safety_controls.dart';
 
 import '../support/test_photo_library.dart';
@@ -244,40 +241,12 @@ void main() {
     expect(find.byType(BlockedContentPlaceholder), findsOneWidget);
     expect(find.text('hidden top'), findsNothing);
   });
-
-  testWidgets('PartyPassBottomSheet shows Restore purchases even when billingAvailable is false on store build', (
-    tester,
-  ) async {
-    final state = MatchUiState(
-      isHosting: true,
-      roomId: 'room1234',
-      localPlayerId: 'host',
-      phase: RoundPhase.lobby,
-      players: <Player>[Player(id: 'host', name: 'Bram', isHost: true)],
-    );
-
-    await _pumpWidget(
-      tester,
-      const Scaffold(body: PartyPassBottomSheet()),
-      state: state,
-      partyPassState: const PartyPassState(
-        active: false,
-        billingAvailable: false,
-        billingReady: true,
-        billingKind: PartyPassBillingKind.store,
-        loading: false,
-      ),
-    );
-
-    expect(find.text('Restore purchases'), findsOneWidget);
-  });
 }
 
 Future<void> _pumpWidget(
   WidgetTester tester,
   Widget child, {
   required MatchUiState state,
-  PartyPassState? partyPassState,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -290,8 +259,6 @@ Future<void> _pumpWidget(
         matchStateProvider.overrideWith(
           (ref) => Stream<MatchUiState>.value(state),
         ),
-        if (partyPassState != null)
-          partyPassProvider.overrideWith(() => _FixedPartyPass(partyPassState)),
       ],
       child: MaterialApp(
         locale: const Locale('en'),
@@ -313,15 +280,6 @@ class _FixedSettings extends AppSettingsController {
 
   @override
   Future<AppSettings> build() async => _value;
-}
-
-class _FixedPartyPass extends PartyPassController {
-  _FixedPartyPass(this._value);
-
-  final PartyPassState _value;
-
-  @override
-  Future<PartyPassState> build() async => _value;
 }
 
 Future<void> _waitFor(

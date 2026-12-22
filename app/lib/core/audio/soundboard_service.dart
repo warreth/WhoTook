@@ -4,11 +4,11 @@ import 'dart:io' show Platform;
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 
-import '../party_pass/sound_effect.dart';
+import '../audio/sound_effect.dart';
 import 'audio_contexts.dart';
 import 'game_audio_service.dart';
 
-/// Buyer-only soundboard playback. Like [GameAudioService], every call is
+/// Shared soundboard playback. Like [GameAudioService], every call is
 /// fire-and-forget and a missing audio plugin never breaks a match.
 class SoundboardService {
   SoundboardService._();

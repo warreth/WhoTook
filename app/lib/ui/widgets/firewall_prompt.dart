@@ -1,16 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/party_pass/party_pass_controller.dart';
 import '../../core/theme/whotook_theme.dart';
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
+import '../screens/advanced_settings_screen.dart';
 import 'game_widgets.dart';
-import 'party_pass_sheet.dart';
 import 'report_issue_button.dart';
 
-/// Explains a blocked network in plain language with two clear choices:
-/// join via the same Wi-Fi/hotspot for free, or optionally unlock online play.
+/// Explains a blocked online connection or free relay limit in plain language
+/// with two free options: same Wi-Fi/hotspot or a self-hosted relay.
 class FirewallPromptOverlay extends ConsumerWidget {
   const FirewallPromptOverlay({super.key});
 
@@ -22,42 +21,52 @@ class FirewallPromptOverlay extends ConsumerWidget {
     final colors = WhoTookColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final l10n = context.l10n;
-    final relayAttempted = state.firewallRelayAttempted;
-    final pass = ref.watch(partyPassProvider).value;
-    final relayCode = state.firewallRelayErrorCode ?? pass?.relayErrorCode;
-    final quotaReached = relayCode == 'fair_use_limit_reached';
+    final relayCode = state.firewallRelayErrorCode ?? state.turnLimitNotice?.reason;
+    final dailyQuotaReached = relayCode == 'DAILY_TURN_LIMIT_REACHED';
+    final globalQuotaReached = relayCode == 'GLOBAL_TURN_LIMIT_REACHED';
     final rateLimited = relayCode == 'rate_limited';
-    final invalidReceipt =
-        relayCode == 'invalid_receipt' || relayCode == 'product_mismatch';
+    final relayDown =
+        relayCode == 'TURN_NOT_CONFIGURED' || relayCode == 'TURN_UNAVAILABLE';
 
-    final title = !relayAttempted
-        ? l10n.firewallTitle
-        : quotaReached
+    final title = dailyQuotaReached
         ? l10n.firewallQuotaTitle
+        : globalQuotaReached
+        ? l10n.firewallGlobalQuotaTitle
         : rateLimited
         ? l10n.firewallBusyTitle
-        : invalidReceipt
-        ? l10n.firewallVerificationTitle
-        : l10n.firewallRelayDownTitle;
-    final subtitle = !relayAttempted
-        ? l10n.firewallBody
-        : quotaReached
+        : relayDown
+        ? l10n.firewallRelayDownTitle
+        : l10n.firewallTitle;
+    final subtitle = dailyQuotaReached
         ? l10n.firewallQuotaBody
+        : globalQuotaReached
+        ? l10n.firewallGlobalQuotaBody
         : rateLimited
         ? l10n.firewallBusyBody
-        : invalidReceipt
-        ? l10n.firewallVerificationBody
-        : l10n.firewallRelayDownBody;
+        : relayDown
+        ? l10n.firewallRelayDownBody
+        : l10n.firewallBody;
 
-    final retryAt = pass?.relayRetryAtUtc;
-    final resetTime = (quotaReached || rateLimited) && retryAt != null
-        ? MaterialLocalizations.of(context).formatTimeOfDay(
-            TimeOfDay.fromDateTime(retryAt.toLocal()),
-            alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
-          )
-        : null;
+    final retryAt = state.turnLimitNotice?.retryAtUtc;
+    final resetTime =
+        (dailyQuotaReached || globalQuotaReached || rateLimited) &&
+                retryAt != null
+            ? MaterialLocalizations.of(context).formatTimeOfDay(
+                TimeOfDay.fromDateTime(retryAt.toLocal()),
+                alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(
+                  context,
+                ),
+              )
+            : null;
 
     void dismiss() => coordinator.dismissFirewallPrompt();
+
+    void openSelfHost() {
+      dismiss();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => const AdvancedSettingsScreen()),
+      );
+    }
 
     return Positioned.fill(
       child: Stack(
@@ -97,7 +106,10 @@ class FirewallPromptOverlay extends ConsumerWidget {
                               height: 44,
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
-                                color: relayAttempted
+                                color: (dailyQuotaReached ||
+                                        globalQuotaReached ||
+                                        rateLimited ||
+                                        relayDown)
                                     ? colors.negative
                                     : GamePalette.gold,
                                 borderRadius: BorderRadius.circular(
@@ -106,17 +118,18 @@ class FirewallPromptOverlay extends ConsumerWidget {
                                 border: Border.all(color: colors.ink, width: 2),
                               ),
                               child: Icon(
-                                quotaReached
+                                (dailyQuotaReached || globalQuotaReached)
                                     ? Icons.timer_off_outlined
                                     : rateLimited
                                     ? Icons.hourglass_empty
-                                    : invalidReceipt
-                                    ? Icons.verified_user_outlined
-                                    : relayAttempted
+                                    : relayDown
                                     ? Icons.cloud_off
                                     : Icons.wifi_off_rounded,
                                 size: 22,
-                                color: relayAttempted
+                                color: (dailyQuotaReached ||
+                                        globalQuotaReached ||
+                                        rateLimited ||
+                                        relayDown)
                                     ? Colors.white
                                     : GamePalette.onGold,
                               ),
@@ -151,130 +164,97 @@ class FirewallPromptOverlay extends ConsumerWidget {
                             ),
                           ],
                         ),
-                        if (!relayAttempted) ...<Widget>[
-                          const SizedBox(height: AppSpacing.s16),
-                          _OptionCard(
-                            icon: Icons.wifi,
-                            iconColor: dark
-                                ? const Color(0xFF7AD7C7)
-                                : GamePalette.teal,
-                            iconBackground: GamePalette.teal.withValues(
-                              alpha: dark ? 0.28 : 0.14,
-                            ),
-                            badgeLabel: l10n.firewallFreeBadge,
-                            badgeBackground: GamePalette.teal,
-                            badgeForeground: Colors.white,
-                            title: l10n.firewallWifiCardTitle,
-                            body: l10n.firewallWifiCardBody,
-                            surfaceColor: colors.raised,
-                            action: GameButton(
-                              label: l10n.firewallWifiAction,
-                              icon: Icons.refresh,
-                              variant: GameButtonVariant.primary,
-                              small: true,
-                              fullWidth: true,
-                              onPressed: () => coordinator.retryPendingJoin(),
-                            ),
-                          ),
+                        if (resetTime != null) ...<Widget>[
                           const SizedBox(height: AppSpacing.s12),
-                          _OptionCard(
-                            icon: Icons.public,
-                            iconColor: dark
-                                ? GamePalette.gold
-                                : GamePalette.goldInk,
-                            iconBackground: GamePalette.gold.withValues(
-                              alpha: dark ? 0.24 : 0.25,
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.s12,
+                              vertical: AppSpacing.s8,
                             ),
-                            badgeLabel: l10n.firewallOptionalBadge,
-                            badgeBackground: GamePalette.gold,
-                            badgeForeground: GamePalette.onGold,
-                            title: l10n.firewallPassCardTitle,
-                            body: l10n.firewallPassCardBody,
-                            surfaceColor: Color.alphaBlend(
-                              GamePalette.gold.withValues(
-                                alpha: dark ? 0.10 : 0.14,
+                            decoration: BoxDecoration(
+                              color: colors.raised,
+                              borderRadius: BorderRadius.circular(
+                                AppRadii.rControl,
                               ),
-                              colors.raised,
+                              border: Border.all(color: colors.hairline),
                             ),
-                            action: GameButton(
-                              label: l10n.firewallUnlockAction,
-                              icon: Icons.workspace_premium,
-                              variant: GameButtonVariant.gold,
-                              small: true,
-                              fullWidth: true,
-                              onPressed: () {
-                                dismiss();
-                                showPartyPassSheet(context);
-                              },
-                            ),
-                          ),
-                        ] else ...<Widget>[
-                          if (resetTime != null) ...<Widget>[
-                            const SizedBox(height: AppSpacing.s12),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: AppSpacing.s12,
-                                vertical: AppSpacing.s8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: colors.raised,
-                                borderRadius: BorderRadius.circular(
-                                  AppRadii.rControl,
+                            child: Row(
+                              children: <Widget>[
+                                Icon(
+                                  Icons.schedule,
+                                  size: 16,
+                                  color: colors.ink2,
                                 ),
-                                border: Border.all(color: colors.hairline),
-                              ),
-                              child: Row(
-                                children: <Widget>[
-                                  Icon(
-                                    Icons.schedule,
-                                    size: 16,
-                                    color: colors.ink2,
-                                  ),
-                                  const SizedBox(width: AppSpacing.s8),
-                                  Expanded(
-                                    child: Text(
-                                      quotaReached
-                                          ? l10n.firewallQuotaReset(resetTime)
-                                          : l10n.firewallBusyReset(resetTime),
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600,
-                                        color: colors.ink,
-                                      ),
+                                const SizedBox(width: AppSpacing.s8),
+                                Expanded(
+                                  child: Text(
+                                    (dailyQuotaReached || globalQuotaReached)
+                                        ? l10n.firewallQuotaReset(resetTime)
+                                        : l10n.firewallBusyReset(resetTime),
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: colors.ink,
                                     ),
                                   ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
-                          ],
-                          const SizedBox(height: AppSpacing.s16),
-                          GameButton(
-                            label: invalidReceipt
-                                ? l10n.partyPassRestore
-                                : rateLimited || quotaReached
-                                ? l10n.firewallRetryNow
-                                : l10n.firewallRetryAction,
-                            icon: invalidReceipt
-                                ? Icons.restore
-                                : Icons.refresh,
-                            variant: GameButtonVariant.primary,
-                            fullWidth: true,
-                            onPressed: invalidReceipt
-                                ? () {
-                                    dismiss();
-                                    showPartyPassSheet(context);
-                                  }
-                                : () => coordinator.retryPendingJoin(),
-                          ),
-                          const SizedBox(height: AppSpacing.s8),
-                          GameButton(
-                            label: l10n.firewallUseWifiAction,
-                            icon: Icons.wifi,
-                            variant: GameButtonVariant.secondary,
-                            fullWidth: true,
-                            onPressed: dismiss,
                           ),
                         ],
+                        const SizedBox(height: AppSpacing.s16),
+                        _OptionCard(
+                          icon: Icons.wifi,
+                          iconColor: dark
+                              ? const Color(0xFF7AD7C7)
+                              : GamePalette.teal,
+                          iconBackground: GamePalette.teal.withValues(
+                            alpha: dark ? 0.28 : 0.14,
+                          ),
+                          badgeLabel: l10n.firewallFreeBadge,
+                          badgeBackground: GamePalette.teal,
+                          badgeForeground: Colors.white,
+                          title: l10n.firewallWifiCardTitle,
+                          body: l10n.firewallWifiCardBody,
+                          surfaceColor: colors.raised,
+                          action: GameButton(
+                            label: l10n.firewallWifiAction,
+                            icon: Icons.refresh,
+                            variant: GameButtonVariant.primary,
+                            small: true,
+                            fullWidth: true,
+                            onPressed: () => coordinator.retryPendingJoin(),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.s12),
+                        _OptionCard(
+                          icon: Icons.dns_outlined,
+                          iconColor: dark
+                              ? GamePalette.gold
+                              : GamePalette.goldInk,
+                          iconBackground: GamePalette.gold.withValues(
+                            alpha: dark ? 0.24 : 0.25,
+                          ),
+                          badgeLabel: l10n.firewallOptionalBadge,
+                          badgeBackground: GamePalette.gold,
+                          badgeForeground: GamePalette.onGold,
+                          title: l10n.selfHostedRelay,
+                          body: l10n.selfHostedRelayBody,
+                          surfaceColor: Color.alphaBlend(
+                            GamePalette.gold.withValues(
+                              alpha: dark ? 0.10 : 0.14,
+                            ),
+                            colors.raised,
+                          ),
+                          action: GameButton(
+                            label: l10n.firewallSelfHostAction,
+                            icon: Icons.tune,
+                            variant: GameButtonVariant.secondary,
+                            small: true,
+                            fullWidth: true,
+                            onPressed: openSelfHost,
+                          ),
+                        ),
                         const SizedBox(height: AppSpacing.s8),
                         Wrap(
                           alignment: WrapAlignment.center,

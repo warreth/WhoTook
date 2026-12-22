@@ -22,7 +22,7 @@ import '../widgets/game_background.dart';
 import '../widgets/game_widgets.dart';
 import '../widgets/mode_picker.dart';
 import '../widgets/online_hint.dart';
-import '../widgets/party_pass_bar.dart';
+import '../widgets/lobby_room_bar.dart';
 import '../widgets/room_qr_dialog.dart';
 import '../widgets/safety_controls.dart';
 import 'avatar_crop_screen.dart';
@@ -303,7 +303,7 @@ class LobbyScreen extends ConsumerWidget {
                   ),
                   if (!demo) ...<Widget>[
                     const SizedBox(height: AppSpacing.s12),
-                    const PartyPassLobbyBar(),
+                    const LobbyRoomBar(),
                   ],
                   SizedBox(height: layout.isCompactHeight ? 8 : AppSpacing.s12),
                   SurfaceCard(

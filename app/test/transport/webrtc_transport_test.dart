@@ -5,8 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:whotook/core/models/models.dart';
-import 'package:whotook/core/party_pass/party_pass_repository.dart';
-import 'package:whotook/core/party_pass/turn_relay_client.dart';
 import 'package:whotook/core/qr/invite_codec.dart';
 import 'package:whotook/transport/game_transport.dart';
 import 'package:whotook/transport/webrtc_transport.dart';
@@ -106,38 +104,29 @@ void main() {
     });
   });
 
-  group('Party Pass relay merge', () {
-    PartyPassCredential credential() => PartyPassCredential(
-      platform: StorePlatform.apple,
-      productId: kPartyPassProductId,
-      verificationToken: 'jws',
-      savedAtUtc: DateTime.utc(2026, 11, 16),
-    );
-
-    test('adds verified coturn credentials to the ICE list', () async {
+  group('Free relay ICE parsing', () {
+    test('parses TURN credentials, expiry, and remaining daily quota', () async {
+      final expiry = DateTime.utc(2026, 11, 16, 13);
       final client = SignalingIceClient(
         signalingUrl: 'https://signal.example',
         httpClient: MockClient(
           (_) async => http.Response(
-            '{"turnAllowed":false,"reason":"TURN_NOT_CONFIGURED",'
-            '"iceServers":[{"urls":"stun:stun.cloudflare.com:3478"}]}',
+            jsonEncode(<String, dynamic>{
+              'turnAllowed': true,
+              'dailyLimit': 3,
+              'usedToday': 1,
+              'remainingToday': 2,
+              'expiresAtUtc': expiry.toIso8601String(),
+              'iceServers': <Map<String, dynamic>>[
+                <String, dynamic>{'urls': 'stun:stun.cloudflare.com:3478'},
+                <String, dynamic>{
+                  'urls': 'turn:turn.example:3478',
+                  'username': '1700000000:wt_abc',
+                  'credential': 'hmac',
+                },
+              ],
+            }),
             200,
-          ),
-        ),
-        turnRelay: () async => TurnRelayAttempt(
-          passActive: true,
-          grant: TurnRelayGrant(
-            iceServers: const <RelayIceServer>[
-              RelayIceServer(
-                urls: <String>['turn:turn.example:3478'],
-                username: '1700000000:pp_abc',
-                credential: 'hmac',
-              ),
-            ],
-            ttlSeconds: 2700,
-            expiresAtUtc: DateTime.utc(2026, 11, 16, 13),
-            remainingMatchesToday: 14,
-            dailyLimit: 15,
           ),
         ),
       );
@@ -149,50 +138,66 @@ void main() {
       );
 
       expect(config.turnAllowed, isTrue);
-      expect(config.remainingMatchesToday, 14);
+      expect(config.dailyLimit, 3);
+      expect(config.usedToday, 1);
+      expect(config.remainingToday, 2);
+      expect(config.expiresAtUtc, expiry);
       expect(config.iceServers, hasLength(2));
-      expect(config.iceServers.last.username, '1700000000:pp_abc');
+      expect(config.iceServers.last.username, '1700000000:wt_abc');
     });
 
-    test('reports a pass holder whose relay is unavailable', () async {
+    test('parses global monthly limit denial with retryAtUtc', () async {
+      final retryAt = DateTime.utc(2026, 12, 1);
       final client = SignalingIceClient(
         signalingUrl: 'https://signal.example',
         httpClient: MockClient(
           (_) async => http.Response(
-            '{"turnAllowed":false,'
-            '"iceServers":[{"urls":"stun:stun.cloudflare.com:3478"}]}',
+            jsonEncode(<String, dynamic>{
+              'turnAllowed': false,
+              'reason': 'GLOBAL_TURN_LIMIT_REACHED',
+              'retryAtUtc': retryAt.toIso8601String(),
+              'iceServers': <Map<String, dynamic>>[
+                <String, dynamic>{'urls': 'stun:stun.cloudflare.com:3478'},
+              ],
+            }),
             200,
           ),
-        ),
-        turnRelay: () async => const TurnRelayAttempt(
-          passActive: true,
-          errorCode: TurnRelayErrorCode.fairUseLimit,
         ),
       );
 
       final config = await client.fetch(roomId: 'room1234', token: 'secret');
       expect(config.turnAllowed, isFalse);
-      expect(config.relayPassActive, isTrue);
-      expect(config.relayErrorCode, TurnRelayErrorCode.fairUseLimit);
+      expect(config.reason, 'GLOBAL_TURN_LIMIT_REACHED');
+      expect(config.retryAtUtc, retryAt);
+      expect(config.iceServers, hasLength(1));
     });
 
-    test('a pass holder without a token gets no relay', () async {
+    test('parses legacy expiresAt and remainingMatchesToday fields', () async {
+      final expiry = DateTime.utc(2026, 11, 16, 14);
       final client = SignalingIceClient(
         signalingUrl: 'https://signal.example',
         httpClient: MockClient(
           (_) async => http.Response(
-            '{"turnAllowed":false,'
-            '"iceServers":[{"urls":"stun:stun.cloudflare.com:3478"}]}',
+            jsonEncode(<String, dynamic>{
+              'turnAllowed': true,
+              'remainingMatchesToday': 2,
+              'expiresAt': expiry.toIso8601String(),
+              'iceServers': <Map<String, dynamic>>[
+                <String, dynamic>{
+                  'urls': 'turn:turn.example:3478',
+                  'username': 'u',
+                  'credential': 'c',
+                },
+              ],
+            }),
             200,
           ),
         ),
-        turnRelay: () async => const TurnRelayAttempt(passActive: false),
       );
 
       final config = await client.fetch(roomId: 'room1234', token: 'secret');
-      expect(config.turnAllowed, isFalse);
-      expect(config.relayPassActive, isFalse);
-      expect(credential().productId, kPartyPassProductId);
+      expect(config.remainingToday, 2);
+      expect(config.expiresAtUtc, expiry);
     });
   });
 
@@ -209,23 +214,27 @@ void main() {
     );
   });
 
-  test('a granted relay timeout maps to the relay prompt', () {
+  test('a denied or unavailable relay timeout maps to the relay prompt', () {
     final transport = WebRtcClientTransport(
       invite: _invite,
       iceClient: SignalingIceClient(
         signalingUrl: 'https://signal.whotook.party',
       ),
     );
-    final failure = transport.relayRequiredForTimeout(
+    final denied = transport.relayRequiredForTimeout(
       const IceConfig(
-        turnAllowed: true,
-        relayPassActive: true,
+        turnAllowed: false,
+        reason: 'TURN_UNAVAILABLE',
         iceServers: <IceServerConfig>[],
       ),
     );
-    expect(failure, isNotNull);
-    expect(failure!.passActive, isTrue);
-    expect(failure.relayErrorCode, 'ice_failed');
+    expect(denied, isNotNull);
+    expect(denied!.relayErrorCode, 'TURN_UNAVAILABLE');
+
+    final granted = transport.relayRequiredForTimeout(
+      const IceConfig(turnAllowed: true, iceServers: <IceServerConfig>[]),
+    );
+    expect(granted, isNull);
   });
 
   group('WebRtcHostTransport signaling frames', () {
@@ -331,40 +340,6 @@ void main() {
       expect(fetches, 1);
     });
 
-    test('deduplicates STUN entries and propagates relay expiry', () async {
-      final expiry = DateTime.now().toUtc().add(const Duration(minutes: 45));
-      final client = SignalingIceClient(
-        signalingUrl: 'https://signal.example',
-        httpClient: MockClient(
-          (_) async => http.Response(
-            '{"turnAllowed":false,"iceServers":[{"urls":["stun:stun.cloudflare.com:3478"]}]}',
-            200,
-          ),
-        ),
-        turnRelay: () async => TurnRelayAttempt(
-          passActive: true,
-          grant: TurnRelayGrant(
-            iceServers: const <RelayIceServer>[
-              RelayIceServer(urls: <String>['stun:stun.cloudflare.com:3478']),
-              RelayIceServer(
-                urls: <String>['turn:turn.example:3478'],
-                username: 'u1',
-                credential: 'p1',
-              ),
-            ],
-            ttlSeconds: 2700,
-            expiresAtUtc: expiry,
-            remainingMatchesToday: 14,
-            dailyLimit: 15,
-          ),
-        ),
-      );
-
-      final fetched = await client.fetch(roomId: 'room1234', token: 'secret');
-      expect(fetched.iceServers, hasLength(2));
-      expect(fetched.expiresAtUtc, expiry);
-    });
-
     test('re-fetches ICE when near expiry and does not cache error fallback', () async {
       var fetches = 0;
       final soon = DateTime.now().toUtc().add(const Duration(minutes: 2));
@@ -378,27 +353,26 @@ void main() {
             if (fetches == 1) {
               return http.Response('error', 500);
             }
+            final expiry = fetches == 2 ? soon : later;
             return http.Response(
-              '{"turnAllowed":false,"iceServers":[{"urls":"stun:stun.cloudflare.com:3478"}]}',
+              jsonEncode(<String, dynamic>{
+                'turnAllowed': true,
+                'dailyLimit': 3,
+                'usedToday': 1,
+                'remainingToday': 2,
+                'expiresAtUtc': expiry.toIso8601String(),
+                'iceServers': <Map<String, dynamic>>[
+                  <String, dynamic>{'urls': 'stun:stun.cloudflare.com:3478'},
+                  <String, dynamic>{
+                    'urls': 'turn:turn.example:3478',
+                    'username': 'u',
+                    'credential': 'c',
+                  },
+                ],
+              }),
               200,
             );
           }),
-          turnRelay: () async => TurnRelayAttempt(
-            passActive: true,
-            grant: TurnRelayGrant(
-              iceServers: const <RelayIceServer>[
-                RelayIceServer(
-                  urls: <String>['turn:turn.example:3478'],
-                  username: 'u',
-                  credential: 'c',
-                ),
-              ],
-              ttlSeconds: 2700,
-              expiresAtUtc: fetches == 2 ? soon : later,
-              remainingMatchesToday: 14,
-              dailyLimit: 15,
-            ),
-          ),
         ),
       );
       addTearDown(transport.close);

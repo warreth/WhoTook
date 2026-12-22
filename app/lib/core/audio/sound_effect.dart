@@ -1,6 +1,6 @@
 import '../../l10n/l10n.dart';
 
-/// The six buyer-only sounds. The wire only carries [wireId], never audio.
+/// The six shared soundboard sounds. The wire only carries [wireId], never audio.
 enum PartySound {
   vineBoom(wireId: 'vine_boom', asset: 'soundboard_vine_boom'),
   airhorn(wireId: 'airhorn', asset: 'soundboard_airhorn'),
@@ -74,7 +74,7 @@ class SoundEffectEvent {
 }
 
 /// Per-player 3 second anti-spam gate. The host enforces it for remote events
-/// and the buyer's own phone enforces it before sending.
+/// and each phone enforces it before sending.
 class SoundboardGate {
   SoundboardGate({
     this.cooldown = const Duration(seconds: 3),

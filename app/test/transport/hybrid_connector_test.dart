@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:whotook/core/models/models.dart';
-import 'package:whotook/core/party_pass/turn_relay_client.dart';
 import 'package:whotook/core/protocol/wire_message.dart';
 import 'package:whotook/core/qr/invite_codec.dart';
 import 'package:whotook/transport/game_transport.dart';
@@ -256,11 +255,10 @@ void main() {
     test('parses a granted TURN response', () async {
       final client = SignalingIceClient(
         signalingUrl: 'https://signal.example',
-        acceptServerTurn: true,
         httpClient: MockClient((request) async {
           expect(request.url.toString(), 'https://signal.example/ice-config');
           return http.Response(
-            '{"turnAllowed":true,"dailyLimit":5,"usedToday":1,'
+            '{"turnAllowed":true,"dailyLimit":3,"usedToday":1,"remainingToday":2,'
             '"iceServers":[{"urls":"stun:stun.cloudflare.com:3478"},'
             '{"urls":"turn:turn.example:3478","username":"u","credential":"c"}]}',
             200,
@@ -271,17 +269,19 @@ void main() {
       final config = await client.fetch(roomId: 'room1234', token: 'secret');
 
       expect(config.turnAllowed, isTrue);
+      expect(config.dailyLimit, 3);
       expect(config.usedToday, 1);
+      expect(config.remainingToday, 2);
       expect(config.iceServers, hasLength(2));
       expect(config.iceServers.last.username, 'u');
     });
 
-    test('official default ignores a server-issued TURN relay', () async {
+    test('accepts server-issued free TURN relay by default', () async {
       final client = SignalingIceClient(
         signalingUrl: 'https://signal.example',
         httpClient: MockClient(
           (_) async => http.Response(
-            '{"turnAllowed":true,'
+            '{"turnAllowed":true,"dailyLimit":3,"usedToday":1,"remainingToday":2,'
             '"iceServers":[{"urls":"stun:stun.cloudflare.com:3478"},'
             '{"urls":"turn:free.example:3478","username":"u","credential":"c"}]}',
             200,
@@ -290,28 +290,9 @@ void main() {
       );
 
       final config = await client.fetch(roomId: 'room1234', token: 'secret');
-      expect(config.turnAllowed, isFalse);
-      expect(config.iceServers, hasLength(1));
-    });
-
-    test('a client that rejects server TURN keeps STUN only', () async {
-      final client = SignalingIceClient(
-        signalingUrl: 'https://signal.example',
-        acceptServerTurn: false,
-        httpClient: MockClient(
-          (_) async => http.Response(
-            '{"turnAllowed":true,'
-            '"iceServers":[{"urls":"stun:stun.cloudflare.com:3478"},'
-            '{"urls":"turn:free.example:3478","username":"u","credential":"c"}]}',
-            200,
-          ),
-        ),
-      );
-
-      final config = await client.fetch(roomId: 'room1234', token: 'secret');
-      expect(config.turnAllowed, isFalse);
-      expect(config.iceServers, hasLength(1));
-      expect(config.iceServers.single.urls.single, startsWith('stun:'));
+      expect(config.turnAllowed, isTrue);
+      expect(config.iceServers, hasLength(2));
+      expect(config.iceServers.last.username, 'u');
     });
 
     test('parses the daily quota denial with a retry time', () async {
@@ -320,7 +301,7 @@ void main() {
         httpClient: MockClient(
           (request) async => http.Response(
             '{"turnAllowed":false,"reason":"DAILY_TURN_LIMIT_REACHED",'
-            '"dailyLimit":5,"usedToday":5,'
+            '"dailyLimit":3,"usedToday":3,"remainingToday":0,'
             '"retryAtUtc":"2026-11-14T00:00:00.000Z",'
             '"iceServers":[{"urls":"stun:stun.cloudflare.com:3478"}]}',
             200,
@@ -331,6 +312,9 @@ void main() {
       final config = await client.fetch(roomId: 'room1234', token: 'secret');
       expect(config.turnAllowed, isFalse);
       expect(config.reason, 'DAILY_TURN_LIMIT_REACHED');
+      expect(config.dailyLimit, 3);
+      expect(config.usedToday, 3);
+      expect(config.remainingToday, 0);
       expect(config.retryAtUtc, DateTime.utc(2026, 11, 14));
       expect(config.iceServers.single.urls.single, startsWith('stun:'));
     });
@@ -345,26 +329,6 @@ void main() {
         client.fetch(roomId: 'room1234', token: 'bad'),
         throwsA(isA<TransportException>()),
       );
-    });
-
-    test('does not spend relay quota when ICE config is rejected', () async {
-      var relayCalls = 0;
-      final client = SignalingIceClient(
-        signalingUrl: 'https://signal.example',
-        httpClient: MockClient(
-          (_) async => http.Response('{"error":"UNAUTHORIZED"}', 401),
-        ),
-        turnRelay: () async {
-          relayCalls += 1;
-          return const TurnRelayAttempt(passActive: true);
-        },
-      );
-
-      await expectLater(
-        client.fetch(roomId: 'room1234', token: 'bad'),
-        throwsA(isA<TransportException>()),
-      );
-      expect(relayCalls, 0);
     });
 
     test('uses a self-hosted TURN server without /ice-config', () async {

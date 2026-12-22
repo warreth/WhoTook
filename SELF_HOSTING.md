@@ -95,19 +95,19 @@ If you run a signaling server without a custom TURN entry, it may receive
 or `401` for a bad room token. Without a custom TURN URI, the app calls this
 endpoint for STUN.
 
-## 4. The Party Pass
+## 4. Hosted relay fair-use limits
 
-Every build the project distributes is the same app. The **WhoTook Party Pass**
-is a one-time non-consumable in-app purchase. It unlocks Play Anywhere, the
-hosted TURN relay (fair-use limited per verified store transaction), the live
-soundboard and shared room themes. Receipt verification and relay credential
-issuance happen on the private server; they are deliberately absent from this
-repository.
+Every build the project distributes is completely free with no in-app purchases,
+subscriptions, or paywalls. All six game modes, the live soundboard, and all
+shared room themes are unlocked for every player.
 
-The app still plays local P2P matches for free without a Party Pass. Store
-builds buy and restore through Apple or Google. GitHub and SideStore builds use
-the online Paddle checkout and a license key instead, because those builds have
-no store purchase to restore. The relay is server-enforced for both. The app
-also verifies the stored receipt or license when it starts and clears it when
-the server reports it invalid; a modified client can still flip local cosmetic
-flags, so the relay remains the only hard entitlement.
+Local Wi-Fi and hotspot matches have no server dependency and no limits. When
+direct WebRTC is blocked by a strict mobile network, the hosted signaling
+server's `POST /ice-config` endpoint issues free short-lived TURN credentials
+under fair-use limits (3 relayed games per IP per UTC day, IPv6 normalized to
+`/64`, plus global daily/monthly room and egress caps so the shared relay stays
+within its free monthly allowance). Reconnects and ICE restarts in the same room
+reuse the existing daily slot.
+
+If you need unlimited online relay capacity, configure your own `coturn` relay
+in **Settings → Advanced settings → Online relay → Self-hosted relay**.

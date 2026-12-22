@@ -341,7 +341,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingFreeBody.
   ///
   /// In en, this message translates to:
-  /// **'Play Anywhere is optional, for friends on mobile data or another Wi-Fi. It comes with the Party Pass.'**
+  /// **'WhoTook is completely free with no accounts, ads, or in-app purchases. Same Wi-Fi play is unlimited, and free online play uses a fair-use relay.'**
   String get onboardingFreeBody;
 
   /// No description provided for @yourName.
@@ -2851,270 +2851,6 @@ abstract class AppLocalizations {
   /// **'No memes this round.'**
   String get memeNoMemes;
 
-  /// No description provided for @partyPassTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'WhoTook Party Pass'**
-  String get partyPassTitle;
-
-  /// No description provided for @partyPassSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'One payment. Every party feature, forever.'**
-  String get partyPassSubtitle;
-
-  /// No description provided for @partyPassPerkRelayTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Play Anywhere'**
-  String get partyPassPerkRelayTitle;
-
-  /// No description provided for @partyPassPerkRelayBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Friends on mobile data or another Wi-Fi join through our encrypted relay. Same Wi-Fi is always free. The relay has a daily limit.'**
-  String get partyPassPerkRelayBody;
-
-  /// No description provided for @partyPassPerkSoundboardTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Live soundboard'**
-  String get partyPassPerkSoundboardTitle;
-
-  /// No description provided for @partyPassPerkSoundboardBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Drop Airhorn, Vine Boom and more during rounds. Everyone in the room hears it.'**
-  String get partyPassPerkSoundboardBody;
-
-  /// No description provided for @partyPassPerkThemesTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Shared room themes'**
-  String get partyPassPerkThemesTitle;
-
-  /// No description provided for @partyPassPerkThemesBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Pick a premium theme and every friend\'s phone switches with you for the whole match.'**
-  String get partyPassPerkThemesBody;
-
-  /// partyPassUnlockButton
-  ///
-  /// In en, this message translates to:
-  /// **'Unlock Forever, {price}'**
-  String partyPassUnlockButton(String price);
-
-  /// No description provided for @partyPassRestore.
-  ///
-  /// In en, this message translates to:
-  /// **'Restore purchases'**
-  String get partyPassRestore;
-
-  /// No description provided for @partyPassRestoreHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Already bought it? Restore it on this device.'**
-  String get partyPassRestoreHint;
-
-  /// No description provided for @partyPassActiveBadge.
-  ///
-  /// In en, this message translates to:
-  /// **'Party Pass Active'**
-  String get partyPassActiveBadge;
-
-  /// No description provided for @partyPassActiveBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Play Anywhere, the soundboard and shared themes are unlocked on this device.'**
-  String get partyPassActiveBody;
-
-  /// partyPassFairUse
-  ///
-  /// In en, this message translates to:
-  /// **'{remaining} of {limit} relay matches left today'**
-  String partyPassFairUse(int remaining, int limit);
-
-  /// No description provided for @partyPassStoreUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'The store is not available in this build. Install WhoTook from the App Store or Google Play to buy or restore the Party Pass.'**
-  String get partyPassStoreUnavailable;
-
-  /// No description provided for @partyPassStoreButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Get the store version'**
-  String get partyPassStoreButton;
-
-  /// No description provided for @partyPassPaddleUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Online checkout is unavailable right now. You can still enter a license key.'**
-  String get partyPassPaddleUnavailable;
-
-  /// No description provided for @partyPassLicenseButton.
-  ///
-  /// In en, this message translates to:
-  /// **'I have a license key'**
-  String get partyPassLicenseButton;
-
-  /// No description provided for @partyPassLicenseTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter your Party Pass license'**
-  String get partyPassLicenseTitle;
-
-  /// No description provided for @partyPassLicenseHint.
-  ///
-  /// In en, this message translates to:
-  /// **'WT-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX'**
-  String get partyPassLicenseHint;
-
-  /// No description provided for @partyPassLicenseApply.
-  ///
-  /// In en, this message translates to:
-  /// **'Unlock Party Pass'**
-  String get partyPassLicenseApply;
-
-  /// No description provided for @partyPassRestoreHintPaddle.
-  ///
-  /// In en, this message translates to:
-  /// **'Already bought it? Restore the purchase or enter the license key.'**
-  String get partyPassRestoreHintPaddle;
-
-  /// No description provided for @partyPassCustomTurn.
-  ///
-  /// In en, this message translates to:
-  /// **'Use your own TURN server'**
-  String get partyPassCustomTurn;
-
-  /// No description provided for @partyPassPurchasePending.
-  ///
-  /// In en, this message translates to:
-  /// **'Waiting for the purchase to confirm…'**
-  String get partyPassPurchasePending;
-
-  /// No description provided for @partyPassErrorCanceled.
-  ///
-  /// In en, this message translates to:
-  /// **'Purchase canceled. Nothing was charged.'**
-  String get partyPassErrorCanceled;
-
-  /// No description provided for @partyPassErrorUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'The store is not available right now. Try again in a moment.'**
-  String get partyPassErrorUnavailable;
-
-  /// No description provided for @partyPassErrorProduct.
-  ///
-  /// In en, this message translates to:
-  /// **'The Party Pass product is not available in this store yet.'**
-  String get partyPassErrorProduct;
-
-  /// No description provided for @partyPassErrorRestoreEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'No previous Party Pass purchase was found on this account.'**
-  String get partyPassErrorRestoreEmpty;
-
-  /// No description provided for @partyPassErrorRevoked.
-  ///
-  /// In en, this message translates to:
-  /// **'This Party Pass is no longer valid. Restore purchases, or contact support if you think this is a mistake.'**
-  String get partyPassErrorRevoked;
-
-  /// No description provided for @partyPassErrorGeneric.
-  ///
-  /// In en, this message translates to:
-  /// **'Something went wrong. Try again, or restore purchases.'**
-  String get partyPassErrorGeneric;
-
-  /// No description provided for @partyPassErrorInvalidLicense.
-  ///
-  /// In en, this message translates to:
-  /// **'That license key is not valid. Check the key and try again.'**
-  String get partyPassErrorInvalidLicense;
-
-  /// No description provided for @partyPassErrorLicenseMissing.
-  ///
-  /// In en, this message translates to:
-  /// **'The purchase completed, but the license was not returned. Restore the purchase or contact support.'**
-  String get partyPassErrorLicenseMissing;
-
-  /// No description provided for @partyPassErrorPurchaseExpired.
-  ///
-  /// In en, this message translates to:
-  /// **'This checkout expired. Start a new purchase.'**
-  String get partyPassErrorPurchaseExpired;
-
-  /// No description provided for @partyPassErrorPurchaseNotFound.
-  ///
-  /// In en, this message translates to:
-  /// **'No pending purchase was found. Start a new purchase.'**
-  String get partyPassErrorPurchaseNotFound;
-
-  /// No description provided for @partyPassErrorRateLimited.
-  ///
-  /// In en, this message translates to:
-  /// **'Too many attempts. Wait a moment and try again.'**
-  String get partyPassErrorRateLimited;
-
-  /// No description provided for @partyPassErrorCheckoutUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Checkout is not available right now. Try again later.'**
-  String get partyPassErrorCheckoutUnavailable;
-
-  /// No description provided for @partyPassErrorCheckoutOpenFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'The checkout page could not open. Try again, or enter your license key.'**
-  String get partyPassErrorCheckoutOpenFailed;
-
-  /// No description provided for @partyPassErrorNetwork.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not reach the purchase service. Check your connection and try again.'**
-  String get partyPassErrorNetwork;
-
-  /// No description provided for @partyPassRelayError.
-  ///
-  /// In en, this message translates to:
-  /// **'The relay could not verify this purchase right now. Direct play still works.'**
-  String get partyPassRelayError;
-
-  /// No description provided for @partyPassTerms.
-  ///
-  /// In en, this message translates to:
-  /// **'Terms'**
-  String get partyPassTerms;
-
-  /// No description provided for @partyPassPrivacy.
-  ///
-  /// In en, this message translates to:
-  /// **'Privacy'**
-  String get partyPassPrivacy;
-
-  /// partyPassLobbyButton
-  ///
-  /// In en, this message translates to:
-  /// **'Party Pass ({price})'**
-  String partyPassLobbyButton(String price);
-
-  /// No description provided for @partyPassLobbyActive.
-  ///
-  /// In en, this message translates to:
-  /// **'Party Pass Active'**
-  String get partyPassLobbyActive;
-
-  /// No description provided for @partyPassLoading.
-  ///
-  /// In en, this message translates to:
-  /// **'Checking your pass…'**
-  String get partyPassLoading;
-
   /// No description provided for @roomThemePickerTitle.
   ///
   /// In en, this message translates to:
@@ -3157,23 +2893,11 @@ abstract class AppLocalizations {
   /// **'Pub / Kroeg Mode'**
   String get roomThemePubKroeg;
 
-  /// No description provided for @roomThemePremium.
-  ///
-  /// In en, this message translates to:
-  /// **'Party Pass'**
-  String get roomThemePremium;
-
   /// No description provided for @roomThemeSelected.
   ///
   /// In en, this message translates to:
   /// **'Selected'**
   String get roomThemeSelected;
-
-  /// No description provided for @roomThemeLocked.
-  ///
-  /// In en, this message translates to:
-  /// **'Unlock the Party Pass to share this theme'**
-  String get roomThemeLocked;
 
   /// No description provided for @lobbyThemeLabel.
   ///
@@ -3198,12 +2922,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ready'**
   String get lobbySoundboardOn;
-
-  /// No description provided for @lobbySoundboardOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Optional'**
-  String get lobbySoundboardOff;
 
   /// No description provided for @relayStatusLocal.
   ///
@@ -3265,12 +2983,6 @@ abstract class AppLocalizations {
   /// **'Wait {seconds}s'**
   String soundboardCooldown(int seconds);
 
-  /// No description provided for @soundboardLocked.
-  ///
-  /// In en, this message translates to:
-  /// **'The live soundboard is part of the Party Pass.'**
-  String get soundboardLocked;
-
   /// No description provided for @soundVineBoom.
   ///
   /// In en, this message translates to:
@@ -3322,7 +3034,7 @@ abstract class AppLocalizations {
   /// No description provided for @firewallBody.
   ///
   /// In en, this message translates to:
-  /// **'Pick how you want to join this room:'**
+  /// **'Direct peer-to-peer connection was blocked by the network. Pick a free option below:'**
   String get firewallBody;
 
   /// No description provided for @firewallFreeBadge.
@@ -3355,24 +3067,6 @@ abstract class AppLocalizations {
   /// **'OPTIONAL'**
   String get firewallOptionalBadge;
 
-  /// No description provided for @firewallPassCardTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Play from anywhere'**
-  String get firewallPassCardTitle;
-
-  /// No description provided for @firewallPassCardBody.
-  ///
-  /// In en, this message translates to:
-  /// **'On mobile data or another Wi-Fi? Party Pass lets you join online.'**
-  String get firewallPassCardBody;
-
-  /// No description provided for @firewallUnlockAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Get Party Pass'**
-  String get firewallUnlockAction;
-
   /// No description provided for @firewallRelayDownTitle.
   ///
   /// In en, this message translates to:
@@ -3382,38 +3076,8 @@ abstract class AppLocalizations {
   /// No description provided for @firewallRelayDownBody.
   ///
   /// In en, this message translates to:
-  /// **'Your Party Pass is active, but the server did not respond. Check your internet and try again, or use the same Wi-Fi.'**
+  /// **'The free public relay is unavailable right now. Check your internet and try again, use the same Wi-Fi, or enter your own relay.'**
   String get firewallRelayDownBody;
-
-  /// No description provided for @firewallRetryAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Try again'**
-  String get firewallRetryAction;
-
-  /// No description provided for @firewallUseWifiAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Use same Wi-Fi'**
-  String get firewallUseWifiAction;
-
-  /// No description provided for @settingsPartyPassTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'WhoTook Party Pass'**
-  String get settingsPartyPassTitle;
-
-  /// No description provided for @settingsPartyPassActive.
-  ///
-  /// In en, this message translates to:
-  /// **'Active on this device'**
-  String get settingsPartyPassActive;
-
-  /// No description provided for @settingsPartyPassInactive.
-  ///
-  /// In en, this message translates to:
-  /// **'Play Anywhere, soundboard and shared themes'**
-  String get settingsPartyPassInactive;
 
   /// No description provided for @errorRelayUnavailable.
   ///
@@ -3445,18 +3109,6 @@ abstract class AppLocalizations {
   /// **'Apply Theme to Room'**
   String get roomThemeApply;
 
-  /// No description provided for @roomThemeUnlockPass.
-  ///
-  /// In en, this message translates to:
-  /// **'Unlock Party Pass ({price}) to use in match'**
-  String roomThemeUnlockPass(String price);
-
-  /// No description provided for @roomThemeRevert.
-  ///
-  /// In en, this message translates to:
-  /// **'Revert'**
-  String get roomThemeRevert;
-
   /// No description provided for @roomThemeApplied.
   ///
   /// In en, this message translates to:
@@ -3472,20 +3124,8 @@ abstract class AppLocalizations {
   /// No description provided for @firewallQuotaBody.
   ///
   /// In en, this message translates to:
-  /// **'Your daily Party Pass relay limit is used up. Play for free on the same Wi-Fi or hotspot, or try again later.'**
+  /// **'This network used its free daily online relay games. Play unlimited for free on the same Wi-Fi or hotspot, or use a self-hosted relay.'**
   String get firewallQuotaBody;
-
-  /// No description provided for @firewallVerificationTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not verify Party Pass'**
-  String get firewallVerificationTitle;
-
-  /// No description provided for @firewallVerificationBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Restore your purchase in the Party Pass menu, or join on the same Wi-Fi for free.'**
-  String get firewallVerificationBody;
 
   /// Reset time for the daily relay allowance
   ///
@@ -3510,12 +3150,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try again after {time}'**
   String firewallBusyReset(String time);
-
-  /// No description provided for @firewallRetryNow.
-  ///
-  /// In en, this message translates to:
-  /// **'Retry now'**
-  String get firewallRetryNow;
 
   /// No description provided for @errorHostStarting.
   ///
@@ -3847,12 +3481,6 @@ abstract class AppLocalizations {
   /// **'Your own sabotage. Waiting for votes.'**
   String get memeYourOwn;
 
-  /// No description provided for @partyPassUnlockNoPrice.
-  ///
-  /// In en, this message translates to:
-  /// **'Unlock Forever'**
-  String get partyPassUnlockNoPrice;
-
   /// No description provided for @waitingPlayersNextGame.
   ///
   /// In en, this message translates to:
@@ -4068,18 +3696,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove sticker'**
   String get sabotageStickerDelete;
-
-  /// No description provided for @partyPassLobbyOptionalTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Optional: Play online & soundboard'**
-  String get partyPassLobbyOptionalTitle;
-
-  /// No description provided for @partyPassLobbyOptionalBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Same Wi-Fi or hotspot is always free.'**
-  String get partyPassLobbyOptionalBody;
 
   /// No description provided for @onboardingOfflineTitle.
   ///
@@ -5161,29 +4777,11 @@ abstract class AppLocalizations {
   /// **'Show themes'**
   String get roomThemeShowList;
 
-  /// No description provided for @soundboardPreviewHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Preview mode: tap a pad to hear it locally. With Party Pass everyone hears it live.'**
-  String get soundboardPreviewHint;
-
-  /// No description provided for @soundboardPreviewBadge.
-  ///
-  /// In en, this message translates to:
-  /// **'PREVIEW'**
-  String get soundboardPreviewBadge;
-
   /// No description provided for @soundboardLobbyTitle.
   ///
   /// In en, this message translates to:
   /// **'Live Soundboard'**
   String get soundboardLobbyTitle;
-
-  /// Button to unlock Party Pass from the lobby soundboard preview
-  ///
-  /// In en, this message translates to:
-  /// **'Unlock with Party Pass ({price})'**
-  String soundboardUnlockButton(String price);
 
   /// No description provided for @captionMatchYourOwn.
   ///
@@ -5214,6 +4812,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not share the image.'**
   String get creationShareFailed;
+
+  /// No description provided for @firewallGlobalQuotaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Online relay limit reached'**
+  String get firewallGlobalQuotaTitle;
+
+  /// No description provided for @firewallGlobalQuotaBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The free shared relay reached its capacity cap for now. Play unlimited for free on the same Wi-Fi or hotspot, or use a self-hosted relay.'**
+  String get firewallGlobalQuotaBody;
+
+  /// No description provided for @firewallSelfHostAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Use self-hosted relay'**
+  String get firewallSelfHostAction;
 }
 
 class _AppLocalizationsDelegate

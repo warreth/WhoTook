@@ -993,7 +993,7 @@ enum AppLanguage { system, english, dutch }
 
 enum ConnectionMode { localLan, webrtcP2p, webrtcTurn, offlineLoopback }
 
-/// Wire id for the free theme. Premium ids live in room_theme.dart.
+/// Wire id for the default theme. All room theme ids live in room_theme.dart.
 const String kDefaultRoomThemeId = 'classic_party';
 
 /// Normalizes a nickname for local blocklist matching.

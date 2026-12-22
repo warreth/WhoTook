@@ -138,7 +138,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingFreeBody =>
-      'Play Anywhere is optional, for friends on mobile data or another Wi-Fi. It comes with the Party Pass.';
+      'WhoTook is completely free with no accounts, ads, or in-app purchases. Same Wi-Fi play is unlimited, and free online play uses a fair-use relay.';
 
   @override
   String get yourName => 'Your name';
@@ -1636,168 +1636,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get memeNoMemes => 'No memes this round.';
 
   @override
-  String get partyPassTitle => 'WhoTook Party Pass';
-
-  @override
-  String get partyPassSubtitle => 'One payment. Every party feature, forever.';
-
-  @override
-  String get partyPassPerkRelayTitle => 'Play Anywhere';
-
-  @override
-  String get partyPassPerkRelayBody =>
-      'Friends on mobile data or another Wi-Fi join through our encrypted relay. Same Wi-Fi is always free. The relay has a daily limit.';
-
-  @override
-  String get partyPassPerkSoundboardTitle => 'Live soundboard';
-
-  @override
-  String get partyPassPerkSoundboardBody =>
-      'Drop Airhorn, Vine Boom and more during rounds. Everyone in the room hears it.';
-
-  @override
-  String get partyPassPerkThemesTitle => 'Shared room themes';
-
-  @override
-  String get partyPassPerkThemesBody =>
-      'Pick a premium theme and every friend\'s phone switches with you for the whole match.';
-
-  @override
-  String partyPassUnlockButton(String price) {
-    return 'Unlock Forever, $price';
-  }
-
-  @override
-  String get partyPassRestore => 'Restore purchases';
-
-  @override
-  String get partyPassRestoreHint =>
-      'Already bought it? Restore it on this device.';
-
-  @override
-  String get partyPassActiveBadge => 'Party Pass Active';
-
-  @override
-  String get partyPassActiveBody =>
-      'Play Anywhere, the soundboard and shared themes are unlocked on this device.';
-
-  @override
-  String partyPassFairUse(int remaining, int limit) {
-    return '$remaining of $limit relay matches left today';
-  }
-
-  @override
-  String get partyPassStoreUnavailable =>
-      'The store is not available in this build. Install WhoTook from the App Store or Google Play to buy or restore the Party Pass.';
-
-  @override
-  String get partyPassStoreButton => 'Get the store version';
-
-  @override
-  String get partyPassPaddleUnavailable =>
-      'Online checkout is unavailable right now. You can still enter a license key.';
-
-  @override
-  String get partyPassLicenseButton => 'I have a license key';
-
-  @override
-  String get partyPassLicenseTitle => 'Enter your Party Pass license';
-
-  @override
-  String get partyPassLicenseHint =>
-      'WT-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX';
-
-  @override
-  String get partyPassLicenseApply => 'Unlock Party Pass';
-
-  @override
-  String get partyPassRestoreHintPaddle =>
-      'Already bought it? Restore the purchase or enter the license key.';
-
-  @override
-  String get partyPassCustomTurn => 'Use your own TURN server';
-
-  @override
-  String get partyPassPurchasePending => 'Waiting for the purchase to confirm…';
-
-  @override
-  String get partyPassErrorCanceled =>
-      'Purchase canceled. Nothing was charged.';
-
-  @override
-  String get partyPassErrorUnavailable =>
-      'The store is not available right now. Try again in a moment.';
-
-  @override
-  String get partyPassErrorProduct =>
-      'The Party Pass product is not available in this store yet.';
-
-  @override
-  String get partyPassErrorRestoreEmpty =>
-      'No previous Party Pass purchase was found on this account.';
-
-  @override
-  String get partyPassErrorRevoked =>
-      'This Party Pass is no longer valid. Restore purchases, or contact support if you think this is a mistake.';
-
-  @override
-  String get partyPassErrorGeneric =>
-      'Something went wrong. Try again, or restore purchases.';
-
-  @override
-  String get partyPassErrorInvalidLicense =>
-      'That license key is not valid. Check the key and try again.';
-
-  @override
-  String get partyPassErrorLicenseMissing =>
-      'The purchase completed, but the license was not returned. Restore the purchase or contact support.';
-
-  @override
-  String get partyPassErrorPurchaseExpired =>
-      'This checkout expired. Start a new purchase.';
-
-  @override
-  String get partyPassErrorPurchaseNotFound =>
-      'No pending purchase was found. Start a new purchase.';
-
-  @override
-  String get partyPassErrorRateLimited =>
-      'Too many attempts. Wait a moment and try again.';
-
-  @override
-  String get partyPassErrorCheckoutUnavailable =>
-      'Checkout is not available right now. Try again later.';
-
-  @override
-  String get partyPassErrorCheckoutOpenFailed =>
-      'The checkout page could not open. Try again, or enter your license key.';
-
-  @override
-  String get partyPassErrorNetwork =>
-      'Could not reach the purchase service. Check your connection and try again.';
-
-  @override
-  String get partyPassRelayError =>
-      'The relay could not verify this purchase right now. Direct play still works.';
-
-  @override
-  String get partyPassTerms => 'Terms';
-
-  @override
-  String get partyPassPrivacy => 'Privacy';
-
-  @override
-  String partyPassLobbyButton(String price) {
-    return 'Party Pass ($price)';
-  }
-
-  @override
-  String get partyPassLobbyActive => 'Party Pass Active';
-
-  @override
-  String get partyPassLoading => 'Checking your pass…';
-
-  @override
   String get roomThemePickerTitle => 'Room theme';
 
   @override
@@ -1820,13 +1658,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roomThemePubKroeg => 'Pub / Kroeg Mode';
 
   @override
-  String get roomThemePremium => 'Party Pass';
-
-  @override
   String get roomThemeSelected => 'Selected';
-
-  @override
-  String get roomThemeLocked => 'Unlock the Party Pass to share this theme';
 
   @override
   String get lobbyThemeLabel => 'Theme';
@@ -1839,9 +1671,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lobbySoundboardOn => 'Ready';
-
-  @override
-  String get lobbySoundboardOff => 'Optional';
 
   @override
   String get relayStatusLocal => 'Same Wi-Fi';
@@ -1876,10 +1705,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get soundboardLocked =>
-      'The live soundboard is part of the Party Pass.';
-
-  @override
   String get soundVineBoom => 'Vine Boom';
 
   @override
@@ -1906,7 +1731,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get firewallTitle => 'Could not connect directly';
 
   @override
-  String get firewallBody => 'Pick how you want to join this room:';
+  String get firewallBody =>
+      'Direct peer-to-peer connection was blocked by the network. Pick a free option below:';
 
   @override
   String get firewallFreeBadge => 'FREE';
@@ -1925,37 +1751,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get firewallOptionalBadge => 'OPTIONAL';
 
   @override
-  String get firewallPassCardTitle => 'Play from anywhere';
-
-  @override
-  String get firewallPassCardBody =>
-      'On mobile data or another Wi-Fi? Party Pass lets you join online.';
-
-  @override
-  String get firewallUnlockAction => 'Get Party Pass';
-
-  @override
   String get firewallRelayDownTitle => 'Could not reach the relay';
 
   @override
   String get firewallRelayDownBody =>
-      'Your Party Pass is active, but the server did not respond. Check your internet and try again, or use the same Wi-Fi.';
-
-  @override
-  String get firewallRetryAction => 'Try again';
-
-  @override
-  String get firewallUseWifiAction => 'Use same Wi-Fi';
-
-  @override
-  String get settingsPartyPassTitle => 'WhoTook Party Pass';
-
-  @override
-  String get settingsPartyPassActive => 'Active on this device';
-
-  @override
-  String get settingsPartyPassInactive =>
-      'Play Anywhere, soundboard and shared themes';
+      'The free public relay is unavailable right now. Check your internet and try again, use the same Wi-Fi, or enter your own relay.';
 
   @override
   String get errorRelayUnavailable =>
@@ -1977,14 +1777,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roomThemeApply => 'Apply Theme to Room';
 
   @override
-  String roomThemeUnlockPass(String price) {
-    return 'Unlock Party Pass ($price) to use in match';
-  }
-
-  @override
-  String get roomThemeRevert => 'Revert';
-
-  @override
   String get roomThemeApplied => 'Theme applied to the room';
 
   @override
@@ -1992,14 +1784,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get firewallQuotaBody =>
-      'Your daily Party Pass relay limit is used up. Play for free on the same Wi-Fi or hotspot, or try again later.';
-
-  @override
-  String get firewallVerificationTitle => 'Could not verify Party Pass';
-
-  @override
-  String get firewallVerificationBody =>
-      'Restore your purchase in the Party Pass menu, or join on the same Wi-Fi for free.';
+      'This network used its free daily online relay games. Play unlimited for free on the same Wi-Fi or hotspot, or use a self-hosted relay.';
 
   @override
   String firewallQuotaReset(String time) {
@@ -2017,9 +1802,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String firewallBusyReset(String time) {
     return 'Try again after $time';
   }
-
-  @override
-  String get firewallRetryNow => 'Retry now';
 
   @override
   String get errorHostStarting =>
@@ -2202,9 +1984,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get memeYourOwn => 'Your own sabotage. Waiting for votes.';
 
   @override
-  String get partyPassUnlockNoPrice => 'Unlock Forever';
-
-  @override
   String waitingPlayersNextGame(int count) {
     return '$count waiting for the next game';
   }
@@ -2330,14 +2109,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sabotageStickerDelete => 'Remove sticker';
-
-  @override
-  String get partyPassLobbyOptionalTitle =>
-      'Optional: Play online & soundboard';
-
-  @override
-  String get partyPassLobbyOptionalBody =>
-      'Same Wi-Fi or hotspot is always free.';
 
   @override
   String get onboardingOfflineTitle => 'Play anywhere, even completely offline';
@@ -2994,19 +2765,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roomThemeShowList => 'Show themes';
 
   @override
-  String get soundboardPreviewHint =>
-      'Preview mode: tap a pad to hear it locally. With Party Pass everyone hears it live.';
-
-  @override
-  String get soundboardPreviewBadge => 'PREVIEW';
-
-  @override
   String get soundboardLobbyTitle => 'Live Soundboard';
-
-  @override
-  String soundboardUnlockButton(String price) {
-    return 'Unlock with Party Pass ($price)';
-  }
 
   @override
   String get captionMatchYourOwn => 'Your own combo. Waiting for votes.';
@@ -3022,4 +2781,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get creationShareFailed => 'Could not share the image.';
+
+  @override
+  String get firewallGlobalQuotaTitle => 'Online relay limit reached';
+
+  @override
+  String get firewallGlobalQuotaBody =>
+      'The free shared relay reached its capacity cap for now. Play unlimited for free on the same Wi-Fi or hotspot, or use a self-hosted relay.';
+
+  @override
+  String get firewallSelfHostAction => 'Use self-hosted relay';
 }

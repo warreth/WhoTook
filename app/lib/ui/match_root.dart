@@ -11,7 +11,6 @@ import '../features/zoom_out/zoom_out_screen.dart';
 import '../core/diagnostics/bug_report_service.dart';
 import '../core/audio/soundboard_service.dart';
 import '../core/models/models.dart';
-import '../core/party_pass/party_pass_controller.dart';
 import '../core/theme/game_skin.dart';
 import '../l10n/l10n.dart';
 import '../core/theme/whotook_theme.dart';
@@ -59,7 +58,6 @@ class _MatchRootState extends ConsumerState<MatchRoot>
   String? _diagnosticKey;
   Size? _lastScreenSize;
   AppSettings? _lastSettings;
-  bool? _lastPartyPassActive;
   Locale? _lastLocale;
 
   @override
@@ -219,11 +217,6 @@ class _MatchRootState extends ConsumerState<MatchRoot>
           inRoom: state.roomId != null,
         ),
       );
-    }
-    final partyPassActive = ref.watch(partyPassProvider).value?.active ?? false;
-    if (partyPassActive != _lastPartyPassActive) {
-      _lastPartyPassActive = partyPassActive;
-      coordinator.updatePartyPass(active: partyPassActive);
     }
     final locale = Localizations.localeOf(context);
     if (locale != _lastLocale) {

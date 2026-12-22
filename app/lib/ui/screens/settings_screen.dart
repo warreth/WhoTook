@@ -6,7 +6,6 @@ import 'package:photo_manager/photo_manager.dart';
 
 import '../../core/audio/game_audio_service.dart';
 import '../../core/avatars.dart';
-import '../../core/party_pass/party_pass_controller.dart';
 import '../../core/constants.dart';
 import '../../core/links.dart';
 import '../../core/media/photo_service.dart';
@@ -17,7 +16,6 @@ import '../../state/providers.dart';
 import '../widgets/avatar_editor.dart';
 import '../widgets/common.dart';
 import '../widgets/game_background.dart';
-import '../widgets/party_pass_sheet.dart';
 import '../widgets/report_issue_button.dart';
 import '../widgets/safety_controls.dart';
 import 'advanced_settings_screen.dart';
@@ -450,34 +448,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ),
                     ),
                   ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.s24),
-              SectionLabel(l10n.settingsPartyPassTitle),
-              SurfaceCard(
-                padding: EdgeInsets.zero,
-                child: ListTile(
-                  minTileHeight: 64,
-                  leading: Icon(
-                    Icons.workspace_premium,
-                    size: 20,
-                    color: colors.accent,
-                  ),
-                  title: Text(
-                    l10n.settingsPartyPassTitle,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  subtitle: Text(
-                    ref.watch(partyPassProvider).value?.active ?? false
-                        ? l10n.settingsPartyPassActive
-                        : l10n.settingsPartyPassInactive,
-                    style: TextStyle(fontSize: 12, color: colors.ink2),
-                  ),
-                  trailing: const Icon(Icons.chevron_right, size: 20),
-                  onTap: () => unawaited(showPartyPassSheet(context)),
                 ),
               ),
               const SizedBox(height: AppSpacing.s24),

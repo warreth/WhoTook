@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/models/models.dart';
 import '../core/navigation.dart';
-import '../core/party_pass/room_theme.dart';
+import '../core/theme/room_theme.dart';
 import '../l10n/l10n.dart';
 import '../core/theme/whotook_theme.dart';
 import '../state/providers.dart';

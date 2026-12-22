@@ -18,7 +18,7 @@ void main() {
     );
   }, skip: _ffossDefine ? false : 'run with --dart-define=FFOSS_BUILD=true');
 
-  test('iOS receipts keep store billing, sideloaded builds get Paddle', () {
+  test('iOS receipts distinguish store builds from sideloaded builds', () {
     expect(
       resolveAppDistribution(
         ffoss: true,
@@ -73,7 +73,7 @@ void main() {
     );
   });
 
-  test('FFOSS and legacy direct flags open Paddle on Android', () {
+  test('FFOSS and legacy direct flags mark Android as direct distribution', () {
     for (final ffoss in <bool>[true]) {
       expect(
         resolveAppDistribution(
@@ -105,7 +105,7 @@ void main() {
     );
   });
 
-  test('web is always the direct Paddle surface', () {
+  test('web is always the direct distribution surface', () {
     expect(
       resolveAppDistribution(
         ffoss: false,

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:whotook/core/party_pass/room_theme.dart';
+import 'package:whotook/core/theme/room_theme.dart';
 
 double _ratio(Color a, Color b) {
   final l1 = a.computeLuminance();
@@ -22,10 +22,9 @@ void main() {
     expect(RoomThemeId.fromWire(null), RoomThemeId.classicParty);
   });
 
-  test('only Classic is free and the others own their brightness', () {
-    expect(RoomThemeId.classicParty.premium, isFalse);
+  test('Classic follows system brightness and the others own their brightness', () {
     expect(RoomThemeId.classicParty.forcedBrightness, isNull);
-    for (final theme in RoomThemeId.values.where((value) => value.premium)) {
+    for (final theme in RoomThemeId.values.where((value) => !value.isClassic)) {
       expect(theme.forcedBrightness, isNotNull, reason: theme.wireId);
     }
   });
@@ -72,9 +71,9 @@ void main() {
     }
   });
 
-  test('the premium palettes are visually distinct from Classic', () {
+  test('the other room palettes are visually distinct from Classic', () {
     final classic = RoomThemeId.classicParty.palette(Brightness.light);
-    for (final theme in RoomThemeId.values.where((value) => value.premium)) {
+    for (final theme in RoomThemeId.values.where((value) => !value.isClassic)) {
       final palette = theme.palette(theme.forcedBrightness!);
       expect(palette.bg, isNot(classic.bg), reason: theme.wireId);
       expect(palette.accent, isNot(classic.accent), reason: theme.wireId);

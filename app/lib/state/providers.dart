@@ -4,11 +4,10 @@ import '../core/media/photo_service.dart';
 import '../core/media/playtest_photo_library.dart';
 import '../core/playtest_config.dart';
 import '../core/models/models.dart';
-import '../core/party_pass/room_theme.dart';
+import '../core/theme/room_theme.dart';
 import '../core/storage/last_room_repository.dart';
 import '../core/storage/settings_repository.dart';
 import '../core/app_info.dart';
-import '../core/party_pass/party_pass_controller.dart';
 import '../state/match_coordinator.dart';
 
 final settingsRepositoryProvider = Provider<SettingsRepository>(
@@ -56,7 +55,6 @@ final matchCoordinatorProvider = Provider<MatchCoordinator>((ref) {
     settings: ref.watch(settingsRepositoryProvider),
     appVersion: info.version,
     appBuild: info.build,
-    turnRelay: () => ref.read(partyPassProvider.notifier).relayAttempt(),
   );
   ref.onDispose(coordinator.dispose);
   return coordinator;

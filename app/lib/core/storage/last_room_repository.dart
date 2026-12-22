@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../party_pass/room_theme.dart';
+import '../theme/room_theme.dart';
 
 const String kLastRoomStorageKey = 'whotook.last_room.v1';
 

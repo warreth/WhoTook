@@ -8,7 +8,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/constants.dart';
 import '../core/diagnostics/bug_report_service.dart';
 import '../core/models/models.dart';
-import '../core/party_pass/party_pass_controller.dart';
 import '../core/storage/last_room_repository.dart';
 import '../core/storage/settings_repository.dart';
 import '../state/match_coordinator.dart';
@@ -460,10 +459,4 @@ class DemoAppSettingsController extends AppSettingsController {
   Future<void> apply(AppSettings Function(AppSettings current) change) async {
     state = AsyncData(change(state.value ?? initial));
   }
-}
-
-/// The demo does not touch billing or the relay.
-class DemoPartyPassController extends PartyPassController {
-  @override
-  Future<PartyPassState> build() async => const PartyPassState(loading: false);
 }

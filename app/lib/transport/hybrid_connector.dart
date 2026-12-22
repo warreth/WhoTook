@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import '../core/models/models.dart';
-import '../core/party_pass/turn_relay_client.dart';
 import '../core/qr/invite_codec.dart';
 import '../core/storage/settings_repository.dart';
 import 'game_transport.dart';
@@ -26,7 +25,6 @@ class HybridConnector {
     LocalClientFactory? localClientFactory,
     OnlineClientFactory? onlineClientFactory,
     this._iceClient,
-    this._turnRelay,
     MdnsDiscoverer? mdnsDiscoverer,
     this.localProbeTimeout = const Duration(milliseconds: 1500),
     this.localRetryDelay = const Duration(milliseconds: 1200),
@@ -44,7 +42,6 @@ class HybridConnector {
   final LocalClientFactory _localFactory;
   final OnlineClientFactory? _onlineFactory;
   final SignalingIceClient? _iceClient;
-  final Future<TurnRelayAttempt> Function()? _turnRelay;
   final MdnsDiscoverer _mdnsDiscoverer;
   final Duration localProbeTimeout;
   final Duration localRetryDelay;
@@ -207,7 +204,6 @@ class HybridConnector {
         _iceClient ??
         SignalingIceClient(
           signalingUrl: _signalingUrl(invite, settings),
-          turnRelay: _turnRelay,
         );
     return WebRtcClientTransport(
       invite: invite,

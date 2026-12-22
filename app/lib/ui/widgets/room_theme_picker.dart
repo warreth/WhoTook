@@ -4,13 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/models/models.dart';
-import '../../core/party_pass/party_pass_controller.dart';
-import '../../core/party_pass/room_theme.dart';
+import '../../core/theme/room_theme.dart';
 import '../../core/theme/whotook_theme.dart';
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
 import 'game_widgets.dart';
-import 'party_pass_sheet.dart';
 
 Future<void> showRoomThemePicker(BuildContext context) {
   return showModalBottomSheet<void>(
@@ -75,8 +73,7 @@ class _RoomThemePickerSheetState extends ConsumerState<RoomThemePickerSheet> {
     }
   }
 
-  Future<void> _apply(RoomThemeId theme, bool unlocked) async {
-    if (!unlocked) return;
+  Future<void> _apply(RoomThemeId theme) async {
     final coordinator = ref.read(matchCoordinatorProvider);
     _applied = true;
     _previewNotifier.set(null);
@@ -87,26 +84,14 @@ class _RoomThemePickerSheetState extends ConsumerState<RoomThemePickerSheet> {
         .showSnackBar(SnackBar(content: Text(context.l10n.roomThemeApplied)));
   }
 
-  Future<void> _unlock(RoomThemeId theme) async {
-    await _revert();
-    if (!mounted) return;
-    await showPartyPassSheet(context);
-    if (!mounted) return;
-    final active = ref.read(partyPassProvider).value?.active ?? false;
-    if (active) await _apply(theme, true);
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = WhoTookColors.of(context);
     final l10n = context.l10n;
     final coordinator = ref.read(matchCoordinatorProvider);
     final state = ref.watch(matchStateProvider).value ?? coordinator.state;
-    final pass = ref.watch(partyPassProvider).value ?? const PartyPassState();
     final selected = RoomThemeId.fromWire(state.roomThemeId);
     final preview = _preview;
-    final previewUnlocked =
-        preview != null && (!preview.premium || pass.active);
 
     ref.listen(matchStateProvider, (previous, next) {
       final value = next.value;
@@ -117,17 +102,11 @@ class _RoomThemePickerSheetState extends ConsumerState<RoomThemePickerSheet> {
       }
     });
 
-    final price = pass.priceLabel ?? '€2.99';
-
     if (preview != null && _inspectingFullScreen) {
       return _FullscreenPreviewDock(
         theme: preview,
-        unlocked: previewUnlocked,
-        price: price,
         onShowList: () => setState(() => _inspectingFullScreen = false),
-        onApply: () => _apply(preview, previewUnlocked),
-        onUnlock: () => _unlock(preview),
-        onRevert: _revert,
+        onApply: () => _apply(preview),
       );
     }
 
@@ -214,7 +193,6 @@ class _RoomThemePickerSheetState extends ConsumerState<RoomThemePickerSheet> {
                                   theme: theme,
                                   selected: theme == selected,
                                   previewing: theme == preview,
-                                  unlocked: !theme.premium || pass.active,
                                   onTap: () => _showPreview(theme),
                                 ),
                                 if (theme != RoomThemeId.values.last)
@@ -231,13 +209,9 @@ class _RoomThemePickerSheetState extends ConsumerState<RoomThemePickerSheet> {
               if (preview != null)
                 _PreviewBanner(
                   theme: preview,
-                  unlocked: previewUnlocked,
-                  price: price,
                   onInspectFullScreen: () =>
                       setState(() => _inspectingFullScreen = true),
-                  onApply: () => _apply(preview, previewUnlocked),
-                  onUnlock: () => _unlock(preview),
-                  onRevert: _revert,
+                  onApply: () => _apply(preview),
                 ),
             ],
           ),
@@ -252,14 +226,12 @@ class _ThemePreviewCard extends StatelessWidget {
     required this.theme,
     required this.selected,
     required this.previewing,
-    required this.unlocked,
     required this.onTap,
   });
 
   final RoomThemeId theme;
   final bool selected;
   final bool previewing;
-  final bool unlocked;
   final VoidCallback onTap;
 
   @override
@@ -274,10 +246,7 @@ class _ThemePreviewCard extends StatelessWidget {
       selected: active,
       label: [
         roomThemeLabel(l10n, theme),
-        if (theme.premium)
-          unlocked ? l10n.roomThemePremium : l10n.roomThemeLocked
-        else
-          l10n.roomThemeFree,
+        l10n.roomThemeFree,
         if (selected) l10n.roomThemeSelected,
       ].join(', '),
       child: GestureDetector(
@@ -421,9 +390,7 @@ class _ThemePreviewCard extends StatelessWidget {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: active
-                              ? palette.accent
-                              : (unlocked ? palette.card : palette.ink),
+                          color: active ? palette.accent : palette.card,
                           borderRadius: BorderRadius.circular(999),
                           border: Border.all(color: palette.ink, width: 1.4),
                         ),
@@ -431,11 +398,9 @@ class _ThemePreviewCard extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: <Widget>[
                             Icon(
-                              unlocked ? Icons.check : Icons.lock,
+                              Icons.check,
                               size: 11,
-                              color: active || !unlocked
-                                  ? (active ? palette.onAccent : palette.bg)
-                                  : palette.ink,
+                              color: active ? palette.onAccent : palette.ink,
                             ),
                             if (active) ...<Widget>[
                               const SizedBox(width: 3),
@@ -493,9 +458,9 @@ class _ThemePreviewCard extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            theme.premium
-                                ? roomThemeBlurb(l10n, theme)
-                                : l10n.roomThemeFree,
+                            theme.isClassic
+                                ? l10n.roomThemeFree
+                                : roomThemeBlurb(l10n, theme),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -517,9 +482,6 @@ class _ThemePreviewCard extends StatelessWidget {
     );
   }
 }
-
-String roomThemeLockedLabel(AppLocalizations l10n, RoomThemeId theme) =>
-    '${roomThemeBlurb(l10n, theme)} · ${l10n.roomThemeLocked}';
 
 class _ThemePatternPainter extends CustomPainter {
   const _ThemePatternPainter({
@@ -616,21 +578,13 @@ class _ThemePatternPainter extends CustomPainter {
 class _PreviewBanner extends StatelessWidget {
   const _PreviewBanner({
     required this.theme,
-    required this.unlocked,
-    required this.price,
     required this.onInspectFullScreen,
     required this.onApply,
-    required this.onUnlock,
-    required this.onRevert,
   });
 
   final RoomThemeId theme;
-  final bool unlocked;
-  final String price;
   final VoidCallback onInspectFullScreen;
   final VoidCallback onApply;
-  final VoidCallback onUnlock;
-  final VoidCallback onRevert;
 
   @override
   Widget build(BuildContext context) {
@@ -694,24 +648,12 @@ class _PreviewBanner extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.s8),
-          if (unlocked)
-            GameButton(
-              label: l10n.roomThemeApply,
-              onPressed: onApply,
-              fullWidth: true,
-              icon: Icons.check,
-            )
-          else ...<Widget>[
-            GameButton(
-              label: l10n.roomThemeUnlockPass(price),
-              onPressed: onUnlock,
-              fullWidth: true,
-              variant: GameButtonVariant.gold,
-              icon: Icons.lock_open,
-            ),
-            const SizedBox(height: AppSpacing.s8),
-            TextButton(onPressed: onRevert, child: Text(l10n.roomThemeRevert)),
-          ],
+          GameButton(
+            label: l10n.roomThemeApply,
+            onPressed: onApply,
+            fullWidth: true,
+            icon: Icons.check,
+          ),
         ],
       ),
     );
@@ -721,21 +663,13 @@ class _PreviewBanner extends StatelessWidget {
 class _FullscreenPreviewDock extends StatelessWidget {
   const _FullscreenPreviewDock({
     required this.theme,
-    required this.unlocked,
-    required this.price,
     required this.onShowList,
     required this.onApply,
-    required this.onUnlock,
-    required this.onRevert,
   });
 
   final RoomThemeId theme;
-  final bool unlocked;
-  final String price;
   final VoidCallback onShowList;
   final VoidCallback onApply;
-  final VoidCallback onUnlock;
-  final VoidCallback onRevert;
 
   @override
   Widget build(BuildContext context) {
@@ -787,27 +721,12 @@ class _FullscreenPreviewDock extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.s8),
-            if (unlocked)
-              GameButton(
-                label: l10n.roomThemeApply,
-                onPressed: onApply,
-                fullWidth: true,
-                icon: Icons.check,
-              )
-            else ...<Widget>[
-              GameButton(
-                label: l10n.roomThemeUnlockPass(price),
-                onPressed: onUnlock,
-                fullWidth: true,
-                variant: GameButtonVariant.gold,
-                icon: Icons.lock_open,
-              ),
-              const SizedBox(height: 4),
-              TextButton(
-                onPressed: onRevert,
-                child: Text(l10n.roomThemeRevert),
-              ),
-            ],
+            GameButton(
+              label: l10n.roomThemeApply,
+              onPressed: onApply,
+              fullWidth: true,
+              icon: Icons.check,
+            ),
           ],
         ),
       ),

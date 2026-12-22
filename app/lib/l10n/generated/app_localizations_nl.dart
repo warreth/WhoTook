@@ -136,7 +136,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get onboardingFreeBody =>
-      'Speel overal is optioneel, voor vrienden op mobiele data of een ander wifi-netwerk. Het zit bij de Party Pass.';
+      'WhoTook is helemaal gratis, zonder accounts, advertenties of in-app aankopen. Spelen op dezelfde wifi is onbeperkt, en gratis online spelen gebruikt een fair-use relay.';
 
   @override
   String get yourName => 'Je naam';
@@ -1641,169 +1641,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get memeNoMemes => 'Geen memes deze ronde.';
 
   @override
-  String get partyPassTitle => 'WhoTook Party Pass';
-
-  @override
-  String get partyPassSubtitle =>
-      'Eén betaling. Alle feestfuncties, voor altijd.';
-
-  @override
-  String get partyPassPerkRelayTitle => 'Speel overal';
-
-  @override
-  String get partyPassPerkRelayBody =>
-      'Vrienden op mobiele data of een ander wifi-netwerk doen mee via onze versleutelde relay. Op dezelfde wifi is het altijd gratis. De relay heeft een dagelijkse limiet.';
-
-  @override
-  String get partyPassPerkSoundboardTitle => 'Live-soundboard';
-
-  @override
-  String get partyPassPerkSoundboardBody =>
-      'Laat Airhorn, Vine Boom en meer horen tijdens rondes. Iedereen in de kamer hoort het.';
-
-  @override
-  String get partyPassPerkThemesTitle => 'Gedeelde kamerthema\'s';
-
-  @override
-  String get partyPassPerkThemesBody =>
-      'Kies een premium thema en elke telefoon van je vrienden schakelt mee voor de hele wedstrijd.';
-
-  @override
-  String partyPassUnlockButton(String price) {
-    return 'Voor altijd ontgrendelen, $price';
-  }
-
-  @override
-  String get partyPassRestore => 'Aankopen herstellen';
-
-  @override
-  String get partyPassRestoreHint => 'Al gekocht? Herstel het op dit toestel.';
-
-  @override
-  String get partyPassActiveBadge => 'Party Pass actief';
-
-  @override
-  String get partyPassActiveBody =>
-      'Speel overal, het soundboard en gedeelde thema\'s zijn op dit toestel ontgrendeld.';
-
-  @override
-  String partyPassFairUse(int remaining, int limit) {
-    return '$remaining van $limit relaywedstrijden vandaag over';
-  }
-
-  @override
-  String get partyPassStoreUnavailable =>
-      'De winkel is niet beschikbaar in deze build. Installeer WhoTook via de App Store of Google Play om de Party Pass te kopen of te herstellen.';
-
-  @override
-  String get partyPassStoreButton => 'Haal de storeversie';
-
-  @override
-  String get partyPassPaddleUnavailable =>
-      'Online betalen is nu niet beschikbaar. Je kunt wel een licentiesleutel invoeren.';
-
-  @override
-  String get partyPassLicenseButton => 'Ik heb een licentiesleutel';
-
-  @override
-  String get partyPassLicenseTitle => 'Voer je Party Pass-licentie in';
-
-  @override
-  String get partyPassLicenseHint =>
-      'WT-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX';
-
-  @override
-  String get partyPassLicenseApply => 'Party Pass ontgrendelen';
-
-  @override
-  String get partyPassRestoreHintPaddle =>
-      'Al gekocht? Herstel de aankoop of voer de licentiesleutel in.';
-
-  @override
-  String get partyPassCustomTurn => 'Gebruik je eigen TURN-server';
-
-  @override
-  String get partyPassPurchasePending =>
-      'Wachten op bevestiging van de aankoop…';
-
-  @override
-  String get partyPassErrorCanceled =>
-      'Aankoop geannuleerd. Er is niets afgeschreven.';
-
-  @override
-  String get partyPassErrorUnavailable =>
-      'De winkel is nu niet beschikbaar. Probeer het zo opnieuw.';
-
-  @override
-  String get partyPassErrorProduct =>
-      'Het Party Pass-product is nog niet beschikbaar in deze winkel.';
-
-  @override
-  String get partyPassErrorRestoreEmpty =>
-      'Er is geen eerdere Party Pass-aankoop op dit account gevonden.';
-
-  @override
-  String get partyPassErrorRevoked =>
-      'Deze Party Pass is niet meer geldig. Herstel je aankopen, of neem contact op met support als dit niet klopt.';
-
-  @override
-  String get partyPassErrorGeneric =>
-      'Er ging iets mis. Probeer opnieuw of herstel je aankopen.';
-
-  @override
-  String get partyPassErrorInvalidLicense =>
-      'Die licentiesleutel is niet geldig. Controleer de sleutel en probeer opnieuw.';
-
-  @override
-  String get partyPassErrorLicenseMissing =>
-      'De aankoop is gelukt, maar de licentie werd niet teruggegeven. Herstel de aankoop of neem contact op met support.';
-
-  @override
-  String get partyPassErrorPurchaseExpired =>
-      'Deze checkout is verlopen. Start een nieuwe aankoop.';
-
-  @override
-  String get partyPassErrorPurchaseNotFound =>
-      'Er is geen openstaande aankoop gevonden. Start een nieuwe aankoop.';
-
-  @override
-  String get partyPassErrorRateLimited =>
-      'Te veel pogingen. Wacht even en probeer opnieuw.';
-
-  @override
-  String get partyPassErrorCheckoutUnavailable =>
-      'Betalen is nu niet beschikbaar. Probeer het later opnieuw.';
-
-  @override
-  String get partyPassErrorCheckoutOpenFailed =>
-      'De betaalpagina kon niet openen. Probeer opnieuw of voer je licentiesleutel in.';
-
-  @override
-  String get partyPassErrorNetwork =>
-      'Kon de betaaldienst niet bereiken. Controleer je verbinding en probeer opnieuw.';
-
-  @override
-  String get partyPassRelayError =>
-      'De relay kon deze aankoop nu niet verifiëren. Direct spelen werkt nog.';
-
-  @override
-  String get partyPassTerms => 'Voorwaarden';
-
-  @override
-  String get partyPassPrivacy => 'Privacy';
-
-  @override
-  String partyPassLobbyButton(String price) {
-    return 'Party Pass ($price)';
-  }
-
-  @override
-  String get partyPassLobbyActive => 'Party Pass actief';
-
-  @override
-  String get partyPassLoading => 'Je pass wordt gecontroleerd…';
-
-  @override
   String get roomThemePickerTitle => 'Kamerthema';
 
   @override
@@ -1826,14 +1663,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get roomThemePubKroeg => 'Bruin café';
 
   @override
-  String get roomThemePremium => 'Party Pass';
-
-  @override
   String get roomThemeSelected => 'Geselecteerd';
-
-  @override
-  String get roomThemeLocked =>
-      'Ontgrendel de Party Pass om dit thema te delen';
 
   @override
   String get lobbyThemeLabel => 'Thema';
@@ -1846,9 +1676,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get lobbySoundboardOn => 'Klaar';
-
-  @override
-  String get lobbySoundboardOff => 'Optioneel';
 
   @override
   String get relayStatusLocal => 'Zelfde wifi';
@@ -1883,9 +1710,6 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get soundboardLocked => 'Het live-soundboard hoort bij de Party Pass.';
-
-  @override
   String get soundVineBoom => 'Vine Boom';
 
   @override
@@ -1912,7 +1736,8 @@ class AppLocalizationsNl extends AppLocalizations {
   String get firewallTitle => 'Geen directe verbinding';
 
   @override
-  String get firewallBody => 'Kies hoe je wilt meedoen met deze kamer:';
+  String get firewallBody =>
+      'De directe verbinding werd geblokkeerd door het netwerk. Kies een gratis optie hieronder:';
 
   @override
   String get firewallFreeBadge => 'GRATIS';
@@ -1931,37 +1756,11 @@ class AppLocalizationsNl extends AppLocalizations {
   String get firewallOptionalBadge => 'OPTIONEEL';
 
   @override
-  String get firewallPassCardTitle => 'Speel op afstand';
-
-  @override
-  String get firewallPassCardBody =>
-      'Zit je op 4G/5G of op een andere wifi? Met de Party Pass speel je ook online.';
-
-  @override
-  String get firewallUnlockAction => 'Party Pass bekijken';
-
-  @override
   String get firewallRelayDownTitle => 'Kon niet online verbinden';
 
   @override
   String get firewallRelayDownBody =>
-      'Je Party Pass is actief, maar de server reageerde niet. Check je internet en probeer opnieuw, of speel via dezelfde wifi.';
-
-  @override
-  String get firewallRetryAction => 'Opnieuw proberen';
-
-  @override
-  String get firewallUseWifiAction => 'Via dezelfde wifi';
-
-  @override
-  String get settingsPartyPassTitle => 'WhoTook Party Pass';
-
-  @override
-  String get settingsPartyPassActive => 'Actief op dit toestel';
-
-  @override
-  String get settingsPartyPassInactive =>
-      'Speel overal, soundboard en gedeelde thema\'s';
+      'De gratis publieke relay is nu niet bereikbaar. Controleer je internet en probeer opnieuw, gebruik dezelfde wifi of stel je eigen relay in.';
 
   @override
   String get errorRelayUnavailable =>
@@ -1983,14 +1782,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get roomThemeApply => 'Toepassen op de kamer';
 
   @override
-  String roomThemeUnlockPass(String price) {
-    return 'Ontgrendel Party Pass ($price) om dit in de wedstrijd te gebruiken';
-  }
-
-  @override
-  String get roomThemeRevert => 'Terugzetten';
-
-  @override
   String get roomThemeApplied => 'Thema toegepast op de kamer';
 
   @override
@@ -1998,14 +1789,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get firewallQuotaBody =>
-      'Je dagelijkse Party Pass-tegoed is even op. Speel gratis via dezelfde wifi of hotspot, of probeer later opnieuw.';
-
-  @override
-  String get firewallVerificationTitle => 'Party Pass niet kunnen controleren';
-
-  @override
-  String get firewallVerificationBody =>
-      'Herstel je aankoop via het Party Pass-menu, of speel gratis via dezelfde wifi.';
+      'Dit netwerk heeft zijn gratis dagelijkse online relaypotjes gebruikt. Speel gratis en onbeperkt via dezelfde wifi of hotspot, of gebruik een eigen relay.';
 
   @override
   String firewallQuotaReset(String time) {
@@ -2023,9 +1807,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String firewallBusyReset(String time) {
     return 'Probeer opnieuw na $time';
   }
-
-  @override
-  String get firewallRetryNow => 'Nu opnieuw';
 
   @override
   String get errorHostStarting =>
@@ -2208,9 +1989,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get memeYourOwn => 'Jouw eigen sabotage. Wachten op stemmen.';
 
   @override
-  String get partyPassUnlockNoPrice => 'Voor altijd ontgrendelen';
-
-  @override
   String waitingPlayersNextGame(int count) {
     return '$count in de wachtrij voor volgend spel';
   }
@@ -2337,14 +2115,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get sabotageStickerDelete => 'Plakker verwijderen';
-
-  @override
-  String get partyPassLobbyOptionalTitle =>
-      'Optioneel: speel online & soundboard';
-
-  @override
-  String get partyPassLobbyOptionalBody =>
-      'Zelfde wifi of hotspot is altijd gratis.';
 
   @override
   String get onboardingOfflineTitle => 'Speel overal, ook helemaal offline';
@@ -3017,19 +2787,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get roomThemeShowList => 'Thema\'s tonen';
 
   @override
-  String get soundboardPreviewHint =>
-      'Voorbeeldweergave: tik om te beluisteren. Met een Party Pass hoort iedereen ze live.';
-
-  @override
-  String get soundboardPreviewBadge => 'VOORBEELD';
-
-  @override
   String get soundboardLobbyTitle => 'Live-soundboard';
-
-  @override
-  String soundboardUnlockButton(String price) {
-    return 'Ontgrendel met Party Pass ($price)';
-  }
 
   @override
   String get captionMatchYourOwn => 'Jouw eigen combi. Wachten op stemmen.';
@@ -3045,4 +2803,14 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get creationShareFailed => 'De afbeelding kon niet worden gedeeld.';
+
+  @override
+  String get firewallGlobalQuotaTitle => 'Online relaylimiet bereikt';
+
+  @override
+  String get firewallGlobalQuotaBody =>
+      'De gratis gedeelde relay zit tijdelijk aan zijn limiet. Speel gratis en onbeperkt via dezelfde wifi of hotspot, of gebruik een eigen relay.';
+
+  @override
+  String get firewallSelfHostAction => 'Gebruik eigen relay';
 }

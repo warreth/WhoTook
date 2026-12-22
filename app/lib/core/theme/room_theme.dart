@@ -13,18 +13,16 @@ abstract final class RoomThemeIds {
   static const String pubKroeg = 'pub_kroeg';
 }
 
-/// Premium shared themes. A Party Pass holder picks one and every phone in the
-/// lobby follows it for the rest of the match.
+/// Shared room themes. Any player picks one and every phone in the lobby
+/// follows it for the rest of the match.
 enum RoomThemeId {
   classicParty(
     wireId: RoomThemeIds.classicParty,
-    premium: false,
     forcedBrightness: null,
     icon: Icons.celebration_rounded,
   ),
   midnightArcade(
     wireId: RoomThemeIds.midnightArcade,
-    premium: true,
     forcedBrightness: Brightness.dark,
     icon: Icons.sports_esports_rounded,
     bg: Color(0xFF080B14),
@@ -47,7 +45,6 @@ enum RoomThemeId {
   ),
   cyberNeon(
     wireId: RoomThemeIds.cyberNeon,
-    premium: true,
     forcedBrightness: Brightness.dark,
     icon: Icons.bolt_rounded,
     bg: Color(0xFF0B0220),
@@ -70,7 +67,6 @@ enum RoomThemeId {
   ),
   retroPolaroid(
     wireId: RoomThemeIds.retroPolaroid,
-    premium: true,
     forcedBrightness: Brightness.light,
     icon: Icons.camera_alt_rounded,
     bg: Color(0xFFF4E8D0),
@@ -93,7 +89,6 @@ enum RoomThemeId {
   ),
   pubKroeg(
     wireId: RoomThemeIds.pubKroeg,
-    premium: true,
     forcedBrightness: Brightness.dark,
     icon: Icons.local_bar_rounded,
     bg: Color(0xFF1E140E),
@@ -117,7 +112,6 @@ enum RoomThemeId {
 
   const RoomThemeId({
     required this.wireId,
-    required this.premium,
     required this.forcedBrightness,
     required this.icon,
     this.bg,
@@ -140,9 +134,8 @@ enum RoomThemeId {
   });
 
   final String wireId;
-  final bool premium;
 
-  /// Premium themes own their brightness so they look the same on every phone.
+  /// Shared themes own their brightness so they look the same on every phone.
   final Brightness? forcedBrightness;
   final IconData icon;
 

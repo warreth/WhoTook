@@ -13,9 +13,10 @@ import 'package:whotook/transport/webrtc_transport.dart';
 import '../support/test_photo_library.dart';
 
 class _RelayFailingConnector extends HybridConnector {
-  _RelayFailingConnector({required this.passActive});
+  _RelayFailingConnector({this.relayErrorCode, this.quotaNotice});
 
-  final bool passActive;
+  final String? relayErrorCode;
+  final TurnLimitNotice? quotaNotice;
   int calls = 0;
 
   @override
@@ -25,10 +26,11 @@ class _RelayFailingConnector extends HybridConnector {
     bool discoverLan = false,
   }) async {
     calls += 1;
-    throw RelayRequiredException(
-      passActive: passActive,
-      relayErrorCode: passActive ? 'relay_unavailable' : null,
-    );
+    final notice = quotaNotice;
+    if (notice != null) {
+      throw TurnQuotaBlockedException(notice);
+    }
+    throw RelayRequiredException(relayErrorCode: relayErrorCode);
   }
 }
 
@@ -42,10 +44,16 @@ String _invite() => encodeInviteUrl(
   baseUrl: kInviteBaseUrl,
 );
 
-MatchCoordinator _coordinator({required bool passActive}) => MatchCoordinator(
+MatchCoordinator _coordinator({
+  String? relayErrorCode,
+  TurnLimitNotice? quotaNotice,
+}) => MatchCoordinator(
   photos: TestPhotoLibrary(seed: 1),
   settings: SettingsRepository(),
-  connector: _RelayFailingConnector(passActive: passActive),
+  connector: _RelayFailingConnector(
+    relayErrorCode: relayErrorCode,
+    quotaNotice: quotaNotice,
+  ),
   includeOnlineTransport: false,
 );
 
@@ -57,33 +65,52 @@ void main() {
         InMemorySharedPreferencesAsync.empty();
   });
 
-  test('a strict firewall without a pass raises the friendly prompt', () async {
-    final coordinator = _coordinator(passActive: false);
+  test('a strict firewall raises the friendly free options prompt', () async {
+    final coordinator = _coordinator(relayErrorCode: 'ice_failed');
     addTearDown(coordinator.dispose);
     await coordinator.loadSettings();
 
     await coordinator.joinMatch(_invite());
 
     expect(coordinator.state.firewallPrompt, isTrue);
-    expect(coordinator.state.firewallRelayAttempted, isFalse);
+    expect(coordinator.state.firewallRelayErrorCode, 'ice_failed');
     expect(coordinator.state.errorMessage, isNull);
     expect(coordinator.state.loadingMessage, isNull);
   });
 
-  test('a pass holder whose relay is down gets the retry copy', () async {
-    final coordinator = _coordinator(passActive: true);
+  test('TURN_UNAVAILABLE keeps its error message and prompts Wi-Fi/self-host', () async {
+    final coordinator = _coordinator(relayErrorCode: 'TURN_UNAVAILABLE');
     addTearDown(coordinator.dispose);
     await coordinator.loadSettings();
 
     await coordinator.joinMatch(_invite());
 
     expect(coordinator.state.firewallPrompt, isTrue);
-    expect(coordinator.state.firewallRelayAttempted, isTrue);
+    expect(coordinator.state.firewallRelayErrorCode, 'TURN_UNAVAILABLE');
+    expect(coordinator.state.errorMessage, isNotNull);
+  });
+
+  test('daily quota exceeded shows firewall prompt with reset notice', () async {
+    final notice = TurnLimitNotice(
+      reason: 'DAILY_TURN_LIMIT_REACHED',
+      dailyLimit: 3,
+      usedToday: 3,
+      retryAtUtc: DateTime.utc(2026, 12, 21),
+    );
+    final coordinator = _coordinator(quotaNotice: notice);
+    addTearDown(coordinator.dispose);
+    await coordinator.loadSettings();
+
+    await coordinator.joinMatch(_invite());
+
+    expect(coordinator.state.firewallPrompt, isTrue);
+    expect(coordinator.state.firewallRelayErrorCode, 'DAILY_TURN_LIMIT_REACHED');
+    expect(coordinator.state.turnLimitNotice?.dailyLimit, 3);
     expect(coordinator.state.errorMessage, isNotNull);
   });
 
   test('a relay error keeps its code and retry re-runs the join', () async {
-    final connector = _RelayFailingConnector(passActive: true);
+    final connector = _RelayFailingConnector(relayErrorCode: 'TURN_UNAVAILABLE');
     final coordinator = MatchCoordinator(
       photos: TestPhotoLibrary(seed: 1),
       settings: SettingsRepository(),
@@ -94,7 +121,7 @@ void main() {
     await coordinator.loadSettings();
     await coordinator.joinMatch(_invite());
 
-    expect(coordinator.state.firewallRelayErrorCode, 'relay_unavailable');
+    expect(coordinator.state.firewallRelayErrorCode, 'TURN_UNAVAILABLE');
     expect(connector.calls, 1);
 
     await coordinator.retryPendingJoin();
@@ -103,7 +130,7 @@ void main() {
   });
 
   test('dismissing the prompt clears it', () async {
-    final coordinator = _coordinator(passActive: false);
+    final coordinator = _coordinator(relayErrorCode: 'ice_failed');
     addTearDown(coordinator.dispose);
     await coordinator.loadSettings();
     await coordinator.joinMatch(_invite());

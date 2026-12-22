@@ -326,11 +326,11 @@ jobs:
           </plist>
           EOF
 
-      - name: Build the StoreKit archive for TestFlight and App Store
+      - name: Build the archive for TestFlight and App Store
         working-directory: app
         run: |
-          # Rebuild the signed Store binary with StoreKit billing enabled
-          # (the unsigned FFOSS artifact is built by apple-ci-hub / Codemagic).
+          # Rebuild the signed Store binary (the unsigned FFOSS artifact is built
+          # by apple-ci-hub / Codemagic).
           rm -rf build/ios/archive
           flutter build ipa --release --no-codesign \
             --build-number "$BUILD" \

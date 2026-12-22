@@ -3,16 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/audio/soundboard_service.dart';
+import '../../core/audio/sound_effect.dart';
 import '../../core/models/models.dart';
-import '../../core/party_pass/party_pass_controller.dart';
-import '../../core/party_pass/sound_effect.dart';
 import '../../core/theme/whotook_theme.dart';
 import '../../l10n/l10n.dart';
 import '../../state/match_coordinator.dart';
 import '../../state/providers.dart';
 import 'game_widgets.dart';
-import 'party_pass_sheet.dart';
 
 (IconData, Color) _partySoundVisual(PartySound sound) => switch (sound) {
   PartySound.vineBoom => (Icons.bolt_rounded, const Color(0xFFFB7185)),
@@ -38,8 +35,8 @@ Future<void> showSoundboardSheet(BuildContext context) {
   );
 }
 
-/// Floating collapsible soundboard. Visible only to a Party Pass holder during
-/// rounds, voting and reveals; everyone still hears the broadcast sounds.
+/// Floating collapsible soundboard. Visible during lobby, rounds, voting and
+/// reveals so everyone in the room can trigger sounds.
 class SoundboardPill extends ConsumerStatefulWidget {
   const SoundboardPill({super.key});
 
@@ -79,12 +76,8 @@ class _SoundboardPillState extends ConsumerState<SoundboardPill> {
 
   @override
   Widget build(BuildContext context) {
-    final pass = ref.watch(partyPassProvider).value ?? const PartyPassState();
     final state = ref.watch(matchStateProvider).value;
-    if (!pass.active ||
-        state == null ||
-        state.roomId == null ||
-        !_showsOn(state.phase)) {
+    if (state == null || state.roomId == null || !_showsOn(state.phase)) {
       return const SizedBox.shrink();
     }
     final l10n = context.l10n;
@@ -460,9 +453,8 @@ class _SoundButton extends StatelessWidget {
   }
 }
 
-/// Interactive soundboard sheet opened from the Lobby status bar. Free players
-/// can audition every pad locally on their own phone; Party Pass holders
-/// broadcast live to everyone in the room.
+/// Interactive soundboard sheet opened from the Lobby status bar. Any player
+/// can broadcast live sounds to everyone in the room.
 class SoundboardLobbySheet extends ConsumerStatefulWidget {
   const SoundboardLobbySheet({super.key});
 
@@ -500,18 +492,12 @@ class _SoundboardLobbySheetState extends ConsumerState<SoundboardLobbySheet> {
     setState(() {});
   }
 
-  void _playPreview(PartySound sound) {
-    unawaited(SoundboardService.instance.play(sound));
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = WhoTookColors.of(context);
     final l10n = context.l10n;
-    final pass = ref.watch(partyPassProvider).value ?? const PartyPassState();
     final remaining = _gate.remaining('self');
-    final waiting = pass.active && remaining > Duration.zero;
-    final price = pass.priceLabel ?? '€2.99';
+    final waiting = remaining > Duration.zero;
     final shadow = Theme.of(context).brightness == Brightness.dark
         ? Colors.black
         : colors.ink;
@@ -568,27 +554,6 @@ class _SoundboardLobbySheetState extends ConsumerState<SoundboardLobbySheet> {
                       ),
                     ),
                   ),
-                  if (!pass.active)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colors.accent,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: colors.ink, width: 1.5),
-                      ),
-                      child: Text(
-                        l10n.soundboardPreviewBadge,
-                        style: TextStyle(
-                          fontFamily: 'JetBrainsMono',
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          color: colors.onAccent,
-                        ),
-                      ),
-                    ),
                   IconButton(
                     tooltip: l10n.close,
                     onPressed: () => Navigator.of(context).pop(),
@@ -598,34 +563,19 @@ class _SoundboardLobbySheetState extends ConsumerState<SoundboardLobbySheet> {
               ),
               const SizedBox(height: AppSpacing.s8),
               Text(
-                pass.active
-                    ? (waiting
-                          ? l10n.soundboardCooldown(
-                              (remaining.inMilliseconds / 1000).ceil(),
-                            )
-                          : l10n.soundboardHint)
-                    : l10n.soundboardPreviewHint,
+                waiting
+                    ? l10n.soundboardCooldown(
+                        (remaining.inMilliseconds / 1000).ceil(),
+                      )
+                    : l10n.soundboardHint,
                 style: TextStyle(fontSize: 12.5, height: 1.35, color: colors.ink2),
               ),
               const SizedBox(height: AppSpacing.s16),
               _SoundPadGrid(
                 l10n: l10n,
                 enabled: !waiting,
-                onPlay: pass.active ? _playLive : _playPreview,
+                onPlay: _playLive,
               ),
-              if (!pass.active) ...<Widget>[
-                const SizedBox(height: AppSpacing.s16),
-                GameButton(
-                  label: l10n.soundboardUnlockButton(price),
-                  icon: Icons.lock_open,
-                  variant: GameButtonVariant.gold,
-                  fullWidth: true,
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                    unawaited(showPartyPassSheet(context));
-                  },
-                ),
-              ],
             ],
           ),
         ),

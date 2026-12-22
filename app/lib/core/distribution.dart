@@ -1,12 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// How this binary was distributed. Store builds may only use Apple/Google
-/// billing; FFOSS and sideloaded builds use Paddle or a license key.
+/// How this binary was distributed. Kept to distinguish store builds from
+/// FFOSS/sideloaded builds (for diagnostics and deferred install links).
 enum AppDistribution { store, direct }
 
 /// The public FFOSS build flag. Kept as an explicit switch so the release
-/// workflow can build a tracker-free binary without store billing.
+/// workflow can build a tracker-free binary.
 const bool kFfossBuild = bool.fromEnvironment(
   'FFOSS_BUILD',
   defaultValue: false,
@@ -43,7 +43,7 @@ AppDistribution resolveAppDistribution({
 }) {
   if (web) return AppDistribution.direct;
   if (platform == TargetPlatform.iOS) {
-    // Official App Store / TestFlight builds must NEVER fall back to Paddle
+    // Official App Store / TestFlight builds stay in store mode
     // even on StoreKit 2 installs without a legacy appStoreReceiptURL file.
     if (!ffoss && !directFlag) return AppDistribution.store;
     if (receiptEnvironment == 'app_store' ||
@@ -59,7 +59,7 @@ AppDistribution resolveAppDistribution({
 
 /// Ask the native side whether this iOS install came from Apple. Android and
 /// web are decided by the build flag. Never throws: an unknown platform is a
-/// store build, which is the safe default for external-payment gating.
+/// store build by default.
 Future<void> detectAppDistribution() async {
   String? receiptEnvironment;
   if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
@@ -83,8 +83,3 @@ Future<void> detectAppDistribution() async {
       defaultTargetPlatform == TargetPlatform.iOS &&
       receiptEnvironment == 'sideloaded';
 }
-
-const String kDirectPriceLabel = String.fromEnvironment(
-  'WHOTOOK_PRICE_LABEL',
-  defaultValue: '€2.99',
-);

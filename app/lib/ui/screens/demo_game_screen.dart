@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/models/models.dart';
-import '../../core/party_pass/party_pass_controller.dart';
 import '../../core/theme/whotook_theme.dart';
 import '../../demo/demo_match_controller.dart';
 import '../../l10n/l10n.dart';
@@ -288,7 +287,6 @@ class DemoMatchScope extends StatelessWidget {
         photoLibraryProvider.overrideWithValue(controller.hostPhotos),
         matchCoordinatorProvider.overrideWithValue(controller.host),
         matchStateProvider.overrideWith((ref) => controller.host.states),
-        partyPassProvider.overrideWith(DemoPartyPassController.new),
         demoModeProvider.overrideWithValue(true),
       ],
       child: child,

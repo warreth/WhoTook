@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/models/models.dart';
-import '../../core/party_pass/room_theme.dart';
+import '../../core/theme/room_theme.dart';
 import '../../core/theme/game_skin.dart';
 import '../../core/theme/whotook_theme.dart';
 

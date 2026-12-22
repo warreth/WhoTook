@@ -40,7 +40,7 @@
   "guessWhosePhoto": "Raad van wie de foto is",
   "onboardingTagline": "Eén foto. Eén gok. Tik op wie volgens jou de foto nam.",
   "onboardingFreeTitle": "Op dezelfde wifi is het altijd gratis",
-  "onboardingFreeBody": "Speel overal is optioneel, voor vrienden op mobiele data of een ander wifi-netwerk. Het zit bij de Party Pass.",
+  "onboardingFreeBody": "WhoTook is helemaal gratis, zonder accounts, advertenties of in-app aankopen. Spelen op dezelfde wifi is onbeperkt, en gratis online spelen gebruikt een fair-use relay.",
   "yourName": "Je naam",
   "acceptTerms": "Ik ga akkoord met de voorwaarden en spelregels, inclusief nultolerantie voor ongepaste inhoud of misbruik.",
   "termsLink": "Voorwaarden en spelregels",
@@ -501,50 +501,6 @@
   "gameFeel": "Gamegevoel",
   "finalTable": "Eindstand",
   "memeNoMemes": "Geen memes deze ronde.",
-  "partyPassTitle": "WhoTook Party Pass",
-  "partyPassSubtitle": "Eén betaling. Alle feestfuncties, voor altijd.",
-  "partyPassPerkRelayTitle": "Speel overal",
-  "partyPassPerkRelayBody": "Vrienden op mobiele data of een ander wifi-netwerk doen mee via onze versleutelde relay. Op dezelfde wifi is het altijd gratis. De relay heeft een dagelijkse limiet.",
-  "partyPassPerkSoundboardTitle": "Live-soundboard",
-  "partyPassPerkSoundboardBody": "Laat Airhorn, Vine Boom en meer horen tijdens rondes. Iedereen in de kamer hoort het.",
-  "partyPassPerkThemesTitle": "Gedeelde kamerthema's",
-  "partyPassPerkThemesBody": "Kies een premium thema en elke telefoon van je vrienden schakelt mee voor de hele wedstrijd.",
-  "partyPassUnlockButton": "Voor altijd ontgrendelen, {price}",
-  "partyPassRestore": "Aankopen herstellen",
-  "partyPassRestoreHint": "Al gekocht? Herstel het op dit toestel.",
-  "partyPassActiveBadge": "Party Pass actief",
-  "partyPassActiveBody": "Speel overal, het soundboard en gedeelde thema's zijn op dit toestel ontgrendeld.",
-  "partyPassFairUse": "{remaining} van {limit} relaywedstrijden vandaag over",
-  "partyPassStoreUnavailable": "De winkel is niet beschikbaar in deze build. Installeer WhoTook via de App Store of Google Play om de Party Pass te kopen of te herstellen.",
-  "partyPassStoreButton": "Haal de storeversie",
-  "partyPassPaddleUnavailable": "Online betalen is nu niet beschikbaar. Je kunt wel een licentiesleutel invoeren.",
-  "partyPassLicenseButton": "Ik heb een licentiesleutel",
-  "partyPassLicenseTitle": "Voer je Party Pass-licentie in",
-  "partyPassLicenseHint": "WT-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX",
-  "partyPassLicenseApply": "Party Pass ontgrendelen",
-  "partyPassRestoreHintPaddle": "Al gekocht? Herstel de aankoop of voer de licentiesleutel in.",
-  "partyPassCustomTurn": "Gebruik je eigen TURN-server",
-  "partyPassPurchasePending": "Wachten op bevestiging van de aankoop…",
-  "partyPassErrorCanceled": "Aankoop geannuleerd. Er is niets afgeschreven.",
-  "partyPassErrorUnavailable": "De winkel is nu niet beschikbaar. Probeer het zo opnieuw.",
-  "partyPassErrorProduct": "Het Party Pass-product is nog niet beschikbaar in deze winkel.",
-  "partyPassErrorRestoreEmpty": "Er is geen eerdere Party Pass-aankoop op dit account gevonden.",
-  "partyPassErrorRevoked": "Deze Party Pass is niet meer geldig. Herstel je aankopen, of neem contact op met support als dit niet klopt.",
-  "partyPassErrorGeneric": "Er ging iets mis. Probeer opnieuw of herstel je aankopen.",
-  "partyPassErrorInvalidLicense": "Die licentiesleutel is niet geldig. Controleer de sleutel en probeer opnieuw.",
-  "partyPassErrorLicenseMissing": "De aankoop is gelukt, maar de licentie werd niet teruggegeven. Herstel de aankoop of neem contact op met support.",
-  "partyPassErrorPurchaseExpired": "Deze checkout is verlopen. Start een nieuwe aankoop.",
-  "partyPassErrorPurchaseNotFound": "Er is geen openstaande aankoop gevonden. Start een nieuwe aankoop.",
-  "partyPassErrorRateLimited": "Te veel pogingen. Wacht even en probeer opnieuw.",
-  "partyPassErrorCheckoutUnavailable": "Betalen is nu niet beschikbaar. Probeer het later opnieuw.",
-  "partyPassErrorCheckoutOpenFailed": "De betaalpagina kon niet openen. Probeer opnieuw of voer je licentiesleutel in.",
-  "partyPassErrorNetwork": "Kon de betaaldienst niet bereiken. Controleer je verbinding en probeer opnieuw.",
-  "partyPassRelayError": "De relay kon deze aankoop nu niet verifiëren. Direct spelen werkt nog.",
-  "partyPassTerms": "Voorwaarden",
-  "partyPassPrivacy": "Privacy",
-  "partyPassLobbyButton": "Party Pass ({price})",
-  "partyPassLobbyActive": "Party Pass actief",
-  "partyPassLoading": "Je pass wordt gecontroleerd…",
   "roomThemePickerTitle": "Kamerthema",
   "roomThemePickerBody": "Het thema geldt op elke telefoon in deze lobby, voor de hele wedstrijd.",
   "roomThemeClassicParty": "Klassiek feest",
@@ -552,14 +508,11 @@
   "roomThemeCyberNeon": "Cyber Neon",
   "roomThemeRetroPolaroid": "Retro Polaroid 90s",
   "roomThemePubKroeg": "Bruin café",
-  "roomThemePremium": "Party Pass",
   "roomThemeSelected": "Geselecteerd",
-  "roomThemeLocked": "Ontgrendel de Party Pass om dit thema te delen",
   "lobbyThemeLabel": "Thema",
   "lobbySoundboardLabel": "Soundboard",
   "lobbyRelayLabel": "Relay",
   "lobbySoundboardOn": "Klaar",
-  "lobbySoundboardOff": "Optioneel",
   "relayStatusLocal": "Zelfde wifi",
   "relayStatusDirect": "Direct P2P",
   "relayStatusRelay": "Online relay",
@@ -570,7 +523,6 @@
   "soundboardCollapse": "Soundboard verbergen",
   "soundboardExpand": "Soundboard tonen",
   "soundboardCooldown": "Wacht {seconds}s",
-  "soundboardLocked": "Het live-soundboard hoort bij de Party Pass.",
   "soundVineBoom": "Vine Boom",
   "soundAirhorn": "Luchthoorn",
   "soundCrickets": "Krekels",
@@ -579,50 +531,15 @@
   "soundLaughTrack": "Lachband",
   "soundPlayedToast": "{name} speelde {sound}",
   "firewallTitle": "Geen directe verbinding",
-  "firewallBody": "Kies hoe je wilt meedoen met deze kamer:",
+  "firewallBody": "De directe verbinding werd geblokkeerd door het netwerk. Kies een gratis optie hieronder:",
   "firewallFreeBadge": "GRATIS",
   "firewallWifiCardTitle": "Zelfde wifi of hotspot",
   "firewallWifiCardBody": "Ga op dezelfde wifi of iemands hotspot en tik op Opnieuw proberen.",
   "firewallWifiAction": "Opnieuw proberen",
   "firewallOptionalBadge": "OPTIONEEL",
-  "firewallPassCardTitle": "Speel op afstand",
-  "firewallPassCardBody": "Zit je op 4G/5G of op een andere wifi? Met de Party Pass speel je ook online.",
-  "firewallUnlockAction": "Party Pass bekijken",
   "firewallRelayDownTitle": "Kon niet online verbinden",
-  "firewallRelayDownBody": "Je Party Pass is actief, maar de server reageerde niet. Check je internet en probeer opnieuw, of speel via dezelfde wifi.",
-  "firewallRetryAction": "Opnieuw proberen",
-  "firewallUseWifiAction": "Via dezelfde wifi",
-  "settingsPartyPassTitle": "WhoTook Party Pass",
-  "settingsPartyPassActive": "Actief op dit toestel",
-  "settingsPartyPassInactive": "Speel overal, soundboard en gedeelde thema's",
+  "firewallRelayDownBody": "De gratis publieke relay is nu niet bereikbaar. Controleer je internet en probeer opnieuw, gebruik dezelfde wifi of stel je eigen relay in.",
   "errorRelayUnavailable": "De relay is nu niet beschikbaar. Direct spelen werkt nog.",
-  "@partyPassUnlockButton": {
-    "description": "partyPassUnlockButton",
-    "placeholders": {
-      "price": {
-        "type": "String"
-      }
-    }
-  },
-  "@partyPassFairUse": {
-    "description": "partyPassFairUse",
-    "placeholders": {
-      "remaining": {
-        "type": "int"
-      },
-      "limit": {
-        "type": "int"
-      }
-    }
-  },
-  "@partyPassLobbyButton": {
-    "description": "partyPassLobbyButton",
-    "placeholders": {
-      "price": {
-        "type": "String"
-      }
-    }
-  },
   "@soundboardCooldown": {
     "description": "soundboardCooldown",
     "placeholders": {
@@ -646,13 +563,9 @@
   "roomThemePreviewHint": "Tik op een thema om het live in de lobby te bekijken.",
   "roomThemePreviewing": "Voorbeeld: \"{theme}\"",
   "roomThemeApply": "Toepassen op de kamer",
-  "roomThemeUnlockPass": "Ontgrendel Party Pass ({price}) om dit in de wedstrijd te gebruiken",
-  "roomThemeRevert": "Terugzetten",
   "roomThemeApplied": "Thema toegepast op de kamer",
   "firewallQuotaTitle": "Daglimiet online bereikt",
-  "firewallQuotaBody": "Je dagelijkse Party Pass-tegoed is even op. Speel gratis via dezelfde wifi of hotspot, of probeer later opnieuw.",
-  "firewallVerificationTitle": "Party Pass niet kunnen controleren",
-  "firewallVerificationBody": "Herstel je aankoop via het Party Pass-menu, of speel gratis via dezelfde wifi.",
+  "firewallQuotaBody": "Dit netwerk heeft zijn gratis dagelijkse online relaypotjes gebruikt. Speel gratis en onbeperkt via dezelfde wifi of hotspot, of gebruik een eigen relay.",
   "firewallQuotaReset": "Volgende tegoed: {time}",
   "@firewallQuotaReset": {
     "description": "Reset time for the daily relay allowance",
@@ -673,7 +586,6 @@
       }
     }
   },
-  "firewallRetryNow": "Nu opnieuw",
   "errorHostStarting": "De host opent de ruimte nog. Probeer het zo meteen opnieuw.",
   "errorInviteExpired": "Deze uitnodiging is verlopen. Vraag de host om een nieuwe QR-code.",
   "roomThemePreviewBadge": "VOORBEELD",
@@ -729,7 +641,6 @@
   "standingsLabel": "Eindstand",
   "finalRoundDoubleBadge": "2X LAATSTE RONDE",
   "memeYourOwn": "Jouw eigen sabotage. Wachten op stemmen.",
-  "partyPassUnlockNoPrice": "Voor altijd ontgrendelen",
   "waitingPlayersNextGame": "{count} in de wachtrij voor volgend spel",
   "roomSafetyMenu": "Veiligheid en opties",
   "reportContentOrPlayer": "Inhoud of speler melden",
@@ -766,8 +677,6 @@
   "sabotageStickerSmaller": "Kleiner",
   "sabotageStickerLarger": "Groter",
   "sabotageStickerDelete": "Plakker verwijderen",
-  "partyPassLobbyOptionalTitle": "Optioneel: speel online & soundboard",
-  "partyPassLobbyOptionalBody": "Zelfde wifi of hotspot is altijd gratis.",
   "onboardingOfflineTitle": "Speel overal, ook helemaal offline",
   "onboardingOfflineBody": "In het vliegtuig, in de bergen of op vakantie zonder 4G of wifi? Alleen de telefoons in de kamer zijn genoeg.",
   "onboardingHotspotTitle": "Hotspot-tip, geen internet nodig",
@@ -843,10 +752,7 @@
   "roomThemePubKroegBlurb": "Goud & cafélicht",
   "roomThemeInspectFull": "Volledig scherm",
   "roomThemeShowList": "Thema's tonen",
-  "soundboardPreviewHint": "Voorbeeldweergave: tik om te beluisteren. Met een Party Pass hoort iedereen ze live.",
-  "soundboardPreviewBadge": "VOORBEELD",
   "soundboardLobbyTitle": "Live-soundboard",
-  "soundboardUnlockButton": "Ontgrendel met Party Pass ({price})",
   "captionMatchPrompt0": "POV: je stuurde dit per ongeluk naar de familiegroep",
   "captionMatchPrompt1": "Mijn laatste hersencel die nog probeert te focussen",
   "captionMatchPrompt2": "De echte reden waarom ik tien minuten te laat was",
@@ -956,5 +862,8 @@
   "shareCreation": "Delen",
   "creationSaved": "Bewaard in je galerij.",
   "creationSaveFailed": "De afbeelding kon niet worden bewaard.",
-  "creationShareFailed": "De afbeelding kon niet worden gedeeld."
+  "creationShareFailed": "De afbeelding kon niet worden gedeeld.",
+  "firewallGlobalQuotaTitle": "Online relaylimiet bereikt",
+  "firewallGlobalQuotaBody": "De gratis gedeelde relay zit tijdelijk aan zijn limiet. Speel gratis en onbeperkt via dezelfde wifi of hotspot, of gebruik een eigen relay.",
+  "firewallSelfHostAction": "Gebruik eigen relay"
 }

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:whotook/core/party_pass/sound_effect.dart';
+import 'package:whotook/core/audio/sound_effect.dart';
 
 void main() {
   test('wire ids are unique and parse back', () {

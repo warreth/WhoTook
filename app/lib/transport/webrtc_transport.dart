@@ -7,7 +7,6 @@ import 'package:http/http.dart' as http;
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../core/models/models.dart';
-import '../core/party_pass/turn_relay_client.dart';
 import '../core/protocol/wire_message.dart';
 import '../core/qr/invite_codec.dart';
 import 'game_transport.dart';
@@ -26,14 +25,12 @@ class TurnQuotaBlockedException implements Exception {
 /// Direct P2P failed and no relay credentials were available. This is the
 /// strict 5G / carrier-NAT case the lobby explains to the player.
 class RelayRequiredException implements Exception {
-  const RelayRequiredException({this.passActive = false, this.relayErrorCode});
+  const RelayRequiredException({this.relayErrorCode});
 
-  final bool passActive;
   final String? relayErrorCode;
 
   @override
-  String toString() =>
-      'RelayRequiredException(passActive: $passActive, $relayErrorCode)';
+  String toString() => 'RelayRequiredException($relayErrorCode)';
 }
 
 class IceServerConfig {
@@ -150,13 +147,11 @@ class IceConfig {
     required this.turnAllowed,
     required this.iceServers,
     this.reason,
-    this.dailyLimit = 15,
+    this.dailyLimit = 3,
     this.usedToday = 0,
+    this.remainingToday = 0,
     this.retryAtUtc,
     this.expiresAtUtc,
-    this.remainingMatchesToday = 0,
-    this.relayPassActive = false,
-    this.relayErrorCode,
   });
 
   final bool turnAllowed;
@@ -164,11 +159,9 @@ class IceConfig {
   final String? reason;
   final int dailyLimit;
   final int usedToday;
+  final int remainingToday;
   final DateTime? retryAtUtc;
   final DateTime? expiresAtUtc;
-  final int remainingMatchesToday;
-  final bool relayPassActive;
-  final String? relayErrorCode;
 
   Map<String, dynamic> toRtcConfiguration() => <String, dynamic>{
     'iceServers': iceServers.map((s) => s.toWebRtc()).toList(),
@@ -183,41 +176,34 @@ class IceConfig {
       }
     }
     final retry = json['retryAtUtc'];
-    final expires = json['expiresAtUtc'];
+    final expires = json['expiresAtUtc'] ?? json['expiresAt'];
+    final remaining = json['remainingToday'] ?? json['remainingMatchesToday'];
     return IceConfig(
       turnAllowed: json['turnAllowed'] as bool? ?? false,
       iceServers: servers,
       reason: json['reason'] as String?,
-      dailyLimit: json['dailyLimit'] as int? ?? 15,
+      dailyLimit: json['dailyLimit'] as int? ?? 3,
       usedToday: json['usedToday'] as int? ?? 0,
+      remainingToday: remaining as int? ?? 0,
       retryAtUtc: retry is String ? DateTime.tryParse(retry) : null,
       expiresAtUtc: expires is String ? DateTime.tryParse(expires) : null,
-      remainingMatchesToday: json['remainingMatchesToday'] as int? ?? 0,
     );
   }
 }
 
-/// Asks the signaling Worker for ICE servers and applies the per IP TURN
-/// quota. A custom TURN server from Settings always wins, because a
-/// self-hosted match must not depend on the shared free pool.
+/// Asks the signaling Worker for ICE servers (free rate-limited public TURN
+/// or STUN-only when capped/unavailable). A custom TURN server from Settings
+/// always wins so a self-hosted match does not depend on the shared pool.
 class SignalingIceClient {
   SignalingIceClient({
     required this.signalingUrl,
     http.Client? httpClient,
     this.timeout = const Duration(seconds: 8),
-    this.turnRelay,
-    this.acceptServerTurn = false,
   }) : _http = httpClient ?? http.Client();
 
   final String signalingUrl;
   final Duration timeout;
   final http.Client _http;
-
-  /// Official builds obtain relay credentials only from a verified Party Pass.
-  /// A legacy or custom signaling server may still return TURN; the flag lets
-  /// tests exercise that path without accepting it in production.
-  final Future<TurnRelayAttempt> Function()? turnRelay;
-  final bool acceptServerTurn;
 
   Future<IceConfig> fetch({
     required String roomId,
@@ -283,65 +269,7 @@ class SignalingIceClient {
       );
     }
     final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-    final parsed = IceConfig.fromJson(decoded);
-    final config = acceptServerTurn
-        ? parsed
-        : IceConfig(
-            turnAllowed: false,
-            iceServers: parsed.iceServers
-                .where(
-                  (server) => server.urls.every(
-                    (url) =>
-                        url.startsWith('stun:') || url.startsWith('stuns:'),
-                  ),
-                )
-                .toList(growable: false),
-            reason: parsed.reason,
-            dailyLimit: parsed.dailyLimit,
-            usedToday: parsed.usedToday,
-            retryAtUtc: parsed.retryAtUtc,
-          );
-    final relay = turnRelay;
-    if (relay == null) return config;
-    final attempt = await relay();
-    final grant = attempt.grant;
-    if (grant == null) {
-      return IceConfig(
-        turnAllowed: false,
-        iceServers: config.iceServers,
-        reason: attempt.errorCode ?? config.reason,
-        dailyLimit: config.dailyLimit,
-        usedToday: config.usedToday,
-        retryAtUtc: config.retryAtUtc,
-        relayPassActive: attempt.passActive,
-        relayErrorCode: attempt.errorCode,
-      );
-    }
-    final merged = <IceServerConfig>[];
-    final seenKeys = <String>{};
-    for (final server in <IceServerConfig>[
-      ...config.iceServers,
-      for (final relayServer in grant.iceServers)
-        IceServerConfig(
-          urls: relayServer.urls,
-          username: relayServer.username,
-          credential: relayServer.credential,
-        ),
-    ]) {
-      final key = '${server.urls.join(',')}|${server.username ?? ''}';
-      if (seenKeys.add(key)) merged.add(server);
-    }
-    return IceConfig(
-      turnAllowed: true,
-      iceServers: merged,
-      reason: config.reason,
-      dailyLimit: grant.dailyLimit,
-      usedToday: grant.dailyLimit - grant.remainingMatchesToday,
-      retryAtUtc: config.retryAtUtc,
-      expiresAtUtc: grant.expiresAtUtc,
-      remainingMatchesToday: grant.remainingMatchesToday,
-      relayPassActive: true,
-    );
+    return IceConfig.fromJson(decoded);
   }
 
   IceServerConfig? _customTurn(AppSettings settings) {
@@ -1219,16 +1147,12 @@ class WebRtcClientTransport extends _WebRtcTransportBase
     );
   }
 
-  /// A pass holder whose granted relay still timed out gets the relay prompt,
-  /// not the generic "cannot reach host" error.
+  /// Distinguishes a missing/unavailable relay from a generic ICE timeout so
+  /// the lobby can show the Wi-Fi / self-hosted relay prompt.
   RelayRequiredException? relayRequiredForTimeout(IceConfig? config) {
     if (config == null) return null;
-    if (config.relayPassActive || !config.turnAllowed) {
-      return RelayRequiredException(
-        passActive: config.relayPassActive,
-        relayErrorCode:
-            config.relayErrorCode ?? (config.turnAllowed ? 'ice_failed' : null),
-      );
+    if (!config.turnAllowed) {
+      return RelayRequiredException(relayErrorCode: config.reason ?? 'ice_failed');
     }
     return null;
   }

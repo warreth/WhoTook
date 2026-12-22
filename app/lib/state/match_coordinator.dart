@@ -19,9 +19,8 @@ import '../core/avatars.dart';
 import '../core/storage/last_room_repository.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../core/platform/screenshot_detector.dart';
-import '../core/party_pass/room_theme.dart';
-import '../core/party_pass/sound_effect.dart';
-import '../core/party_pass/turn_relay_client.dart';
+import '../core/theme/room_theme.dart';
+import '../core/audio/sound_effect.dart';
 import '../core/playtest_config.dart';
 import '../core/protocol/wire_message.dart';
 import '../core/version.dart';
@@ -275,7 +274,6 @@ class MatchUiState {
     this.roomThemeId = kDefaultRoomThemeId,
     this.lastSoundEffect,
     this.firewallPrompt = false,
-    this.firewallRelayAttempted = false,
     this.firewallRelayErrorCode,
     this.blockedPlayerIds = const <String>{},
     this.blockedPlayerNames = const <String>{},
@@ -373,15 +371,14 @@ class MatchUiState {
   final int waitingPlayersCount;
   final List<String> pendingPlayerIds;
 
-  /// Shared premium theme selected by a Party Pass holder. Applies to every
+  /// Shared room theme selected by any player. Applies to every
   /// phone for the duration of the match.
   final String roomThemeId;
   final SoundEffectEvent? lastSoundEffect;
 
-  /// A direct connection failed and no relay was available. The UI explains
-  /// the free Wi-Fi/hotspot route and the Party Pass relay.
+  /// A direct connection failed or the free online relay limit was reached.
+  /// The UI explains the free Wi-Fi/hotspot route and the self-hosted relay option.
   final bool firewallPrompt;
-  final bool firewallRelayAttempted;
   final String? firewallRelayErrorCode;
 
   /// True when the host has to choose between the podium and `+5` rounds.
@@ -515,7 +512,6 @@ class MatchUiState {
     String? roomThemeId,
     SoundEffectEvent? lastSoundEffect,
     bool? firewallPrompt,
-    bool? firewallRelayAttempted,
     String? firewallRelayErrorCode,
     Set<String>? blockedPlayerIds,
     Set<String>? blockedPlayerNames,
@@ -660,8 +656,6 @@ class MatchUiState {
     roomThemeId: roomThemeId ?? this.roomThemeId,
     lastSoundEffect: lastSoundEffect ?? this.lastSoundEffect,
     firewallPrompt: firewallPrompt ?? this.firewallPrompt,
-    firewallRelayAttempted:
-        firewallRelayAttempted ?? this.firewallRelayAttempted,
     firewallRelayErrorCode: clearFirewallError
         ? null
         : (firewallRelayErrorCode ?? this.firewallRelayErrorCode),
@@ -685,7 +679,6 @@ class MatchCoordinator {
     this.random,
     this.includeOnlineTransport = true,
     this.platformServices = true,
-    this.turnRelay,
     this.wakeLock,
     this.planterOverride,
     this.photoCompressor,
@@ -717,7 +710,6 @@ class MatchCoordinator {
        _connector =
            connector ??
            HybridConnector(
-             turnRelay: turnRelay,
              mdnsDiscoverer: platformServices
                  ? const BonsoirMdnsDiscoverer()
                  : const NoopMdnsDiscoverer(),
@@ -743,9 +735,6 @@ class MatchCoordinator {
   /// platform services that can stall on a device without the native bridge;
   /// the demo must still open.
   final bool platformServices;
-
-  /// Supplies verified Party Pass relay credentials when one is available.
-  final Future<TurnRelayAttempt> Function()? turnRelay;
 
   /// Injectable in tests so a widget test does not wait on a platform channel.
   final Future<void> Function(bool awake)? wakeLock;
@@ -904,8 +893,6 @@ class MatchCoordinator {
   int _extensionGeneration = 0;
   bool _disposed = false;
   bool _roundFinishing = false;
-  bool _partyPassActive = false;
-  final Set<String> _partyPassPlayers = <String>{};
   final SoundboardGate _localSoundGate = SoundboardGate();
   final SoundboardGate _remoteSoundGate = SoundboardGate();
 
@@ -1074,41 +1061,6 @@ class MatchCoordinator {
     );
   }
 
-  /// The local Party Pass decides whether this phone may start sound effects
-  /// and premium themes. The relay is still verified server-side per request.
-  void updatePartyPass({required bool active}) {
-    final wasActive = _partyPassActive;
-    _partyPassActive = active;
-    if (wasActive != active) {
-      _sendPartyPassClaim();
-    }
-    if (wasActive && !active) {
-      _localSoundGate.clear();
-      _remoteSoundGate.clear();
-      if (_state.roomThemeId != RoomThemeIds.classicParty && _state.isHosting) {
-        unawaited(_applyRoomTheme(RoomThemeId.classicParty, broadcast: true));
-      }
-    }
-  }
-
-  bool get partyPassActive => _partyPassActive;
-
-  /// Tells the host that this client's cosmetic pass state changed after the
-  /// initial handshake, for example when a purchase completes in the lobby.
-  void _sendPartyPassClaim() {
-    if (_state.isHosting || _clientTransport == null) return;
-    if (_state.localPlayerId == null) return;
-    unawaited(
-      _clientTransport!.send(
-        WireMessage(
-          type: WireType.partyPass,
-          seq: _nextSeq(),
-          payload: <String, dynamic>{'active': _partyPassActive},
-        ),
-      ),
-    );
-  }
-
   void dismissFirewallPrompt() {
     if (!_state.firewallPrompt && _state.firewallRelayErrorCode == null) {
       return;
@@ -1210,7 +1162,6 @@ class MatchCoordinator {
     _memeFocusOrder = <String>[];
     _memeFocusIndex = 0;
     _memeTallying = false;
-    _partyPassPlayers.clear();
     _clientPlayerIds.clear();
     _playerClientIds.clear();
     _playerTokens.clear();
@@ -1292,7 +1243,6 @@ class MatchCoordinator {
             invite: invite,
             iceClient: SignalingIceClient(
               signalingUrl: invite.signalingUrl!,
-              turnRelay: turnRelay,
             ),
             settings: _settingsValue,
           )
@@ -1321,10 +1271,7 @@ class MatchCoordinator {
           );
     await _startPlatformServices();
 
-    final effectiveTheme = RoomThemeId.fromWire(roomThemeId).premium &&
-            !_partyPassActive
-        ? kDefaultRoomThemeId
-        : RoomThemeId.fromWire(roomThemeId).wireId;
+    final effectiveTheme = RoomThemeId.fromWire(roomThemeId).wireId;
     final inviteUrl = encodeInviteUrl(invite, baseUrl: kInviteBaseUrl);
     _pendingInviteUrl = inviteUrl;
     _pendingRoomId = roomId;
@@ -1873,7 +1820,6 @@ class MatchCoordinator {
         _playerClientIds.remove(playerId);
         _clientBuilds.remove(playerId);
         _clientVersions.remove(playerId);
-        _partyPassPlayers.remove(playerId);
         final waiting = _waitingPlayers[playerId];
         if (waiting != null) {
           _waitingClientIds.remove(clientId);
@@ -1952,7 +1898,6 @@ class MatchCoordinator {
             : requestedId;
         final token = (payload['playerToken'] as String?)?.trim() ?? '';
         final avatarPhoto = payload['avatarPhoto'] as String?;
-        final claimsPartyPass = payload['partyPass'] == true;
         final build = payload['appBuild'];
         final version = payload['appVersion'] as String? ?? '';
         if (_blockedPlayers.contains(playerId)) {
@@ -2047,11 +1992,6 @@ class MatchCoordinator {
           if (avatarPhoto != null && avatarPhoto.isNotEmpty) {
             _avatarPhotos[playerId] = avatarPhoto;
           }
-          if (claimsPartyPass) {
-            _partyPassPlayers.add(playerId);
-          } else {
-            _partyPassPlayers.remove(playerId);
-          }
           if (build is int) {
             _clientBuilds[playerId] = build;
             _clientVersions[playerId] = version;
@@ -2092,11 +2032,6 @@ class MatchCoordinator {
           if (token.isNotEmpty) _playerTokens[playerId] = token;
           if (avatarPhoto != null && avatarPhoto.isNotEmpty) {
             _avatarPhotos[playerId] = avatarPhoto;
-          }
-          if (claimsPartyPass) {
-            _partyPassPlayers.add(playerId);
-          } else {
-            _partyPassPlayers.remove(playerId);
           }
           if (build is int) {
             _clientBuilds[playerId] = build;
@@ -2161,11 +2096,6 @@ class MatchCoordinator {
           if (avatarPhoto != null && avatarPhoto.isNotEmpty) {
             _avatarPhotos[playerId] = avatarPhoto;
           }
-          if (claimsPartyPass) {
-            _partyPassPlayers.add(playerId);
-          } else {
-            _partyPassPlayers.remove(playerId);
-          }
           if (build is int) {
             _clientBuilds[playerId] = build;
             _clientVersions[playerId] = version;
@@ -2226,9 +2156,6 @@ class MatchCoordinator {
           if (avatarPhoto != null && avatarPhoto.isNotEmpty) {
             _avatarPhotos[playerId] = avatarPhoto;
           }
-          if (claimsPartyPass) {
-            _partyPassPlayers.add(playerId);
-          }
           if (build is int) {
             _clientBuilds[playerId] = build;
             _clientVersions[playerId] = version;
@@ -2278,11 +2205,6 @@ class MatchCoordinator {
         if (token.isNotEmpty) _playerTokens[playerId] = token;
         if (avatarPhoto != null && avatarPhoto.isNotEmpty) {
           _avatarPhotos[playerId] = avatarPhoto;
-        }
-        if (claimsPartyPass) {
-          _partyPassPlayers.add(playerId);
-        } else {
-          _partyPassPlayers.remove(playerId);
         }
         if (build is int) {
           _clientBuilds[playerId] = build;
@@ -2478,23 +2400,13 @@ class MatchCoordinator {
       case WireType.screenshotTaken:
         _onRemoteScreenshot(_playerIdFor(clientId), payload);
       case WireType.partyPass:
-        if (!_clientPlayerIds.containsKey(clientId)) return;
-        final playerId = _playerIdFor(clientId);
-        if (payload['active'] == true) {
-          _partyPassPlayers.add(playerId);
-        } else {
-          _partyPassPlayers.remove(playerId);
-        }
+        // Kept as a no-op for wire compatibility with older clients.
+        break;
       case WireType.roomTheme:
-        final playerId = _playerIdFor(clientId);
         final theme = RoomThemeId.fromWire(payload['themeId'] as String?);
-        if (theme.premium && !_partyPassPlayers.contains(playerId)) {
-          return;
-        }
         await _applyRoomTheme(theme, broadcast: true);
       case WireType.soundEffect:
         final playerId = _playerIdFor(clientId);
-        if (!_partyPassPlayers.contains(playerId)) return;
         final incoming = SoundEffectEvent.fromJson(
           payload,
           atMs: DateTime.now().millisecondsSinceEpoch,
@@ -4184,7 +4096,6 @@ class MatchCoordinator {
     _blockedPlayers.add(playerId);
     _playerTokens.remove(playerId);
     _avatarPhotos.remove(playerId);
-    _partyPassPlayers.remove(playerId);
     final clientId = _playerClientIds.remove(playerId);
     if (clientId != null) _clientPlayerIds.remove(clientId);
     engine.removePlayer(playerId);
@@ -4961,6 +4872,8 @@ class MatchCoordinator {
       BugReportService.instance.record('P2P', 'join quota blocked');
       _emit(
         _state.copyWith(
+          firewallPrompt: true,
+          firewallRelayErrorCode: error.notice.reason,
           turnLimitNotice: error.notice,
           errorMessage: _l10n.errorRelayLimit,
           clearLoading: true,
@@ -4972,9 +4885,10 @@ class MatchCoordinator {
       _emit(
         _state.copyWith(
           firewallPrompt: true,
-          firewallRelayAttempted: error.passActive,
           firewallRelayErrorCode: error.relayErrorCode,
-          errorMessage: error.passActive ? _l10n.errorRelayUnavailable : null,
+          errorMessage: error.relayErrorCode == 'TURN_UNAVAILABLE'
+              ? _l10n.errorRelayUnavailable
+              : null,
           clearLoading: true,
         ),
       );
@@ -5031,7 +4945,6 @@ class MatchCoordinator {
           'playerToken': _pendingPlayerToken,
           'appVersion': appVersion,
           'appBuild': appBuild,
-          'partyPass': _partyPassActive,
         },
       ),
     );
@@ -5260,7 +5173,6 @@ class MatchCoordinator {
     _memeFocusOrder = <String>[];
     _memeFocusIndex = 0;
     _memeTallying = false;
-    _partyPassPlayers.clear();
     _clientPlayerIds.clear();
     _playerClientIds.clear();
     _playerTokens.clear();
@@ -5338,7 +5250,6 @@ class MatchCoordinator {
             invite: nextInvite,
             iceClient: SignalingIceClient(
               signalingUrl: signalingUrl,
-              turnRelay: turnRelay,
             ),
             settings: _settingsValue,
           )
@@ -5469,7 +5380,6 @@ class MatchCoordinator {
             'playerToken': playerToken,
             'appVersion': appVersion,
             'appBuild': appBuild,
-            'partyPass': _partyPassActive,
           },
         ),
       );
@@ -5573,7 +5483,6 @@ class MatchCoordinator {
             phase: !isWaiting && ackPhase != null ? ackPhase : _state.phase,
           ),
         );
-        _sendPartyPassClaim();
       case WireType.stateSync:
         final syncAck = _reconnectAck;
         if (syncAck != null && !syncAck.isCompleted) {
@@ -6740,10 +6649,9 @@ class MatchCoordinator {
 
   /// The host keeps the socket alive only while the screen stays on, so the
   /// wake lock is part of the transport contract, not a nicety.
-  /// A Party Pass holder can share a premium theme with the whole room. The
-  /// host is authoritative and re-broadcasts it; a client only sends an intent.
+  /// Any player can share a room theme with the whole room. The host is
+  /// authoritative and re-broadcasts it; a client only sends an intent.
   Future<void> setRoomTheme(RoomThemeId theme) async {
-    if (theme.premium && !_partyPassActive) return;
     if (_state.roomId == null) return;
     if (!_state.isHosting) {
       _emit(_state.copyWith(roomThemeId: theme.wireId));
@@ -6774,10 +6682,9 @@ class MatchCoordinator {
     );
   }
 
-  /// Buyer-only live soundboard. Plays locally first, then broadcasts the
+  /// Shared live soundboard. Plays locally first, then broadcasts the
   /// lightweight event so every phone in the room hears it.
   void playSoundEffect(PartySound sound) {
-    if (!_partyPassActive) return;
     final playerId = _state.isHosting
         ? 'host'
         : (_state.localPlayerId ?? 'local');
@@ -6922,7 +6829,6 @@ class MatchCoordinator {
     _playerTokens.clear();
     _blockedPlayers.clear();
     _avatarPhotos.clear();
-    _partyPassPlayers.clear();
     _localSoundGate.clear();
     _remoteSoundGate.clear();
     if (shouldForgetRoom) {

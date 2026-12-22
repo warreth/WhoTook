@@ -1,9 +1,9 @@
 # WhoTook
 
 A party game for your camera roll. One phone starts a room, everyone joins with a
-QR code, and the table guesses photos, makes memes from each other's camera rolls,
-and travels through time. Choose an avatar, play in English or Nederlands, and
-rejoin your last room after a restart.
+QR code, and the table guesses photos, zooms out on clues, matches captions,
+makes memes from each other's camera rolls, and sabotages photos. Choose an
+avatar, play in English or Nederlands, and rejoin your last room after a restart.
 
 [![CI](https://github.com/warreth/WhoTook/actions/workflows/ci.yml/badge.svg)](https://github.com/warreth/WhoTook/actions/workflows/ci.yml)
 [![Release](https://github.com/warreth/WhoTook/actions/workflows/release.yml/badge.svg)](https://github.com/warreth/WhoTook/actions/workflows/release.yml)
@@ -17,13 +17,13 @@ rejoin your last room after a restart.
 - **Classic:** guess who took the photo.
 - **Zoom-Out:** a tiny detail zooms out over 15 seconds. Guess early for up to 1000 points; a wrong guess locks you out for the round.
 - **Make It Meme:** everyone brings six to twelve photos, you get one from someone else, build a template with live text on the photo, then vote up, meh or down.
-- **Foto-Sabotage:** draw on a friend's photo with five marker colours, then vote for the best sabotage.
-- **Time Traveler:** pick a decade, year and month, then read the evidence timeline.
-- **Mixed Party:** all five round modes, shuffled into one match.
+- **Foto-Sabotage:** draw and place stickers on a friend's photo, then vote for the best sabotage.
+- **Caption Match:** match the funniest photo from your hand to a prompt across Family, Party and 18+ decks, then vote anonymously.
+- **Mixed Party:** customize and shuffle your favorite modes into one match.
 
-| Pick a mode | Make It Meme | Time Traveler |
+| Pick a mode | Make It Meme | Vote |
 | --- | --- | --- |
-| <img src="docs/screenshots/modes.webp" width="190" alt="Setup screen with six game modes"> | <img src="docs/screenshots/meme-editor.webp" width="190" alt="Make It Meme editor with live text on a friend's photo"> | <img src="docs/screenshots/timeline-reveal.webp" width="190" alt="Time Traveler evidence timeline with staggered player pins"> |
+| <img src="docs/screenshots/modes.webp" width="190" alt="Setup screen with six game modes"> | <img src="docs/screenshots/meme-editor.webp" width="190" alt="Make It Meme editor with live text on a friend's photo"> | <img src="docs/screenshots/meme-vote.webp" width="190" alt="Anonymous meme voting screen"> |
 
 ## Download
 
@@ -38,10 +38,10 @@ rejoin your last room after a restart.
 
 1. **Set the table.** Pick a game mode, the rounds and the pace. Open the room and show the QR code.
 2. **Join and fill the vault.** Everyone joins from their own phone, picks a name and avatar, then approves their photos (six to twelve, depending on the mode and rounds). A selfie, a gallery photo or an icon all work as an avatar.
-3. **Guess, meme, draw or time travel.** Classic asks who took it. Zoom-Out starts on one detail and zooms out. Make It Meme gives you a friend's photo, seven templates and five swaps every round. Foto-Sabotage hands you a marker. Time Traveler asks for the date. If a connection drops, the phone reconnects to the same room and picks up the round.
+3. **Guess, zoom out, caption, meme or sabotage.** Classic asks who took it. Zoom-Out starts on one detail and zooms out. Caption Match asks for the funniest photo to fit a prompt. Make It Meme gives you a friend's photo, seven templates and five swaps every round. Foto-Sabotage hands you markers and stickers. If a connection drops, the phone reconnects to the same room and picks up the round.
 4. **Crown a winner.** The podium shows the top memes and sabotages, hands out awards and saves the best creations. Play five more rounds, head back to the lobby to change the game or add players, or skip a stuck round from the host menu.
 
-Two to twelve players. No accounts, no ads, no analytics.
+Two to twelve players. Completely free. No accounts, no ads, no analytics.
 
 ## Privacy
 
@@ -62,19 +62,13 @@ flutter pub get
 flutter run
 ```
 
-Local play needs no server. To run online play against your own signaling
-server and `coturn` relay, read [SELF_HOSTING.md](SELF_HOSTING.md). The official
-hosted signaling and relay deployment is maintained in a separate private
-repository.
-
-Local play is free. The **WhoTook Party Pass** (one-time,
-`whotook_party_pass`) unlocks Play Anywhere, the live soundboard and shared room
-themes in every build. Store builds use the App Store or Google Play purchase.
-GitHub and SideStore builds use the online Paddle checkout and can restore the
-pass with a license key. Self-hosters can still use their own TURN server for
-online play. Receipts and licenses are verified by the private backend; the app
-never contains the verification secret. Details are in
-[SELF_HOSTING.md](SELF_HOSTING.md).
+WhoTook is completely free and open source — every game mode, the live
+soundboard, and all shared room themes are unlocked for everyone with no
+in-app purchases or subscriptions. Local Wi-Fi/hotspot play is unlimited and
+needs no server. For online play across strict networks, the hosted public relay
+is free under fair-use limits (3 relayed games per IP per UTC day, plus global
+monthly capacity caps). To run online play against your own signaling server
+and `coturn` relay with no limits, read [SELF_HOSTING.md](SELF_HOSTING.md).
 
 The code is [AGPLv3](LICENSE). The **WhoTook** name and the viewfinder logo are
 trademarks: forks are welcome, but a distributed fork needs its own name and

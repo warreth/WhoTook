@@ -47,7 +47,7 @@
   "guessWhosePhoto": "Guess whose photo it is",
   "onboardingTagline": "One photo. One guess. Tap who you think took it.",
   "onboardingFreeTitle": "Same Wi-Fi is always free",
-  "onboardingFreeBody": "Play Anywhere is optional, for friends on mobile data or another Wi-Fi. It comes with the Party Pass.",
+  "onboardingFreeBody": "WhoTook is completely free with no accounts, ads, or in-app purchases. Same Wi-Fi play is unlimited, and free online play uses a fair-use relay.",
   "yourName": "Your name",
   "acceptTerms": "I agree to the Terms of use and Community rules, including zero tolerance for objectionable content or abuse.",
   "termsLink": "Terms and community rules",
@@ -912,50 +912,6 @@
   "gameFeel": "Game feel",
   "finalTable": "Final table",
   "memeNoMemes": "No memes this round.",
-  "partyPassTitle": "WhoTook Party Pass",
-  "partyPassSubtitle": "One payment. Every party feature, forever.",
-  "partyPassPerkRelayTitle": "Play Anywhere",
-  "partyPassPerkRelayBody": "Friends on mobile data or another Wi-Fi join through our encrypted relay. Same Wi-Fi is always free. The relay has a daily limit.",
-  "partyPassPerkSoundboardTitle": "Live soundboard",
-  "partyPassPerkSoundboardBody": "Drop Airhorn, Vine Boom and more during rounds. Everyone in the room hears it.",
-  "partyPassPerkThemesTitle": "Shared room themes",
-  "partyPassPerkThemesBody": "Pick a premium theme and every friend's phone switches with you for the whole match.",
-  "partyPassUnlockButton": "Unlock Forever, {price}",
-  "partyPassRestore": "Restore purchases",
-  "partyPassRestoreHint": "Already bought it? Restore it on this device.",
-  "partyPassActiveBadge": "Party Pass Active",
-  "partyPassActiveBody": "Play Anywhere, the soundboard and shared themes are unlocked on this device.",
-  "partyPassFairUse": "{remaining} of {limit} relay matches left today",
-  "partyPassStoreUnavailable": "The store is not available in this build. Install WhoTook from the App Store or Google Play to buy or restore the Party Pass.",
-  "partyPassStoreButton": "Get the store version",
-  "partyPassPaddleUnavailable": "Online checkout is unavailable right now. You can still enter a license key.",
-  "partyPassLicenseButton": "I have a license key",
-  "partyPassLicenseTitle": "Enter your Party Pass license",
-  "partyPassLicenseHint": "WT-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX",
-  "partyPassLicenseApply": "Unlock Party Pass",
-  "partyPassRestoreHintPaddle": "Already bought it? Restore the purchase or enter the license key.",
-  "partyPassCustomTurn": "Use your own TURN server",
-  "partyPassPurchasePending": "Waiting for the purchase to confirm…",
-  "partyPassErrorCanceled": "Purchase canceled. Nothing was charged.",
-  "partyPassErrorUnavailable": "The store is not available right now. Try again in a moment.",
-  "partyPassErrorProduct": "The Party Pass product is not available in this store yet.",
-  "partyPassErrorRestoreEmpty": "No previous Party Pass purchase was found on this account.",
-  "partyPassErrorRevoked": "This Party Pass is no longer valid. Restore purchases, or contact support if you think this is a mistake.",
-  "partyPassErrorGeneric": "Something went wrong. Try again, or restore purchases.",
-  "partyPassErrorInvalidLicense": "That license key is not valid. Check the key and try again.",
-  "partyPassErrorLicenseMissing": "The purchase completed, but the license was not returned. Restore the purchase or contact support.",
-  "partyPassErrorPurchaseExpired": "This checkout expired. Start a new purchase.",
-  "partyPassErrorPurchaseNotFound": "No pending purchase was found. Start a new purchase.",
-  "partyPassErrorRateLimited": "Too many attempts. Wait a moment and try again.",
-  "partyPassErrorCheckoutUnavailable": "Checkout is not available right now. Try again later.",
-  "partyPassErrorCheckoutOpenFailed": "The checkout page could not open. Try again, or enter your license key.",
-  "partyPassErrorNetwork": "Could not reach the purchase service. Check your connection and try again.",
-  "partyPassRelayError": "The relay could not verify this purchase right now. Direct play still works.",
-  "partyPassTerms": "Terms",
-  "partyPassPrivacy": "Privacy",
-  "partyPassLobbyButton": "Party Pass ({price})",
-  "partyPassLobbyActive": "Party Pass Active",
-  "partyPassLoading": "Checking your pass…",
   "roomThemePickerTitle": "Room theme",
   "roomThemePickerBody": "The theme applies to every phone in this lobby for the whole match.",
   "roomThemeClassicParty": "Classic Party",
@@ -963,14 +919,11 @@
   "roomThemeCyberNeon": "Cyber Neon",
   "roomThemeRetroPolaroid": "Retro Polaroid 90s",
   "roomThemePubKroeg": "Pub / Kroeg Mode",
-  "roomThemePremium": "Party Pass",
   "roomThemeSelected": "Selected",
-  "roomThemeLocked": "Unlock the Party Pass to share this theme",
   "lobbyThemeLabel": "Theme",
   "lobbySoundboardLabel": "Soundboard",
   "lobbyRelayLabel": "Relay",
   "lobbySoundboardOn": "Ready",
-  "lobbySoundboardOff": "Optional",
   "relayStatusLocal": "Same Wi-Fi",
   "relayStatusDirect": "Direct P2P",
   "relayStatusRelay": "Online relay",
@@ -981,7 +934,6 @@
   "soundboardCollapse": "Hide soundboard",
   "soundboardExpand": "Show soundboard",
   "soundboardCooldown": "Wait {seconds}s",
-  "soundboardLocked": "The live soundboard is part of the Party Pass.",
   "soundVineBoom": "Vine Boom",
   "soundAirhorn": "Airhorn",
   "soundCrickets": "Crickets",
@@ -990,50 +942,15 @@
   "soundLaughTrack": "Laugh Track",
   "soundPlayedToast": "{name} played {sound}",
   "firewallTitle": "Could not connect directly",
-  "firewallBody": "Pick how you want to join this room:",
+  "firewallBody": "Direct peer-to-peer connection was blocked by the network. Pick a free option below:",
   "firewallFreeBadge": "FREE",
   "firewallWifiCardTitle": "Same Wi-Fi or hotspot",
   "firewallWifiCardBody": "Join the same Wi-Fi or a friend's hotspot, then tap Try again.",
   "firewallWifiAction": "Try again",
   "firewallOptionalBadge": "OPTIONAL",
-  "firewallPassCardTitle": "Play from anywhere",
-  "firewallPassCardBody": "On mobile data or another Wi-Fi? Party Pass lets you join online.",
-  "firewallUnlockAction": "Get Party Pass",
   "firewallRelayDownTitle": "Could not reach the relay",
-  "firewallRelayDownBody": "Your Party Pass is active, but the server did not respond. Check your internet and try again, or use the same Wi-Fi.",
-  "firewallRetryAction": "Try again",
-  "firewallUseWifiAction": "Use same Wi-Fi",
-  "settingsPartyPassTitle": "WhoTook Party Pass",
-  "settingsPartyPassActive": "Active on this device",
-  "settingsPartyPassInactive": "Play Anywhere, soundboard and shared themes",
+  "firewallRelayDownBody": "The free public relay is unavailable right now. Check your internet and try again, use the same Wi-Fi, or enter your own relay.",
   "errorRelayUnavailable": "The relay is unavailable right now. Direct play still works.",
-  "@partyPassUnlockButton": {
-    "description": "partyPassUnlockButton",
-    "placeholders": {
-      "price": {
-        "type": "String"
-      }
-    }
-  },
-  "@partyPassFairUse": {
-    "description": "partyPassFairUse",
-    "placeholders": {
-      "remaining": {
-        "type": "int"
-      },
-      "limit": {
-        "type": "int"
-      }
-    }
-  },
-  "@partyPassLobbyButton": {
-    "description": "partyPassLobbyButton",
-    "placeholders": {
-      "price": {
-        "type": "String"
-      }
-    }
-  },
   "@soundboardCooldown": {
     "description": "soundboardCooldown",
     "placeholders": {
@@ -1064,20 +981,9 @@
     }
   },
   "roomThemeApply": "Apply Theme to Room",
-  "roomThemeUnlockPass": "Unlock Party Pass ({price}) to use in match",
-  "@roomThemeUnlockPass": {
-    "placeholders": {
-      "price": {
-        "type": "String"
-      }
-    }
-  },
-  "roomThemeRevert": "Revert",
   "roomThemeApplied": "Theme applied to the room",
   "firewallQuotaTitle": "Daily online limit reached",
-  "firewallQuotaBody": "Your daily Party Pass relay limit is used up. Play for free on the same Wi-Fi or hotspot, or try again later.",
-  "firewallVerificationTitle": "Could not verify Party Pass",
-  "firewallVerificationBody": "Restore your purchase in the Party Pass menu, or join on the same Wi-Fi for free.",
+  "firewallQuotaBody": "This network used its free daily online relay games. Play unlimited for free on the same Wi-Fi or hotspot, or use a self-hosted relay.",
   "firewallQuotaReset": "Next allowance: {time}",
   "@firewallQuotaReset": {
     "description": "Reset time for the daily relay allowance",
@@ -1098,7 +1004,6 @@
       }
     }
   },
-  "firewallRetryNow": "Retry now",
   "errorHostStarting": "The host is still opening the room. Try again in a moment.",
   "errorInviteExpired": "This invite has expired. Ask the host for a new QR code.",
   "roomThemePreviewBadge": "PREVIEW",
@@ -1170,22 +1075,40 @@
       }
     }
   },
-  "@sabotageColor1": { "description": "Marker colour 1" },
-  "@sabotageColor2": { "description": "Marker colour 2" },
-  "@sabotageColor3": { "description": "Marker colour 3" },
-  "@sabotageColor4": { "description": "Marker colour 4" },
-  "@sabotageColor5": { "description": "Marker colour 5" },
+  "@sabotageColor1": {
+    "description": "Marker colour 1"
+  },
+  "@sabotageColor2": {
+    "description": "Marker colour 2"
+  },
+  "@sabotageColor3": {
+    "description": "Marker colour 3"
+  },
+  "@sabotageColor4": {
+    "description": "Marker colour 4"
+  },
+  "@sabotageColor5": {
+    "description": "Marker colour 5"
+  },
   "sabotageColor6": "Blue",
-  "@sabotageColor6": { "description": "Marker colour 6" },
+  "@sabotageColor6": {
+    "description": "Marker colour 6"
+  },
   "sabotageColor7": "Pink",
-  "@sabotageColor7": { "description": "Marker colour 7" },
+  "@sabotageColor7": {
+    "description": "Marker colour 7"
+  },
   "sabotageColor8": "Orange",
-  "@sabotageColor8": { "description": "Marker colour 8" },
+  "@sabotageColor8": {
+    "description": "Marker colour 8"
+  },
   "crowdFavorite": "Crowd favorite",
   "awardUpvotes": "{count} upvotes",
   "@awardUpvotes": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "sabotageBrushSize": "Brush size",
@@ -1208,11 +1131,12 @@
   "standingsLabel": "Final standings",
   "finalRoundDoubleBadge": "2X FINAL ROUND",
   "memeYourOwn": "Your own sabotage. Waiting for votes.",
-  "partyPassUnlockNoPrice": "Unlock Forever",
   "waitingPlayersNextGame": "{count} waiting for the next game",
   "@waitingPlayersNextGame": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "roomSafetyMenu": "Safety and options",
@@ -1221,13 +1145,17 @@
   "blockPlayerNamed": "Block {name}",
   "@blockPlayerNamed": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "unblockPlayerNamed": "Unblock {name}",
   "@unblockPlayerNamed": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "unblockPlayer": "Unblock",
@@ -1236,7 +1164,9 @@
   "blockedPlayersCount": "{count, plural, =0{None blocked} =1{1 blocked} other{{count} blocked}}",
   "@blockedPlayersCount": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "noBlockedPlayersTitle": "No blocked players",
@@ -1260,7 +1190,9 @@
   "openSupportEmail": "Email support ({email})",
   "@openSupportEmail": {
     "placeholders": {
-      "email": { "type": "String" }
+      "email": {
+        "type": "String"
+      }
     }
   },
   "sabotageStickerClownNose": "Clown nose",
@@ -1270,8 +1202,6 @@
   "sabotageStickerSmaller": "Smaller",
   "sabotageStickerLarger": "Larger",
   "sabotageStickerDelete": "Remove sticker",
-  "partyPassLobbyOptionalTitle": "Optional: Play online & soundboard",
-  "partyPassLobbyOptionalBody": "Same Wi-Fi or hotspot is always free.",
   "onboardingOfflineTitle": "Play anywhere, even completely offline",
   "onboardingOfflineBody": "On a plane, in the mountains, or on vacation with zero 4G or Wi-Fi? You only need the phones in the room.",
   "onboardingHotspotTitle": "Hotspot trick, no internet needed",
@@ -1315,8 +1245,12 @@
   "revealCorrectCount": "{correct} of {total} guessed right",
   "@revealCorrectCount": {
     "placeholders": {
-      "correct": { "type": "int" },
-      "total": { "type": "int" }
+      "correct": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
     }
   },
   "countdownHintZoomOut": "Guess early while the photo zooms out",
@@ -1506,21 +1440,13 @@
   "roomThemePubKroegBlurb": "Amber & pub glow",
   "roomThemeInspectFull": "Full screen",
   "roomThemeShowList": "Show themes",
-  "soundboardPreviewHint": "Preview mode: tap a pad to hear it locally. With Party Pass everyone hears it live.",
-  "soundboardPreviewBadge": "PREVIEW",
   "soundboardLobbyTitle": "Live Soundboard",
-  "soundboardUnlockButton": "Unlock with Party Pass ({price})",
-  "@soundboardUnlockButton": {
-    "description": "Button to unlock Party Pass from the lobby soundboard preview",
-    "placeholders": {
-      "price": {
-        "type": "String"
-      }
-    }
-  },
   "captionMatchYourOwn": "Your own combo. Waiting for votes.",
   "shareCreation": "Share",
   "creationSaved": "Saved to your gallery.",
   "creationSaveFailed": "Could not save the image.",
-  "creationShareFailed": "Could not share the image."
+  "creationShareFailed": "Could not share the image.",
+  "firewallGlobalQuotaTitle": "Online relay limit reached",
+  "firewallGlobalQuotaBody": "The free shared relay reached its capacity cap for now. Play unlimited for free on the same Wi-Fi or hotspot, or use a self-hosted relay.",
+  "firewallSelfHostAction": "Use self-hosted relay"
 }
