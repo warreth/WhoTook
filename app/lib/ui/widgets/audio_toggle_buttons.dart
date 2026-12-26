@@ -30,11 +30,18 @@ class AudioToggleButtons extends ConsumerWidget {
               tooltip: l10n.music,
               onPressed: () {
                 final next = !music;
-                unawaited(
-                  ref
-                      .read(appSettingsProvider.notifier)
-                      .apply((value) => value.copyWith(musicEnabled: next)),
-                );
+                final isGuestInRoom =
+                    GameAudioService.instance.inRoom &&
+                    !GameAudioService.instance.isRoomHost;
+                // A guest opting into room music toggles only this room's
+                // speaker and must not overwrite their persisted preference.
+                if (!isGuestInRoom) {
+                  unawaited(
+                    ref
+                        .read(appSettingsProvider.notifier)
+                        .apply((value) => value.copyWith(musicEnabled: next)),
+                  );
+                }
                 unawaited(GameAudioService.instance.setMusicEnabled(next));
               },
               icon: Icon(music ? Icons.music_note : Icons.music_off),

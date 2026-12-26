@@ -86,45 +86,35 @@ void main() {
     expect(find.text('Choose the game'), findsOneWidget);
     expect(find.text('Step 1 of 3'), findsOneWidget);
 
-    // Option A layout: Hero Mixed Party + Featured Caption Match + 2x2 grid (no Time Traveler).
+    // Symmetrical layout: Hero Mixed Party + 2x2 grid of 4 core modes.
     expect(find.text('Mixed Party'), findsOneWidget);
-    expect(find.text('Customize (5/5)'), findsOneWidget);
+    expect(find.text('Customize (4/4)'), findsOneWidget);
     expect(find.text('Time Traveler'), findsNothing);
-    expect(find.text('Caption Match'), findsOneWidget);
-    expect(find.text('NEW'), findsOneWidget);
+    expect(find.text('Caption Match'), findsNothing);
 
-    // Open Mixed Party bottom sheet customizer and test 5-mode toggling.
-    await tester.tap(find.text('Customize (5/5)'));
+    // Open Mixed Party bottom sheet customizer and test 4-mode toggling.
+    await tester.tap(find.text('Customize (4/4)'));
     await tester.pumpAndSettle();
     expect(find.text('Customize Mixed Party'), findsOneWidget);
     expect(find.text('Time Traveler'), findsNothing);
+    expect(find.text('Caption Match'), findsNothing);
     await tester.tap(find.text('Zoom-Out').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Caption Match').last);
+    await tester.tap(find.text('Foto-Sabotage').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
-    expect(find.text('Customize (3/5)'), findsOneWidget);
-    // Reset back to 5/5 before verifying Step 2 spice picker.
-    await tester.tap(find.text('Customize (3/5)'));
+    expect(find.text('Customize (2/4)'), findsOneWidget);
+    // Reset back to 4/4 before continuing.
+    await tester.tap(find.text('Customize (2/4)'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Zoom-Out').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Caption Match').last);
+    await tester.tap(find.text('Foto-Sabotage').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
-    expect(find.text('Customize (5/5)'), findsOneWidget);
-
-    // Selecting Mixed Party keeps Caption Match in the mix, so Step 2 exposes Caption vibe.
-    await tester.tap(find.text('Next: rounds'));
-    await tester.pumpAndSettle();
-    expect(find.text('Caption vibe'), findsOneWidget);
-    expect(find.text('Family'), findsOneWidget);
-    expect(find.text('Party'), findsOneWidget);
-    expect(find.text('18+'), findsOneWidget);
-    await tester.tap(find.byTooltip('Back'));
-    await tester.pumpAndSettle();
+    expect(find.text('Customize (4/4)'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
@@ -138,7 +128,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('How many rounds?'), findsOneWidget);
     expect(find.text('Step 2 of 3'), findsOneWidget);
-    expect(find.text('Caption vibe'), findsNothing);
 
     await tester.tap(find.text('15'));
     await tester.pumpAndSettle();
@@ -164,17 +153,6 @@ void main() {
     await tester.tap(find.text('Edit'));
     await tester.pumpAndSettle();
     expect(find.byType(ModePicker), findsOneWidget);
-    await tester.tap(
-      find.descendant(
-        of: find.byType(ModePicker),
-        matching: find.text('Caption Match'),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Caption vibe'), findsOneWidget);
-    await tester.tap(find.text('18+'));
-    await tester.pumpAndSettle();
-    expect(coordinator.state.config.captionSpice, CaptionSpice.spicy);
     await tester.tap(
       find.descendant(
         of: find.byType(ModePicker),

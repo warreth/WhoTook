@@ -284,15 +284,16 @@ class LocalWsHostTransport implements HostTransport {
             socket.close(4400, 'message too large');
             return;
           }
-          final raw = data is String ? data : _decodeBytes(data);
+          final String raw;
           try {
+            raw = data is String ? data : _decodeBytes(data);
             final message = WireMessage.decode(raw);
             if (!_messages.isClosed) {
               _messages.add(
                 HostIncomingMessage(clientId: peerId, message: message),
               );
             }
-          } on WireFormatException {
+          } on Object {
             socket.close(4400, 'bad frame');
           }
         },
@@ -408,11 +409,11 @@ class LocalWsClientTransport implements ClientTransport {
     _socket = socket;
     _subscription = socket.listen(
       (data) {
-        final raw = data is String ? data : _decodeBytes(data);
         try {
+          final raw = data is String ? data : _decodeBytes(data);
           final message = WireMessage.decode(raw);
           if (!_messages.isClosed) _messages.add(message);
-        } on WireFormatException {
+        } on Object {
           // A malformed frame ends the round, not the app.
         }
       },
@@ -453,7 +454,8 @@ class LocalWsClientTransport implements ClientTransport {
 
 String _decodeBytes(Object data) {
   if (data is String) return data;
-  return utf8.decode(data as List<int>);
+  if (data is List<int>) return utf8.decode(data);
+  throw const FormatException('unexpected websocket frame type');
 }
 
 const List<String> _tunnelOrCellularPrefixes = <String>[

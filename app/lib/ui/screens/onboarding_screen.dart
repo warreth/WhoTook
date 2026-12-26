@@ -101,15 +101,19 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       children: <Widget>[
                         const WhoTookLogo(size: 38),
                         const SizedBox(width: AppSpacing.s12),
-                        Text(
-                          'WhoTook',
-                          style: gameDisplay(
-                            size: 26,
-                            color: colors.ink,
-                            letterSpacing: -0.8,
+                        Expanded(
+                          child: Text(
+                            'WhoTook',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: gameDisplay(
+                              size: 26,
+                              color: colors.ink,
+                              letterSpacing: -0.8,
+                            ),
                           ),
                         ),
-                        const Spacer(),
+                        const SizedBox(width: AppSpacing.s8),
                         for (var i = 0; i < 3; i++) ...<Widget>[
                           if (i > 0) const SizedBox(width: 6),
                           AnimatedContainer(
@@ -198,7 +202,7 @@ class _OfflineStepPage extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppRadii.rCard),
               border: Border.all(color: colors.ink, width: 2.5),
               boxShadow: <BoxShadow>[
-                BoxShadow(color: colors.ink, offset: const Offset(0, 4)),
+                BoxShadow(color: colors.shadow, offset: const Offset(0, 4)),
               ],
             ),
             child: Row(
@@ -318,7 +322,7 @@ class _PrivacyStepPage extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppRadii.rCard),
               border: Border.all(color: colors.ink, width: 2.5),
               boxShadow: <BoxShadow>[
-                BoxShadow(color: colors.ink, offset: const Offset(0, 4)),
+                BoxShadow(color: colors.shadow, offset: const Offset(0, 4)),
               ],
             ),
             child: Row(

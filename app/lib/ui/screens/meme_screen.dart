@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/audio/game_audio_service.dart';
+import '../../core/media/photo_memory_cache.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/game_skin.dart';
 import '../../core/theme/responsive_game_layout.dart';
@@ -271,7 +271,8 @@ class _MemeEditor extends StatelessWidget {
               .firstOrNull;
     final fields = memeFieldLabels(l10n, template);
     final layout = ResponsiveGameLayout.of(context);
-    if (layout.isCompactHeight || layout.isTablet) {
+    if ((layout.isCompactHeight || layout.isTablet) &&
+        MediaQuery.textScalerOf(context).scale(1) <= 1.2) {
       if (assignment == null) {
         return Padding(
           padding: EdgeInsets.fromLTRB(
@@ -322,7 +323,8 @@ class _MemeEditor extends StatelessWidget {
         builder: (context, constraints) {
           final tightHeight =
               constraints.maxHeight < 460 ||
-              MediaQuery.viewInsetsOf(context).bottom > 0;
+              MediaQuery.viewInsetsOf(context).bottom > 0 ||
+              MediaQuery.textScalerOf(context).scale(1) > 1.2;
           final canvasWidget =
               state.isPhotoHidden(assignment.photoId) ||
                   state.isPlayerBlocked(
@@ -431,6 +433,8 @@ class _MemeEditor extends StatelessWidget {
                       onPressed: state.memeSwapsLeft > 0 ? onSwap : null,
                       variant: GameButtonVariant.secondary,
                       small: true,
+                      sound: false,
+                      haptic: false,
                       icon: Icons.swap_horiz,
                     ),
                   ),
@@ -439,6 +443,8 @@ class _MemeEditor extends StatelessWidget {
                     child: GameButton(
                       label: l10n.memeSend,
                       onPressed: onSubmit,
+                      sound: false,
+                      haptic: false,
                       icon: Icons.arrow_upward,
                     ),
                   ),
@@ -594,6 +600,8 @@ class _MemeEditor extends StatelessWidget {
                     onPressed: state.memeSwapsLeft > 0 ? onSwap : null,
                     variant: GameButtonVariant.secondary,
                     small: true,
+                    sound: false,
+                    haptic: false,
                     icon: Icons.swap_horiz,
                   ),
                 ),
@@ -602,6 +610,8 @@ class _MemeEditor extends StatelessWidget {
                   child: GameButton(
                     label: l10n.memeSend,
                     onPressed: onSubmit,
+                    sound: false,
+                    haptic: false,
                     icon: Icons.arrow_upward,
                   ),
                 ),
@@ -752,7 +762,8 @@ class _MemeVoting extends StatelessWidget {
       });
     }
     final layout = ResponsiveGameLayout.of(context);
-    if (layout.isCompactHeight || layout.isTablet) {
+    if ((layout.isCompactHeight || layout.isTablet) &&
+        MediaQuery.textScalerOf(context).scale(1) <= 1.2) {
       return Padding(
         padding: EdgeInsets.fromLTRB(
           layout.pagePadding,
@@ -926,10 +937,10 @@ class _MemeVoting extends StatelessWidget {
                               shape: BoxShape.circle,
                               border: Border.all(color: colors.card, width: 2),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.check,
                               size: 8,
-                              color: Colors.white,
+                              color: WhoTookColors.onColor(colors.positive),
                             ),
                           ),
                         ),
@@ -1182,7 +1193,7 @@ class _VoteStatus extends StatelessWidget {
         border: Border.all(color: colors.ink, width: 2),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: colors.ink,
+            color: colors.shadow,
             offset: const Offset(0, 3),
             blurRadius: 0,
           ),
@@ -1240,10 +1251,10 @@ class _VoteStatus extends StatelessWidget {
                               shape: BoxShape.circle,
                               border: Border.all(color: colors.card, width: 2),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.check,
                               size: 8,
-                              color: Colors.white,
+                              color: WhoTookColors.onColor(colors.positive),
                             ),
                           ),
                         ),
@@ -1400,12 +1411,7 @@ class _VoteButton extends StatelessWidget {
       enabled: enabled,
       label: '$label $points',
       child: GestureDetector(
-        onTap: enabled
-            ? () {
-                unawaited(GameHaptics.instance.selection());
-                onTap();
-              }
-            : null,
+        onTap: enabled ? onTap : null,
         child: Opacity(
           opacity: enabled ? 1 : 0.45,
           child: Container(
@@ -1737,7 +1743,7 @@ class _MemeReveal extends StatelessWidget {
         const SizedBox(height: AppSpacing.s12),
         GameButton(
           label: l10n.memeDownload,
-          onPressed: onSave,
+          onPressed: state.isCardBlocked(winner) ? null : onSave,
           variant: GameButtonVariant.gold,
           icon: Icons.download_outlined,
           fullWidth: true,
@@ -1824,7 +1830,11 @@ class _MemeResultRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = WhoTookColors.of(context);
-    final bytes = card == null ? null : _decodeBytes(card!.photoBase64);
+    final blocked = state.isEntryBlocked(entry);
+    final rawBytes = card == null ? null : _decodeBytes(card!.photoBase64);
+    final bytes = blocked
+        ? null
+        : (rawBytes ?? PhotoMemoryCache.instance.bytesFor(entry.photoId));
     final authorPlayer = state.players
         .where((p) => p.id == entry.authorId)
         .firstOrNull;
@@ -1843,9 +1853,29 @@ class _MemeResultRow extends StatelessWidget {
             child: SizedBox(
               width: 54,
               height: 54,
-              child: bytes == null
+              child: blocked
+                  ? ColoredBox(
+                      color: colors.raised,
+                      child: Icon(
+                        Icons.visibility_off_outlined,
+                        size: 18,
+                        color: colors.ink2,
+                      ),
+                    )
+                  : bytes == null
                   ? ColoredBox(color: colors.raised)
-                  : Image.memory(bytes, fit: BoxFit.cover),
+                  : Image.memory(
+                      bytes,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => ColoredBox(
+                        color: colors.raised,
+                        child: Icon(
+                          Icons.broken_image_outlined,
+                          size: 18,
+                          color: colors.ink3,
+                        ),
+                      ),
+                    ),
             ),
           ),
           const SizedBox(width: AppSpacing.s8),

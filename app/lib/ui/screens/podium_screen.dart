@@ -12,8 +12,6 @@ import '../../core/theme/game_skin.dart';
 import '../../core/theme/responsive_game_layout.dart';
 import '../../core/theme/whotook_theme.dart';
 import '../../core/media/photo_memory_cache.dart';
-import '../../features/caption_match/caption_prompt_card.dart';
-import '../../features/caption_match/caption_prompts.dart';
 import '../../features/photo_sabotage/sabotage_art.dart';
 import '../../l10n/l10n.dart';
 import '../../state/match_coordinator.dart';
@@ -495,10 +493,8 @@ class _TopMemeCardState extends State<_TopMemeCard> {
     setState(() => _saving = false);
     final l10n = context.l10n;
     final message = ok
-        ? (widget.meme.isSabotage || widget.meme.isCaptionMatch
-              ? l10n.creationSaved
-              : l10n.memeSaved)
-        : (widget.meme.isSabotage || widget.meme.isCaptionMatch
+        ? (widget.meme.isSabotage ? l10n.creationSaved : l10n.memeSaved)
+        : (widget.meme.isSabotage
               ? l10n.creationSaveFailed
               : l10n.memeSaveFailed);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
@@ -538,7 +534,7 @@ class _TopMemeCardState extends State<_TopMemeCard> {
         border: Border.all(color: colors.ink, width: 2.5),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: colors.ink,
+            color: colors.shadow,
             offset: const Offset(0, 5),
             blurRadius: 0,
           ),
@@ -584,8 +580,6 @@ class _TopMemeCardState extends State<_TopMemeCard> {
                       Text(
                         (meme.isSabotage
                                 ? l10n.winningSabotage
-                                : meme.isCaptionMatch
-                                ? l10n.winningCaptionMatchTitle
                                 : l10n.winningMemeTitle)
                             .toUpperCase(),
                         maxLines: 1,
@@ -651,21 +645,6 @@ class _TopMemeCardState extends State<_TopMemeCard> {
                             showWatermark: true,
                           ),
                         )
-                      : meme.isCaptionMatch
-                      ? CaptionMatchCreationCard(
-                          prompt: captionMatchPrompt(
-                            l10n,
-                            meme.promptIndex ?? 0,
-                          ),
-                          photoId: meme.photoId,
-                          photoBytes:
-                              PhotoMemoryCache.instance.bytesFor(
-                                meme.photoId,
-                              ) ??
-                              _decodeMeme(meme.photoBase64),
-                          showWatermark: true,
-                          compact: true,
-                        )
                       : MemeCanvas(
                           bytes:
                               _decodeMeme(meme.photoBase64) ??
@@ -685,8 +664,6 @@ class _TopMemeCardState extends State<_TopMemeCard> {
                 child: GameButton(
                   label: meme.isSabotage
                       ? l10n.sabotageSave
-                      : meme.isCaptionMatch
-                      ? l10n.captionMatchSave
                       : l10n.memeDownload,
                   onPressed: _saving || _sharing || widget.hidden ? null : _save,
                   variant: GameButtonVariant.gold,

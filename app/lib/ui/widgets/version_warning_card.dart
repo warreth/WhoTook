@@ -71,8 +71,9 @@ class VersionWarningCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.s8),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
+                  Wrap(
+                    spacing: AppSpacing.s4,
+                    runSpacing: 2,
                     children: <Widget>[
                       TextButton(
                         onPressed: () =>

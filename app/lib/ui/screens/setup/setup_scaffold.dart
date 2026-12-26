@@ -37,12 +37,13 @@ class SetupScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = WhoTookColors.of(context);
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: GameBackdrop(
-        mode: GameMode.classic,
-        lobby: true,
-        child: SafeArea(
+    return GameBackdrop(
+      mode: GameMode.classic,
+      lobby: true,
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          bottom: false,
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 720),
@@ -98,8 +99,8 @@ class SetupScaffold extends StatelessWidget {
                         final textScale = MediaQuery.textScalerOf(context).scale(1);
                         final lockViewport =
                             fitViewport &&
-                            textScale <= 1.3 &&
-                            constraints.maxHeight >= 360;
+                            textScale <= 1.25 &&
+                            constraints.maxHeight >= 440;
                         if (lockViewport) {
                           return Padding(
                             padding: const EdgeInsets.fromLTRB(
@@ -181,31 +182,32 @@ class SetupScaffold extends StatelessWidget {
             ),
           ),
         ),
-      ),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(
-          AppSpacing.s20,
-          AppSpacing.s8,
-          AppSpacing.s20,
-          AppSpacing.s16,
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            Flexible(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 720),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: GameButton(
-                    label: primaryLabel,
-                    onPressed: primaryEnabled && !busy ? onPrimary : null,
-                    fullWidth: true,
+        bottomNavigationBar: SafeArea(
+          top: false,
+          minimum: const EdgeInsets.fromLTRB(
+            AppSpacing.s20,
+            AppSpacing.s8,
+            AppSpacing.s20,
+            AppSpacing.s16,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: GameButton(
+                      label: primaryLabel,
+                      onPressed: primaryEnabled && !busy ? onPrimary : null,
+                      fullWidth: true,
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -199,11 +199,11 @@ class SignalingIceClient {
     required this.signalingUrl,
     http.Client? httpClient,
     this.timeout = const Duration(seconds: 8),
-  }) : _http = httpClient ?? http.Client();
+  }) : _http = httpClient;
 
   final String signalingUrl;
   final Duration timeout;
-  final http.Client _http;
+  final http.Client? _http;
 
   Future<IceConfig> fetch({
     required String roomId,
@@ -232,17 +232,23 @@ class SignalingIceClient {
       query: null,
       fragment: null,
     );
-    final response = await _http
-        .post(
-          endpoint,
-          headers: <String, String>{'Content-Type': 'application/json'},
-          body: jsonEncode(<String, String>{
-            'roomId': roomId,
-            'token': token,
-            'role': ?role,
-          }),
-        )
-        .timeout(timeout);
+    final client = _http ?? http.Client();
+    final http.Response response;
+    try {
+      response = await client
+          .post(
+            endpoint,
+            headers: <String, String>{'Content-Type': 'application/json'},
+            body: jsonEncode(<String, String>{
+              'roomId': roomId,
+              'token': token,
+              'role': ?role,
+            }),
+          )
+          .timeout(timeout);
+    } finally {
+      if (_http == null) client.close();
+    }
 
     if (response.statusCode == 401) {
       String? error;
@@ -336,13 +342,22 @@ abstract class _WebRtcTransportBase {
 
   Future<void> openSignaling() async {
     final channel = WebSocketChannel.connect(signalingUri);
-    await channel.ready.timeout(
-      const Duration(seconds: 8),
-      onTimeout: () => throw const TransportException(
-        'signaling_timeout',
-        'server unreachable',
-      ),
-    );
+    try {
+      await channel.ready.timeout(
+        const Duration(seconds: 8),
+        onTimeout: () => throw const TransportException(
+          'signaling_timeout',
+          'server unreachable',
+        ),
+      );
+    } on Object {
+      await channel.sink.close().catchError((Object _) {});
+      rethrow;
+    }
+    if (_disposed) {
+      await channel.sink.close().catchError((Object _) {});
+      return;
+    }
     _signaling = channel;
     _signalingSub = channel.stream.listen(
       _onSignalingFrame,
@@ -381,11 +396,20 @@ abstract class _WebRtcTransportBase {
   }
 
   void _onSignalingFrame(dynamic data) {
-    final raw = data is String ? data : utf8.decode(data as List<int>);
-    if (raw == 'pong' || raw == 'ping') return;
+    final String raw;
+    try {
+      raw = data is String
+          ? data
+          : (data is List<int> ? utf8.decode(data) : '');
+    } on FormatException {
+      return;
+    }
+    if (raw.isEmpty || raw == 'pong' || raw == 'ping') return;
     final Map<String, dynamic> parsed;
     try {
-      parsed = jsonDecode(raw) as Map<String, dynamic>;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) return;
+      parsed = decoded;
     } on FormatException {
       return;
     }
@@ -395,11 +419,11 @@ abstract class _WebRtcTransportBase {
       case 'peer_joined':
         onPeerJoined(parsed);
       case 'offer':
-        onOffer(parsed);
+        unawaited(onOffer(parsed).catchError((Object _) {}));
       case 'answer':
-        onAnswer(parsed);
+        unawaited(onAnswer(parsed).catchError((Object _) {}));
       case 'ice':
-        onRemoteIce(parsed);
+        unawaited(onRemoteIce(parsed).catchError((Object _) {}));
       case 'peer_left':
       case 'host_disconnected':
         _onSignalingClosed();
@@ -723,11 +747,20 @@ class WebRtcHostTransport implements HostTransport {
 
   Future<void> _onFrame(dynamic data) async {
     if (_closed) return;
-    final raw = data is String ? data : utf8.decode(data as List<int>);
-    if (raw == 'pong' || raw == 'ping') return;
+    final String raw;
+    try {
+      raw = data is String
+          ? data
+          : (data is List<int> ? utf8.decode(data) : '');
+    } on FormatException {
+      return;
+    }
+    if (raw.isEmpty || raw == 'pong' || raw == 'ping') return;
     final Map<String, dynamic> frame;
     try {
-      frame = jsonDecode(raw) as Map<String, dynamic>;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) return;
+      frame = decoded;
     } on FormatException {
       return;
     }
@@ -1116,6 +1149,7 @@ class WebRtcClientTransport extends _WebRtcTransportBase
     _pendingRemoteIce.clear();
     _channelOpen = Completer<void>();
     _config = await _fetchIce();
+    if (_disposed) return;
     final reason = _config!.reason;
     if (!_config!.turnAllowed &&
         (reason == 'DAILY_TURN_LIMIT_REACHED' ||
@@ -1128,6 +1162,7 @@ class WebRtcClientTransport extends _WebRtcTransportBase
       );
     }
     await openSignaling();
+    if (_disposed) return;
     await _channelOpen!.future.timeout(
       iceTimeout,
       onTimeout: () {
@@ -1168,7 +1203,13 @@ class WebRtcClientTransport extends _WebRtcTransportBase
     ];
     Object? lastError;
     for (final delay in delays) {
+      if (_disposed) {
+        throw const TransportException('disposed', 'client closed');
+      }
       if (delay > Duration.zero) await Future<void>.delayed(delay);
+      if (_disposed) {
+        throw const TransportException('disposed', 'client closed');
+      }
       try {
         return await iceClient.fetch(
           roomId: invite.roomId,
@@ -1198,6 +1239,16 @@ class WebRtcClientTransport extends _WebRtcTransportBase
     _remoteDescriptionSet = false;
     _iceRestartAttempted = false;
     _pendingRemoteIce.clear();
+    if (oldChannel != null) {
+      oldChannel.onDataChannelState = null;
+      oldChannel.onMessage = null;
+    }
+    if (oldPeer != null) {
+      oldPeer.onConnectionState = null;
+      oldPeer.onIceConnectionState = null;
+      oldPeer.onIceCandidate = null;
+      oldPeer.onDataChannel = null;
+    }
     await oldChannel?.close();
     await oldPeer?.close();
     if (_disposed) return;
@@ -1307,9 +1358,26 @@ class WebRtcClientTransport extends _WebRtcTransportBase
   Future<void> send(WireMessage message) => sendOverChannel(message);
 
   @override
+  void _fireDisconnected() {
+    final open = _channelOpen;
+    if (open != null && !open.isCompleted) {
+      open.completeError(
+        const TransportException('disconnected', 'connection closed'),
+      );
+    }
+    super._fireDisconnected();
+  }
+
+  @override
   Future<void> close() {
     _remoteDescriptionSet = false;
     _pendingRemoteIce.clear();
+    final open = _channelOpen;
+    if (open != null && !open.isCompleted) {
+      open.completeError(
+        const TransportException('disposed', 'client closed'),
+      );
+    }
     return closeAll();
   }
 }

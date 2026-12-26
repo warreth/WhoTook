@@ -159,7 +159,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 onChanged: _onNameChanged,
                 onSubmitted: (value) => unawaited(_saveName(value)),
               ),
-              const SizedBox(height: AppSpacing.s12),
+              const SizedBox(height: AppSpacing.s16),
+              SectionLabel(l10n.reviewDemo),
               SurfaceCard(
                 padding: EdgeInsets.zero,
                 child: ListTile(
@@ -288,6 +289,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 current.copyWith(hapticsEnabled: value),
                           ),
                         );
+                        GameHaptics.instance.enabled = value;
                         if (value) unawaited(GameHaptics.instance.selection());
                       },
                       title: Text(

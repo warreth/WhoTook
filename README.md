@@ -1,9 +1,9 @@
 # WhoTook
 
 A party game for your camera roll. One phone starts a room, everyone joins with a
-QR code, and the table guesses photos, zooms out on clues, matches captions,
-makes memes from each other's camera rolls, and sabotages photos. Choose an
-avatar, play in English or Nederlands, and rejoin your last room after a restart.
+QR code, and the table guesses photos, zooms out on clues, makes memes from each
+other's camera rolls, and sabotages photos. Choose an avatar, play in English or
+Nederlands, and rejoin your last room after a restart.
 
 [![CI](https://github.com/warreth/WhoTook/actions/workflows/ci.yml/badge.svg)](https://github.com/warreth/WhoTook/actions/workflows/ci.yml)
 [![Release](https://github.com/warreth/WhoTook/actions/workflows/release.yml/badge.svg)](https://github.com/warreth/WhoTook/actions/workflows/release.yml)
@@ -18,12 +18,11 @@ avatar, play in English or Nederlands, and rejoin your last room after a restart
 - **Zoom-Out:** a tiny detail zooms out over 15 seconds. Guess early for up to 1000 points; a wrong guess locks you out for the round.
 - **Make It Meme:** everyone brings six to twelve photos, you get one from someone else, build a template with live text on the photo, then vote up, meh or down.
 - **Foto-Sabotage:** draw and place stickers on a friend's photo, then vote for the best sabotage.
-- **Caption Match:** match the funniest photo from your hand to a prompt across Family, Party and 18+ decks, then vote anonymously.
 - **Mixed Party:** customize and shuffle your favorite modes into one match.
 
 | Pick a mode | Make It Meme | Vote |
 | --- | --- | --- |
-| <img src="docs/screenshots/modes.webp" width="190" alt="Setup screen with six game modes"> | <img src="docs/screenshots/meme-editor.webp" width="190" alt="Make It Meme editor with live text on a friend's photo"> | <img src="docs/screenshots/meme-vote.webp" width="190" alt="Anonymous meme voting screen"> |
+| <img src="docs/screenshots/modes.webp" width="190" alt="Setup screen with four game modes plus Mixed Party"> | <img src="docs/screenshots/meme-editor.webp" width="190" alt="Make It Meme editor with live text on a friend's photo"> | <img src="docs/screenshots/meme-vote.webp" width="190" alt="Anonymous meme voting screen"> |
 
 ## Download
 
@@ -38,7 +37,7 @@ avatar, play in English or Nederlands, and rejoin your last room after a restart
 
 1. **Set the table.** Pick a game mode, the rounds and the pace. Open the room and show the QR code.
 2. **Join and fill the vault.** Everyone joins from their own phone, picks a name and avatar, then approves their photos (six to twelve, depending on the mode and rounds). A selfie, a gallery photo or an icon all work as an avatar.
-3. **Guess, zoom out, caption, meme or sabotage.** Classic asks who took it. Zoom-Out starts on one detail and zooms out. Caption Match asks for the funniest photo to fit a prompt. Make It Meme gives you a friend's photo, seven templates and five swaps every round. Foto-Sabotage hands you markers and stickers. If a connection drops, the phone reconnects to the same room and picks up the round.
+3. **Guess, zoom out, meme or sabotage.** Classic asks who took it. Zoom-Out starts on one detail and zooms out. Make It Meme gives you a friend's photo, seven templates and five swaps every round. Foto-Sabotage hands you markers and stickers. If a connection drops, the phone reconnects to the same room and picks up the round.
 4. **Crown a winner.** The podium shows the top memes and sabotages, hands out awards and saves the best creations. Play five more rounds, head back to the lobby to change the game or add players, or skip a stuck round from the host menu.
 
 Two to twelve players. Completely free. No accounts, no ads, no analytics.

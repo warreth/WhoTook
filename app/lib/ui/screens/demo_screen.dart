@@ -24,7 +24,6 @@ class DemoScreen extends ConsumerStatefulWidget {
 
 class _DemoScreenState extends ConsumerState<DemoScreen> {
   GameMode _mode = GameMode.mixedParty;
-  CaptionSpice _captionSpice = CaptionSpice.party;
 
   @override
   Widget build(BuildContext context) {
@@ -47,12 +46,15 @@ class _DemoScreenState extends ConsumerState<DemoScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: ColoredBox(
-        color: GameModeSkin.forMode(_mode).base,
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.bg,
+          border: Border(top: BorderSide(color: colors.hairline)),
+        ),
         child: SafeArea(
           minimum: const EdgeInsets.fromLTRB(
             AppSpacing.s20,
-            AppSpacing.s8,
+            AppSpacing.s12,
             AppSpacing.s20,
             AppSpacing.s16,
           ),
@@ -75,7 +77,6 @@ class _DemoScreenState extends ConsumerState<DemoScreen> {
                             roundSeconds: GamePace.fast.mainSeconds(_mode),
                             mode: _mode,
                             pace: GamePace.fast,
-                            captionSpice: _captionSpice,
                           ),
                         ),
                       ),
@@ -85,6 +86,7 @@ class _DemoScreenState extends ConsumerState<DemoScreen> {
               ),
               const SizedBox(height: AppSpacing.s8),
               TextButton(
+                style: TextButton.styleFrom(foregroundColor: colors.ink2),
                 onPressed: () => Navigator.of(context).maybePop(),
                 child: Text(l10n.close),
               ),
@@ -129,6 +131,13 @@ class _DemoScreenState extends ConsumerState<DemoScreen> {
                   const SizedBox(height: AppSpacing.s16),
                   SectionLabel(l10n.modeLabel),
                   const SizedBox(height: AppSpacing.s8),
+                  _DemoModeChip(
+                    mode: GameMode.mixedParty,
+                    selected: _mode == GameMode.mixedParty,
+                    fullWidth: true,
+                    onTap: () => setState(() => _mode = GameMode.mixedParty),
+                  ),
+                  const SizedBox(height: AppSpacing.s8),
                   LayoutBuilder(
                     builder: (context, constraints) {
                       final width = (constraints.maxWidth - AppSpacing.s8) / 2;
@@ -136,7 +145,7 @@ class _DemoScreenState extends ConsumerState<DemoScreen> {
                         spacing: AppSpacing.s8,
                         runSpacing: AppSpacing.s8,
                         children: <Widget>[
-                          for (final mode in playableGameModes)
+                          for (final mode in individualGameModes)
                             SizedBox(
                               width: width,
                               child: _DemoModeChip(
@@ -158,18 +167,6 @@ class _DemoScreenState extends ConsumerState<DemoScreen> {
                       color: colors.ink2,
                     ),
                   ),
-                  if (_mode == GameMode.captionMatch ||
-                      _mode == GameMode.mixedParty) ...<Widget>[
-                    const SizedBox(height: AppSpacing.s16),
-                    SectionLabel(l10n.captionSpiceLabel),
-                    const SizedBox(height: AppSpacing.s8),
-                    CaptionSpicePicker(
-                      selected: _captionSpice,
-                      compact: true,
-                      onSelected: (spice) =>
-                          setState(() => _captionSpice = spice),
-                    ),
-                  ],
                   const SizedBox(height: AppSpacing.s16),
                   SurfaceCard(
                     child: Column(
@@ -235,17 +232,20 @@ class _DemoModeChip extends StatelessWidget {
     required this.mode,
     required this.selected,
     required this.onTap,
+    this.fullWidth = false,
   });
 
   final GameMode mode;
   final bool selected;
   final VoidCallback onTap;
+  final bool fullWidth;
 
   @override
   Widget build(BuildContext context) {
     final colors = WhoTookColors.of(context);
     final l10n = context.l10n;
     final info = modeInfo(mode);
+    final ink = selected ? GamePalette.onGold : colors.ink;
     return Semantics(
       button: true,
       selected: selected,
@@ -253,15 +253,16 @@ class _DemoModeChip extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         child: Container(
+          width: fullWidth ? double.infinity : null,
           height: 46,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
             color: selected ? GamePalette.gold : colors.card,
             borderRadius: BorderRadius.circular(AppRadii.rControl),
-            border: Border.all(color: colors.ink, width: 2),
+            border: Border.all(color: ink, width: 2),
             boxShadow: <BoxShadow>[
               BoxShadow(
-                color: colors.ink,
+                color: selected ? GamePalette.onGold : colors.shadow,
                 offset: const Offset(0, 3),
                 blurRadius: 0,
               ),
@@ -283,10 +284,16 @@ class _DemoModeChip extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: selected ? GamePalette.onGold : colors.ink,
+                    color: ink,
                   ),
                 ),
               ),
+              if (fullWidth)
+                Icon(
+                  selected ? Icons.check_circle : Icons.circle_outlined,
+                  size: 18,
+                  color: selected ? GamePalette.onGold : colors.ink3,
+                ),
             ],
           ),
         ),

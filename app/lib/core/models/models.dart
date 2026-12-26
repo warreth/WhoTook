@@ -91,12 +91,8 @@ enum GameMode {
   zoomOut,
   makeItMeme,
   photoSabotage,
-  captionMatch,
   mixedParty,
 }
-
-/// Prompt intensity chosen by the host for Caption Match.
-enum CaptionSpice { family, party, spicy }
 
 /// Match shape chosen before the room opens.
 enum GamePace {
@@ -128,18 +124,11 @@ enum GamePace {
     GamePace.slow => 120,
   };
 
-  int get captionMatchSeconds => switch (this) {
-    GamePace.fast => 15,
-    GamePace.normal => 20,
-    GamePace.slow => 30,
-  };
-
   int mainSeconds(GameMode mode) => switch (mode) {
     GameMode.classic || GameMode.mixedParty => classicSeconds,
     GameMode.zoomOut => zoomOutSeconds,
     GameMode.makeItMeme => memeSeconds,
     GameMode.photoSabotage => sabotageSeconds,
-    GameMode.captionMatch => captionMatchSeconds,
   };
 }
 
@@ -150,7 +139,6 @@ class MatchConfig {
     this.mode = GameMode.classic,
     this.pace = GamePace.normal,
     this.enabledMixedModes = coreMixedModes,
-    this.captionSpice = CaptionSpice.party,
   }) : assert(roundsK > 0),
        assert(roundSeconds > 0);
 
@@ -159,7 +147,6 @@ class MatchConfig {
     GameMode.zoomOut,
     GameMode.makeItMeme,
     GameMode.photoSabotage,
-    GameMode.captionMatch,
   };
 
   final int roundsK;
@@ -167,12 +154,9 @@ class MatchConfig {
   final GameMode mode;
   final GamePace pace;
 
-  /// Mixed Party deals from these 5 individual modes. Normalized to at least two
+  /// Mixed Party deals from these 4 individual modes. Normalized to at least two
   /// so a malformed wire config can never create an empty or single-mode queue.
   final Set<GameMode> enabledMixedModes;
-
-  /// Prompt intensity tier used in Caption Match rounds.
-  final CaptionSpice captionSpice;
 
   Set<GameMode> get activeMixedModes {
     final filtered = enabledMixedModes.where(coreMixedModes.contains).toSet();
@@ -185,10 +169,8 @@ class MatchConfig {
 
   bool get needsSixPhotoVault =>
       mode == GameMode.makeItMeme ||
-      mode == GameMode.captionMatch ||
       (mode == GameMode.mixedParty &&
-          (activeMixedModes.contains(GameMode.makeItMeme) ||
-              activeMixedModes.contains(GameMode.captionMatch)));
+          activeMixedModes.contains(GameMode.makeItMeme));
 
   MatchConfig copyWith({
     int? roundsK,
@@ -196,14 +178,12 @@ class MatchConfig {
     GameMode? mode,
     GamePace? pace,
     Set<GameMode>? enabledMixedModes,
-    CaptionSpice? captionSpice,
   }) => MatchConfig(
     roundsK: roundsK ?? this.roundsK,
     roundSeconds: roundSeconds ?? this.roundSeconds,
     mode: mode ?? this.mode,
     pace: pace ?? this.pace,
     enabledMixedModes: enabledMixedModes ?? this.enabledMixedModes,
-    captionSpice: captionSpice ?? this.captionSpice,
   );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -212,7 +192,6 @@ class MatchConfig {
     'mode': mode.name,
     'pace': pace.name,
     'enabledMixedModes': activeMixedModes.map((mode) => mode.name).toList(),
-    'captionSpice': captionSpice.name,
   };
 
   factory MatchConfig.fromJson(Map<String, dynamic> json) {
@@ -225,10 +204,9 @@ class MatchConfig {
               if (mode.name == value) mode,
     };
     final rawMode = json['mode'];
-    // Retired modes map to active equivalents when decoding older configs.
+    // Retired modes map to classic when decoding older configs.
     final decodedMode = switch (rawMode) {
-      'timeTraveler' => GameMode.classic,
-      'captionThis' => GameMode.captionMatch,
+      'timeTraveler' || 'captionThis' || 'captionMatch' => GameMode.classic,
       _ => GameMode.values.firstWhere(
         (mode) => mode.name == rawMode,
         orElse: () => GameMode.classic,
@@ -243,10 +221,6 @@ class MatchConfig {
         orElse: () => GamePace.normal,
       ),
       enabledMixedModes: parsed.length >= 2 ? parsed : coreMixedModes,
-      captionSpice: CaptionSpice.values.firstWhere(
-        (spice) => spice.name == json['captionSpice'],
-        orElse: () => CaptionSpice.party,
-      ),
     );
   }
 }
@@ -635,38 +609,7 @@ class SabotageSticker {
 
 enum MemeVote { up, meh, down }
 
-/// One vault photo in a player's dealt Caption Match hand.
-class CaptionMatchHandPhoto {
-  const CaptionMatchHandPhoto({
-    required this.photoId,
-    required this.ownerId,
-    required this.ownerName,
-    this.isPanorama = false,
-  });
-
-  final String photoId;
-  final String ownerId;
-  final String ownerName;
-  final bool isPanorama;
-
-  Map<String, dynamic> toJson() => <String, dynamic>{
-    'photoId': photoId,
-    'ownerId': ownerId,
-    'ownerName': ownerName,
-    'isPanorama': isPanorama,
-  };
-
-  factory CaptionMatchHandPhoto.fromJson(Map<String, dynamic> json) =>
-      CaptionMatchHandPhoto(
-        photoId: json['photoId'] as String? ?? '',
-        ownerId: json['ownerId'] as String? ?? '',
-        ownerName: json['ownerName'] as String? ?? '',
-        isPanorama: json['isPanorama'] as bool? ?? false,
-      );
-}
-
-/// Host-side assignment of one photo (or a 4-photo Caption Match hand) from
-/// the room's vault.
+/// Host-side assignment of one photo from the room's vault.
 class MemeAssignment {
   const MemeAssignment({
     required this.playerId,
@@ -675,7 +618,6 @@ class MemeAssignment {
     required this.ownerName,
     this.isPanorama = false,
     this.promptIndex,
-    this.hand = const <CaptionMatchHandPhoto>[],
   });
 
   final String playerId;
@@ -684,7 +626,6 @@ class MemeAssignment {
   final String ownerName;
   final bool isPanorama;
   final int? promptIndex;
-  final List<CaptionMatchHandPhoto> hand;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
     'playerId': playerId,
@@ -693,8 +634,6 @@ class MemeAssignment {
     'ownerName': ownerName,
     'isPanorama': isPanorama,
     if (promptIndex != null) 'promptIndex': promptIndex,
-    if (hand.isNotEmpty)
-      'hand': hand.map((item) => item.toJson()).toList(growable: false),
   };
 
   factory MemeAssignment.fromJson(Map<String, dynamic> json) => MemeAssignment(
@@ -704,15 +643,11 @@ class MemeAssignment {
     ownerName: json['ownerName'] as String? ?? '',
     isPanorama: json['isPanorama'] as bool? ?? false,
     promptIndex: json['promptIndex'] as int?,
-    hand: (json['hand'] as List<dynamic>? ?? const <dynamic>[])
-        .whereType<Map<String, dynamic>>()
-        .map(CaptionMatchHandPhoto.fromJson)
-        .toList(growable: false),
   );
 }
 
-/// A completed meme, sabotage, or caption-match submission. Author is kept on
-/// the host until the reveal.
+/// A completed meme or sabotage submission. Author is kept on the host until
+/// the reveal.
 class MemeSubmission {
   const MemeSubmission({
     required this.id,
@@ -724,7 +659,6 @@ class MemeSubmission {
     required this.bottomText,
     required this.snapY,
     this.isSabotage = false,
-    this.isCaptionMatch = false,
     this.promptIndex,
     this.strokes = const <SabotageStroke>[],
     this.stickers = const <SabotageSticker>[],
@@ -739,7 +673,6 @@ class MemeSubmission {
   final String bottomText;
   final double snapY;
   final bool isSabotage;
-  final bool isCaptionMatch;
   final int? promptIndex;
   final List<SabotageStroke> strokes;
   final List<SabotageSticker> stickers;
@@ -754,7 +687,6 @@ class MemeSubmission {
     'bottomText': bottomText,
     'snapY': snapY,
     'isSabotage': isSabotage,
-    if (isCaptionMatch) 'isCaptionMatch': true,
     if (promptIndex != null) 'promptIndex': promptIndex,
     'strokes': strokes.map((stroke) => stroke.toJson()).toList(),
     'stickers': stickers.map((sticker) => sticker.toJson()).toList(),
@@ -771,7 +703,6 @@ class MemeOption {
     required this.bottomText,
     required this.snapY,
     this.isSabotage = false,
-    this.isCaptionMatch = false,
     this.promptIndex,
     this.strokes = const <SabotageStroke>[],
     this.stickers = const <SabotageSticker>[],
@@ -784,7 +715,6 @@ class MemeOption {
   final String bottomText;
   final double snapY;
   final bool isSabotage;
-  final bool isCaptionMatch;
   final int? promptIndex;
   final List<SabotageStroke> strokes;
   final List<SabotageSticker> stickers;
@@ -797,7 +727,6 @@ class MemeOption {
     'bottomText': bottomText,
     'snapY': snapY,
     'isSabotage': isSabotage,
-    if (isCaptionMatch) 'isCaptionMatch': true,
     if (promptIndex != null) 'promptIndex': promptIndex,
     'strokes': strokes.map((stroke) => stroke.toJson()).toList(),
     'stickers': stickers.map((sticker) => sticker.toJson()).toList(),
@@ -814,7 +743,6 @@ class MemeOption {
     bottomText: (json['bottomText'] as String?) ?? '',
     snapY: (json['snapY'] as num?)?.toDouble() ?? 48,
     isSabotage: json['isSabotage'] as bool? ?? false,
-    isCaptionMatch: json['isCaptionMatch'] as bool? ?? false,
     promptIndex: json['promptIndex'] as int?,
     strokes: (json['strokes'] as List<dynamic>? ?? const <dynamic>[])
         .whereType<Map<String, dynamic>>()
@@ -872,7 +800,6 @@ class MemeEntry {
     required this.downVotes,
     required this.points,
     this.isSabotage = false,
-    this.isCaptionMatch = false,
     this.promptIndex,
     this.strokes = const <SabotageStroke>[],
     this.stickers = const <SabotageSticker>[],
@@ -893,7 +820,6 @@ class MemeEntry {
   final int downVotes;
   final int points;
   final bool isSabotage;
-  final bool isCaptionMatch;
   final int? promptIndex;
   final List<SabotageStroke> strokes;
   final List<SabotageSticker> stickers;
@@ -916,7 +842,6 @@ class MemeEntry {
     'downVotes': downVotes,
     'points': points,
     'isSabotage': isSabotage,
-    if (isCaptionMatch) 'isCaptionMatch': true,
     if (promptIndex != null) 'promptIndex': promptIndex,
     'strokes': strokes.map((stroke) => stroke.toJson()).toList(),
     'stickers': stickers.map((sticker) => sticker.toJson()).toList(),
@@ -941,7 +866,6 @@ class MemeEntry {
     downVotes: (json['downVotes'] as int?) ?? 0,
     points: (json['points'] as int?) ?? 0,
     isSabotage: json['isSabotage'] as bool? ?? false,
-    isCaptionMatch: json['isCaptionMatch'] as bool? ?? false,
     promptIndex: json['promptIndex'] as int?,
     strokes: (json['strokes'] as List<dynamic>? ?? const <dynamic>[])
         .whereType<Map<String, dynamic>>()

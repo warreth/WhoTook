@@ -11,12 +11,16 @@ import '../../state/providers.dart';
 import 'game_widgets.dart';
 
 Future<void> showRoomThemePicker(BuildContext context) {
+  final container = ProviderScope.containerOf(context, listen: false);
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     barrierColor: Colors.black.withValues(alpha: 0.24),
     backgroundColor: Colors.transparent,
-    builder: (_) => const RoomThemePickerSheet(),
+    builder: (_) => UncontrolledProviderScope(
+      container: container,
+      child: const RoomThemePickerSheet(),
+    ),
   );
 }
 
@@ -124,7 +128,7 @@ class _RoomThemePickerSheetState extends ConsumerState<RoomThemePickerSheet> {
           borderRadius: BorderRadius.circular(AppRadii.rModal),
           border: Border.all(color: colors.ink, width: 2.5),
           boxShadow: <BoxShadow>[
-            BoxShadow(color: colors.ink, offset: const Offset(0, 5)),
+            BoxShadow(color: colors.shadow, offset: const Offset(0, 5)),
           ],
         ),
         child: ConstrainedBox(
@@ -405,7 +409,9 @@ class _ThemePreviewCard extends StatelessWidget {
                             if (active) ...<Widget>[
                               const SizedBox(width: 3),
                               Text(
-                                l10n.roomThemePreviewBadge,
+                                previewing
+                                    ? l10n.roomThemePreviewBadge
+                                    : l10n.roomThemeSelected,
                                 style: TextStyle(
                                   fontFamily: 'JetBrainsMono',
                                   fontSize: 9,
@@ -690,7 +696,7 @@ class _FullscreenPreviewDock extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadii.rModal),
           border: Border.all(color: colors.ink, width: 2.5),
           boxShadow: <BoxShadow>[
-            BoxShadow(color: colors.ink, offset: const Offset(0, 5)),
+            BoxShadow(color: colors.shadow, offset: const Offset(0, 5)),
           ],
         ),
         child: Column(

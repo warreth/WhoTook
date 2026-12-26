@@ -40,7 +40,8 @@ class HostControlsButton extends ConsumerWidget {
         .toList();
     final colors = WhoTookColors.of(context);
     final l10n = context.l10n;
-    final canShowQr = state.roomId != null && state.inviteUrl != null;
+    final demo = ref.watch(demoModeProvider);
+    final canShowQr = !demo && state.roomId != null && state.inviteUrl != null;
     final canModerate = state.roomId != null || blockableOthers.isNotEmpty;
     final hasMenu =
         canSkip || (state.isHosting && hostOthers.isNotEmpty) || canModerate;
@@ -51,6 +52,8 @@ class HostControlsButton extends ConsumerWidget {
         if (canShowQr)
           IconButton(
             tooltip: l10n.showRoomQr,
+            constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+            padding: const EdgeInsets.all(8),
             onPressed: () => unawaited(
               showRoomQrDialog(
                 context,
@@ -63,6 +66,8 @@ class HostControlsButton extends ConsumerWidget {
         if (hasMenu)
           PopupMenuButton<String>(
             tooltip: state.isHosting ? l10n.hostControls : l10n.roomSafetyMenu,
+            constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+            padding: const EdgeInsets.all(8),
             icon: Icon(Icons.more_vert, size: 20, color: colors.ink2),
             onSelected: (value) {
               if (value == 'skip') {

@@ -435,7 +435,7 @@ void main() {
       'mode': 'captionThis',
       'pace': 'normal',
     });
-    expect(restoredCaption.mode, GameMode.captionMatch);
+    expect(restoredCaption.mode, GameMode.classic);
 
     final fallback = MatchConfig.fromJson(const <String, dynamic>{
       'roundsK': 6,

@@ -159,8 +159,6 @@ class RoundScreen extends ConsumerWidget {
                       lockedOwnerId: state.lockedGuessOwnerId,
                       buttonHeight: layout.controlHeight,
                       onGuess: (ownerId) {
-                        unawaited(GameHaptics.instance.selection());
-                        unawaited(GameAudioService.instance.tap());
                         unawaited(
                           state.isHosting
                               ? coordinator.submitGuess(ownerId)
@@ -308,7 +306,6 @@ class _CountdownView extends StatelessWidget {
                   GameMode.zoomOut => l10n.countdownHintZoomOut,
                   GameMode.makeItMeme => l10n.countdownHintMakeItMeme,
                   GameMode.photoSabotage => l10n.countdownHintPhotoSabotage,
-                  GameMode.captionMatch => l10n.countdownHintCaptionMatch,
                 },
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13, color: colors.ink2, height: 1.4),
@@ -360,7 +357,7 @@ class _PhotoFrame extends StatelessWidget {
                 border: Border.all(color: colors.ink, width: 2),
                 boxShadow: <BoxShadow>[
                   BoxShadow(
-                    color: colors.ink,
+                    color: colors.shadow,
                     blurRadius: 0,
                     offset: const Offset(0, 6),
                   ),
@@ -487,7 +484,7 @@ class _GuessGrid extends StatelessWidget {
             border: Border.all(color: colors.ink, width: 2),
             boxShadow: <BoxShadow>[
               BoxShadow(
-                color: colors.ink,
+                color: colors.shadow,
                 blurRadius: 0,
                 offset: const Offset(0, 3),
               ),
@@ -839,7 +836,7 @@ class _RevealHero extends StatelessWidget {
         border: Border.all(color: colors.ink, width: 2.5),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: colors.ink,
+            color: colors.shadow,
             offset: const Offset(0, 5),
             blurRadius: 0,
           ),
@@ -976,7 +973,7 @@ class _RevealBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: GamePalette.onGold.withValues(alpha: 0.4)),
+        border: Border.all(color: foreground.withValues(alpha: 0.35)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

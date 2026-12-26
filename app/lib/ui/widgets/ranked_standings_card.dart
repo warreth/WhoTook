@@ -59,7 +59,7 @@ class RankedStandingsCard extends StatelessWidget {
         border: Border.all(color: colors.ink, width: 2.5),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: colors.ink,
+            color: colors.shadow,
             offset: const Offset(0, 4),
             blurRadius: 0,
           ),
@@ -138,7 +138,9 @@ class _StandingRow extends StatelessWidget {
         : delta < 0
         ? colors.negative
         : colors.raised;
-    final deltaFg = delta == 0 ? colors.ink2 : Colors.white;
+    final deltaFg = delta == 0
+        ? colors.ink2
+        : WhoTookColors.onColor(deltaColor);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: BoxDecoration(

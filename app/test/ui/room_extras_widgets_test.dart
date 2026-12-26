@@ -109,8 +109,8 @@ void main() {
     await tester.pumpWidget(_app(const SoundboardPill(), match: _round()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Soundboard'), findsOneWidget);
-    await tester.tap(find.text('Soundboard'));
+    expect(find.bySemanticsLabel('Show soundboard'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.graphic_eq));
     await tester.pumpAndSettle();
 
     for (final label in <String>[

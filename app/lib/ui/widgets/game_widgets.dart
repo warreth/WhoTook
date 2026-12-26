@@ -346,7 +346,6 @@ class _PhotoLightbox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final colors = WhoTookColors.of(context);
     final cached = photoId == null
         ? null
         : PhotoMemoryCache.instance.providerFor(photoId!);
@@ -366,7 +365,17 @@ class _PhotoLightbox extends StatelessWidget {
                 maxScale: 4,
                 clipBehavior: Clip.none,
                 child: SizedBox.expand(
-                  child: Image(image: provider, fit: BoxFit.contain),
+                  child: Image(
+                    image: provider,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => const Center(
+                      child: Icon(
+                        Icons.broken_image_outlined,
+                        color: Colors.white70,
+                        size: 40,
+                      ),
+                    ),
+                  ),
                 ),
               )
             else
@@ -422,8 +431,8 @@ class _PhotoLightbox extends StatelessWidget {
                     Text(
                       caption!,
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: colors.card,
+                      style: const TextStyle(
+                        color: Colors.white,
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                       ),
@@ -725,7 +734,9 @@ class _PanicTimerBarState extends State<PanicTimerBar> {
                       style: gameDisplay(
                         size: seconds >= 100 ? 13 : 20,
                         weight: FontWeight.w700,
-                        color: danger ? Colors.white : colors.bg,
+                        color: danger
+                            ? WhoTookColors.onColor(colors.negative)
+                            : colors.bg,
                       ),
                     ),
                   ),

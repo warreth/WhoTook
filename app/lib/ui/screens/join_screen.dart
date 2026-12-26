@@ -93,7 +93,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
                       height: 232,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(AppRadii.rCard),
-                        border: Border.all(color: colors.onAccent, width: 2),
+                        border: Border.all(color: Colors.white, width: 2),
                       ),
                     ),
                   ),

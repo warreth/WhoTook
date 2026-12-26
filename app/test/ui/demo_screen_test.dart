@@ -143,7 +143,6 @@ void main() {
       ),
       countdownDuration: Duration.zero,
       revealDuration: const Duration(milliseconds: 50),
-      captionRevealDuration: const Duration(milliseconds: 50),
       roundDuration: const Duration(milliseconds: 400),
     );
     addTearDown(controller.dispose);
@@ -194,7 +193,6 @@ void main() {
       ),
       countdownDuration: Duration.zero,
       revealDuration: const Duration(milliseconds: 50),
-      captionRevealDuration: const Duration(milliseconds: 50),
       roundDuration: const Duration(milliseconds: 400),
     );
     addTearDown(controller.dispose);

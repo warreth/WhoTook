@@ -27,7 +27,10 @@ ImageProvider? _cachedAvatarImageProvider(String? photoBase64) {
   if (bytes == null || bytes.isEmpty) return null;
   final provider = MemoryImage(bytes);
   if (_avatarImageCache.length >= _kMaxAvatarImageCacheEntries) {
-    _avatarImageCache.remove(_avatarImageCache.keys.first);
+    final evicted = _avatarImageCache.remove(_avatarImageCache.keys.first);
+    if (evicted != null) {
+      PaintingBinding.instance.imageCache.evict(evicted);
+    }
   }
   _avatarImageCache[photoBase64] = provider;
   return provider;
@@ -331,6 +334,14 @@ class PlayerAvatar extends StatelessWidget {
                           height: inner,
                           fit: BoxFit.cover,
                           gaplessPlayback: true,
+                          errorBuilder: (_, _, _) => CustomPaint(
+                            painter: _StickerFacePainter(
+                              variant: face,
+                              background: palette.$1,
+                              ink: palette.$2,
+                              accent: palette.$3,
+                            ),
+                          ),
                         )
                       : CustomPaint(
                           painter: _StickerFacePainter(

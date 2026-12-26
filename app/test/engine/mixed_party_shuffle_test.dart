@@ -11,7 +11,6 @@ void main() {
       GameMode.zoomOut,
       GameMode.makeItMeme,
       GameMode.photoSabotage,
-      GameMode.captionMatch,
     ];
     for (final rounds in <int>[3, 5, 6, 10, 12, 15]) {
       for (var seed = 0; seed < 1000; seed++) {
@@ -65,32 +64,32 @@ void main() {
 
     // Over several seeds, non-Classic modes receive remainder rounds too.
     final sabotageGotExtra = List<bool>.generate(30, (seed) {
-      final q = balancedMixedPartyModes(6, Random(seed));
+      final q = balancedMixedPartyModes(5, Random(seed));
       return q.where((m) => m == GameMode.photoSabotage).length == 2;
     }).any((hit) => hit);
-    final captionMatchGotExtra = List<bool>.generate(30, (seed) {
-      final q = balancedMixedPartyModes(6, Random(seed));
-      return q.where((m) => m == GameMode.captionMatch).length == 2;
+    final memeGotExtra = List<bool>.generate(30, (seed) {
+      final q = balancedMixedPartyModes(5, Random(seed));
+      return q.where((m) => m == GameMode.makeItMeme).length == 2;
     }).any((hit) => hit);
     expect(sabotageGotExtra, isTrue);
-    expect(captionMatchGotExtra, isTrue);
+    expect(memeGotExtra, isTrue);
   });
 
-  test('all five core modes share an even schedule', () {
-    final ten = balancedMixedPartyModes(10, Random(7));
+  test('all four core modes share an even schedule', () {
+    final eight = balancedMixedPartyModes(8, Random(7));
     for (final mode in MatchConfig.coreMixedModes) {
-      expect(ten.where((candidate) => candidate == mode), hasLength(2));
+      expect(eight.where((candidate) => candidate == mode), hasLength(2));
     }
-    final eleven = balancedMixedPartyModes(11, Random(8));
-    final elevenCounts = <GameMode, int>{
+    final nine = balancedMixedPartyModes(9, Random(8));
+    final nineCounts = <GameMode, int>{
       for (final mode in MatchConfig.coreMixedModes)
-        mode: eleven.where((m) => m == mode).length,
+        mode: nine.where((m) => m == mode).length,
     };
     expect(
-      elevenCounts.values.reduce(max) - elevenCounts.values.reduce(min),
+      nineCounts.values.reduce(max) - nineCounts.values.reduce(min),
       1,
     );
-    expect(elevenCounts.values.where((c) => c == 3), hasLength(1));
+    expect(nineCounts.values.where((c) => c == 3), hasLength(1));
   });
 
   test('short queues use distinct modes when possible', () {

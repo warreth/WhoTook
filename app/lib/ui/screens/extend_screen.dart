@@ -5,12 +5,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/models/models.dart';
+import '../../core/theme/game_skin.dart';
 import '../../core/theme/whotook_theme.dart';
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
 import '../widgets/common.dart';
 import '../widgets/game_background.dart';
 import '../widgets/game_widgets.dart';
+import '../widgets/host_controls.dart';
 import '../widgets/waiting_on_pill.dart';
 
 /// Five more rounds: three fresh frames, a short window to swap them, and one
@@ -45,14 +47,15 @@ class ExtendScreen extends ConsumerWidget {
                 Expanded(
                   child: Text(
                     l10n.moreRounds(5),
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w500,
-                      letterSpacing: -0.4,
+                    style: gameDisplay(
+                      size: 24,
                       color: colors.ink,
+                      letterSpacing: -0.5,
                     ),
                   ),
                 ),
+                const HostControlsButton(),
+                const SizedBox(width: AppSpacing.s8),
                 _CountdownPill(seconds: state.extensionSecondsLeft),
               ],
             ),
@@ -196,7 +199,14 @@ class _ExtensionTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.card,
         borderRadius: BorderRadius.circular(AppRadii.rCard),
-        border: Border.all(color: colors.hairline),
+        border: Border.all(color: colors.ink, width: 2),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: colors.shadow,
+            offset: const Offset(0, 4),
+            blurRadius: 0,
+          ),
+        ],
       ),
       padding: const EdgeInsets.all(AppSpacing.s4),
       child: Column(

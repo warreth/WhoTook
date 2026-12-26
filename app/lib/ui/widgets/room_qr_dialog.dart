@@ -79,16 +79,17 @@ class RoomQrDialog extends StatelessWidget {
             border: Border.all(color: colors.ink, width: 2),
             boxShadow: <BoxShadow>[
               BoxShadow(
-                color: colors.ink,
+                color: colors.shadow,
                 offset: const Offset(0, 6),
                 blurRadius: 0,
               ),
             ],
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
               Row(
                 children: <Widget>[
                   Expanded(
@@ -174,6 +175,7 @@ class RoomQrDialog extends StatelessWidget {
                 onPressed: () => unawaited(_share(context)),
               ),
             ],
+            ),
           ),
         ),
       ),

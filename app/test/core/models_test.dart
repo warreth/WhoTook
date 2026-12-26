@@ -37,27 +37,13 @@ void main() {
       MatchConfig.fromJson(<String, dynamic>{
         'mode': 'captionThis',
       }).mode,
-      GameMode.captionMatch,
+      GameMode.classic,
     );
     expect(
       MatchConfig.fromJson(<String, dynamic>{
         'mode': 'captionMatch',
       }).mode,
-      GameMode.captionMatch,
-    );
-    expect(
-      MatchConfig.fromJson(<String, dynamic>{
-        'mode': 'captionMatch',
-        'captionSpice': 'spicy',
-      }).captionSpice,
-      CaptionSpice.spicy,
-    );
-    expect(
-      MatchConfig.fromJson(<String, dynamic>{
-        'mode': 'captionMatch',
-        'captionSpice': 'unknownSpice',
-      }).captionSpice,
-      CaptionSpice.party,
+      GameMode.classic,
     );
     expect(
       MatchConfig.fromJson(<String, dynamic>{
@@ -65,15 +51,24 @@ void main() {
       }).mode,
       GameMode.classic,
     );
-    expect(MatchConfig.coreMixedModes, hasLength(5));
-    expect(MatchConfig.coreMixedModes, contains(GameMode.captionMatch));
+    expect(MatchConfig.coreMixedModes, hasLength(4));
     expect(
-      const MatchConfig(mode: GameMode.captionMatch).needsSixPhotoVault,
+      MatchConfig.coreMixedModes,
+      containsAll(<GameMode>[
+        GameMode.classic,
+        GameMode.zoomOut,
+        GameMode.makeItMeme,
+        GameMode.photoSabotage,
+      ]),
+    );
+    expect(
+      const MatchConfig(mode: GameMode.makeItMeme).needsSixPhotoVault,
       isTrue,
     );
-    expect(GamePace.fast.captionMatchSeconds, 15);
-    expect(GamePace.normal.captionMatchSeconds, 20);
-    expect(GamePace.slow.captionMatchSeconds, 30);
+    expect(
+      const MatchConfig(mode: GameMode.photoSabotage).needsSixPhotoVault,
+      isFalse,
+    );
 
     const malformed = MatchConfig(
       mode: GameMode.mixedParty,
@@ -264,7 +259,6 @@ void main() {
       GameMode.zoomOut,
       GameMode.makeItMeme,
       GameMode.photoSabotage,
-      GameMode.captionMatch,
       GameMode.mixedParty,
     ]);
     expect(ConnectionMode.values.length, 4);

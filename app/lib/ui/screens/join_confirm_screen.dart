@@ -77,6 +77,10 @@ class _JoinConfirmScreenState extends ConsumerState<JoinConfirmScreen> {
     await coordinator.joinMatch(widget.invite);
     if (!mounted) return;
     final state = coordinator.state;
+    if (state.firewallPrompt) {
+      Navigator.of(context).pop(true);
+      return;
+    }
     if (state.errorMessage != null) {
       setState(() {
         _busy = false;

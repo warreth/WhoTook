@@ -85,24 +85,12 @@ class GameModeSkin {
     shapeB: Color(0xFFFFE0EC),
   );
 
-  static const GameModeSkin captionMatch = GameModeSkin(
-    id: 'caption-match',
-    name: 'Caption Match',
-    base: Color(0xFF7B2CBF),
-    deep: Color(0xFF5A189A),
-    accent: Color(0xFFFFE066),
-    onAccent: Color(0xFF240046),
-    shapeA: Color(0xFF9D4EDD),
-    shapeB: Color(0xFFE0AAFF),
-  );
-
   static GameModeSkin forMode(GameMode? mode, {bool lobby = false}) {
     if (lobby) return GameModeSkin.lobby;
     return switch (mode) {
       GameMode.zoomOut => GameModeSkin.zoomOut,
       GameMode.makeItMeme => GameModeSkin.meme,
       GameMode.photoSabotage => GameModeSkin.sabotage,
-      GameMode.captionMatch => GameModeSkin.captionMatch,
       GameMode.classic || GameMode.mixedParty || null => GameModeSkin.classic,
     };
   }

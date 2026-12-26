@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -16,18 +17,8 @@ class ModeInfo {
   final IconData icon;
 }
 
-/// The five standalone party game modes included in Mixed Party.
+/// The four standalone party game modes included in Mixed Party.
 const List<GameMode> individualGameModes = <GameMode>[
-  GameMode.classic,
-  GameMode.zoomOut,
-  GameMode.makeItMeme,
-  GameMode.photoSabotage,
-  GameMode.captionMatch,
-];
-
-/// The four core game modes displayed in the symmetrical 2x2 grid beneath
-/// the featured Caption Match card.
-const List<GameMode> classicGridModes = <GameMode>[
   GameMode.classic,
   GameMode.zoomOut,
   GameMode.makeItMeme,
@@ -46,7 +37,6 @@ ModeInfo modeInfo(GameMode mode) => ModeInfo(
     GameMode.zoomOut => Icons.zoom_in,
     GameMode.makeItMeme => Icons.emoji_emotions_outlined,
     GameMode.photoSabotage => Icons.brush_outlined,
-    GameMode.captionMatch => Icons.question_answer_outlined,
     GameMode.mixedParty => Icons.shuffle,
   },
 );
@@ -56,7 +46,6 @@ String modeLabel(AppLocalizations l10n, GameMode mode) => switch (mode) {
   GameMode.zoomOut => l10n.modeZoomOut,
   GameMode.makeItMeme => l10n.modeMakeItMeme,
   GameMode.photoSabotage => l10n.modePhotoSabotage,
-  GameMode.captionMatch => l10n.modeCaptionMatch,
   GameMode.mixedParty => l10n.modeMixedParty,
 };
 
@@ -65,7 +54,6 @@ String modeBlurb(AppLocalizations l10n, GameMode mode) => switch (mode) {
   GameMode.zoomOut => l10n.modeZoomOutBlurb,
   GameMode.makeItMeme => l10n.modeMakeItMemeBlurb,
   GameMode.photoSabotage => l10n.modePhotoSabotageBlurb,
-  GameMode.captionMatch => l10n.modeCaptionMatchBlurb,
   GameMode.mixedParty => l10n.modeMixedPartyBlurb,
 };
 
@@ -307,7 +295,7 @@ class _MixedModeToggleRow extends StatelessWidget {
 }
 
 /// Host game-mode picker: Feestmix Hero Card on top (with bottom-sheet
-/// customizer) above a symmetrical 2x3 grid of the six individual modes.
+/// customizer) above a symmetrical 2x2 grid of the four individual modes.
 class ModePicker extends StatelessWidget {
   const ModePicker({
     super.key,
@@ -358,55 +346,58 @@ class ModePicker extends StatelessWidget {
           : null,
     );
 
-    final featuredCard = _FeaturedModeCard(
-      mode: GameMode.captionMatch,
-      badgeLabel: context.l10n.modeNewBadge,
-      selected: mode == GameMode.captionMatch,
-      onTap: () => _selectMode(GameMode.captionMatch),
-    );
-
     if (fitViewport) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           heroCard,
-          const SizedBox(height: AppSpacing.s8),
-          featuredCard,
-          const SizedBox(height: AppSpacing.s8),
+          const SizedBox(height: AppSpacing.s12),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                for (var row = 0; row < 2; row++) ...<Widget>[
-                  if (row > 0) const SizedBox(height: AppSpacing.s8),
-                  Expanded(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: <Widget>[
+            child: LayoutBuilder(
+              builder: (context, constraints) => Align(
+                alignment: Alignment.topCenter,
+                child: SizedBox(
+                  height: math.min(constraints.maxHeight, 376.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      for (var row = 0; row < 2; row++) ...<Widget>[
+                        if (row > 0) const SizedBox(height: AppSpacing.s12),
                         Expanded(
-                          child: _ModeTile(
-                            mode: classicGridModes[row * 2],
-                            selected: classicGridModes[row * 2] == mode,
-                            compact: true,
-                            onTap: () =>
-                                _selectMode(classicGridModes[row * 2]),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.s8),
-                        Expanded(
-                          child: _ModeTile(
-                            mode: classicGridModes[row * 2 + 1],
-                            selected: classicGridModes[row * 2 + 1] == mode,
-                            compact: true,
-                            onTap: () =>
-                                _selectMode(classicGridModes[row * 2 + 1]),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: <Widget>[
+                              Expanded(
+                                child: _ModeTile(
+                                  mode: individualGameModes[row * 2],
+                                  selected:
+                                      individualGameModes[row * 2] == mode,
+                                  compact: true,
+                                  onTap: () => _selectMode(
+                                    individualGameModes[row * 2],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.s12),
+                              Expanded(
+                                child: _ModeTile(
+                                  mode: individualGameModes[row * 2 + 1],
+                                  selected:
+                                      individualGameModes[row * 2 + 1] == mode,
+                                  compact: true,
+                                  onTap: () => _selectMode(
+                                    individualGameModes[row * 2 + 1],
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
-                    ),
+                    ],
                   ),
-                ],
-              ],
+                ),
+              ),
             ),
           ),
         ],
@@ -418,8 +409,6 @@ class ModePicker extends StatelessWidget {
       children: <Widget>[
         heroCard,
         const SizedBox(height: 10),
-        featuredCard,
-        const SizedBox(height: 10),
         GridView.count(
           crossAxisCount: 2,
           shrinkWrap: true,
@@ -428,7 +417,7 @@ class ModePicker extends StatelessWidget {
           crossAxisSpacing: 10,
           childAspectRatio: 1.44,
           children: <Widget>[
-            for (final value in classicGridModes)
+            for (final value in individualGameModes)
               _ModeTile(
                 mode: value,
                 selected: value == mode,
@@ -470,144 +459,151 @@ class _MixedPartyHeroCard extends StatelessWidget {
       selected: selected,
       button: true,
       label: l10n.modeSemantic(label, blurb),
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppRadii.rCard),
-          boxShadow: <BoxShadow>[
-            BoxShadow(
-              color: selected ? GamePalette.onGold : colors.ink,
-              offset: const Offset(0, 4),
-              blurRadius: 0,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final narrow = constraints.maxWidth < 340;
+          return Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadii.rCard),
+              boxShadow: <BoxShadow>[
+                BoxShadow(
+                  color: selected ? GamePalette.onGold : colors.shadow,
+                  offset: const Offset(0, 4),
+                  blurRadius: 0,
+                ),
+              ],
             ),
-          ],
-        ),
-        child: Material(
-          color: selected ? GamePalette.gold : colors.card,
-          clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadii.rCard),
-            side: BorderSide(color: ink, width: 2),
-          ),
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.s12,
-                vertical: 10,
+            child: Material(
+              color: selected ? GamePalette.gold : colors.card,
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadii.rCard),
+                side: BorderSide(color: ink, width: 2),
               ),
-              child: Row(
-                children: <Widget>[
-                  Container(
-                    width: 34,
-                    height: 34,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: selected ? GamePalette.onGold : colors.raised,
-                      borderRadius: BorderRadius.circular(AppRadii.rSm),
-                    ),
-                    child: Icon(
-                      Icons.shuffle,
-                      size: 19,
-                      color: selected ? GamePalette.gold : colors.ink2,
-                    ),
+              child: InkWell(
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.s12,
+                    vertical: 10,
                   ),
-                  const SizedBox(width: AppSpacing.s8),
-                  Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.2,
-                            color: ink,
-                          ),
+                  child: Row(
+                    children: <Widget>[
+                      Container(
+                        width: 34,
+                        height: 34,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: selected ? GamePalette.onGold : colors.raised,
+                          borderRadius: BorderRadius.circular(AppRadii.rSm),
                         ),
-                        const SizedBox(height: 1),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            blurb,
-                            maxLines: 1,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              height: 1.2,
-                              color: ink2,
+                        child: Icon(
+                          Icons.shuffle,
+                          size: 19,
+                          color: selected ? GamePalette.gold : colors.ink2,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.s8),
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.2,
+                                color: ink,
+                              ),
+                            ),
+                            const SizedBox(height: 1),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                blurb,
+                                maxLines: 1,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  height: 1.2,
+                                  color: ink2,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (onCustomize != null) ...<Widget>[
+                        const SizedBox(width: AppSpacing.s8),
+                        Material(
+                          color: selected ? GamePalette.onGold : colors.raised,
+                          borderRadius: BorderRadius.circular(999),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: onCustomize,
+                            child: Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: narrow ? 7 : 9,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: selected
+                                      ? GamePalette.onGold
+                                      : colors.hairline,
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  Icon(
+                                    Icons.tune_rounded,
+                                    size: 13,
+                                    color: selected
+                                        ? GamePalette.gold
+                                        : colors.ink,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    narrow
+                                        ? '$activeCount/$totalCount'
+                                        : l10n.customizeMixedModes(
+                                            activeCount,
+                                            totalCount,
+                                          ),
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: selected
+                                          ? GamePalette.gold
+                                          : colors.ink,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
                       ],
-                    ),
-                  ),
-                  if (onCustomize != null) ...<Widget>[
-                    const SizedBox(width: AppSpacing.s8),
-                    Material(
-                      color: selected
-                          ? GamePalette.onGold
-                          : colors.raised,
-                      borderRadius: BorderRadius.circular(999),
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        onTap: onCustomize,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 9,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: selected ? GamePalette.onGold : colors.hairline,
-                              width: 1.5,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              Icon(
-                                Icons.tune_rounded,
-                                size: 13,
-                                color: selected
-                                    ? GamePalette.gold
-                                    : colors.ink,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                l10n.customizeMixedModes(
-                                  activeCount,
-                                  totalCount,
-                                ),
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: selected
-                                      ? GamePalette.gold
-                                      : colors.ink,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                      const SizedBox(width: 6),
+                      Icon(
+                        selected ? Icons.check_circle : Icons.circle_outlined,
+                        size: 18,
+                        color: selected ? GamePalette.onGold : colors.ink3,
                       ),
-                    ),
-                  ],
-                  const SizedBox(width: 6),
-                  Icon(
-                    selected ? Icons.check_circle : Icons.circle_outlined,
-                    size: 18,
-                    color: selected ? GamePalette.onGold : colors.ink3,
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -699,7 +695,7 @@ class _MixedModeChip extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadii.rControl),
           boxShadow: <BoxShadow>[
             BoxShadow(
-              color: selected ? GamePalette.onGold : colors.ink,
+              color: selected ? GamePalette.onGold : colors.shadow,
               offset: const Offset(0, 3),
               blurRadius: 0,
             ),
@@ -870,318 +866,6 @@ class _ModeTile extends StatelessWidget {
                           height: 1.2,
                           color: ink2,
                         ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _FeaturedModeCard extends StatelessWidget {
-  const _FeaturedModeCard({
-    required this.mode,
-    required this.badgeLabel,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final GameMode mode;
-  final String badgeLabel;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = WhoTookColors.of(context);
-    final l10n = context.l10n;
-    final info = modeInfo(mode);
-    final label = modeLabel(l10n, mode);
-    final blurb = modeBlurb(l10n, mode);
-    final ink = selected ? GamePalette.onGold : colors.ink;
-    final ink2 = selected ? GamePalette.onGoldMuted : colors.ink2;
-
-    return Semantics(
-      selected: selected,
-      button: true,
-      label: l10n.modeSemantic(label, blurb),
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppRadii.rCard),
-          boxShadow: <BoxShadow>[
-            BoxShadow(
-              color: selected ? GamePalette.onGold : colors.ink,
-              offset: const Offset(0, 4),
-              blurRadius: 0,
-            ),
-          ],
-        ),
-        child: Material(
-          color: selected ? GamePalette.gold : colors.card,
-          clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadii.rCard),
-            side: BorderSide(color: ink, width: 2),
-          ),
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.s12,
-                vertical: 9,
-              ),
-              child: Row(
-                children: <Widget>[
-                  Container(
-                    width: 34,
-                    height: 34,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? GamePalette.onGold
-                          : const Color(0xFF7B2CBF),
-                      borderRadius: BorderRadius.circular(AppRadii.rSm),
-                    ),
-                    child: Icon(
-                      info.icon,
-                      size: 19,
-                      color: selected ? GamePalette.gold : Colors.white,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.s8),
-                  Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            Flexible(
-                              child: Text(
-                                label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.2,
-                                  color: ink,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 7,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: selected
-                                    ? GamePalette.onGold
-                                    : const Color(0xFF7B2CBF),
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(
-                                badgeLabel,
-                                style: TextStyle(
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.4,
-                                  color: selected
-                                      ? GamePalette.gold
-                                      : Colors.white,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 1),
-                        Text(
-                          blurb,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            height: 1.2,
-                            color: ink2,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.s8),
-                  Icon(
-                    selected ? Icons.check_circle : Icons.circle_outlined,
-                    size: 18,
-                    color: selected ? GamePalette.onGold : colors.ink3,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Three-tier Caption Match vibe selector shared between Setup Step 2 and the
-/// Lobby Edit Game sheet.
-class CaptionSpicePicker extends StatelessWidget {
-  const CaptionSpicePicker({
-    super.key,
-    required this.selected,
-    required this.onSelected,
-    this.compact = false,
-  });
-
-  final CaptionSpice selected;
-  final ValueChanged<CaptionSpice> onSelected;
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final colors = WhoTookColors.of(context);
-    return Row(
-      children: <Widget>[
-        for (var i = 0; i < CaptionSpice.values.length; i++) ...<Widget>[
-          if (i > 0) const SizedBox(width: AppSpacing.s8),
-          Expanded(
-            child: _CaptionSpiceCard(
-              spice: CaptionSpice.values[i],
-              selected: CaptionSpice.values[i] == selected,
-              compact: compact,
-              l10n: l10n,
-              colors: colors,
-              onTap: () {
-                unawaited(GameHaptics.instance.selection());
-                onSelected(CaptionSpice.values[i]);
-              },
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _CaptionSpiceCard extends StatelessWidget {
-  const _CaptionSpiceCard({
-    required this.spice,
-    required this.selected,
-    required this.compact,
-    required this.l10n,
-    required this.colors,
-    required this.onTap,
-  });
-
-  final CaptionSpice spice;
-  final bool selected;
-  final bool compact;
-  final AppLocalizations l10n;
-  final WhoTookColors colors;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final (label, blurb, icon) = switch (spice) {
-      CaptionSpice.family => (
-        l10n.captionSpiceFamily,
-        l10n.captionSpiceFamilyBlurb,
-        Icons.family_restroom_rounded,
-      ),
-      CaptionSpice.party => (
-        l10n.captionSpiceParty,
-        l10n.captionSpicePartyBlurb,
-        Icons.celebration_rounded,
-      ),
-      CaptionSpice.spicy => (
-        l10n.captionSpiceSpicy,
-        l10n.captionSpiceSpicyBlurb,
-        Icons.local_fire_department_rounded,
-      ),
-    };
-    final ink = selected ? GamePalette.onGold : colors.ink;
-    final ink2 = selected ? GamePalette.onGoldMuted : colors.ink2;
-
-    return Semantics(
-      selected: selected,
-      button: true,
-      label: '$label: $blurb',
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppRadii.rCard),
-          boxShadow: <BoxShadow>[
-            BoxShadow(
-              color: selected ? GamePalette.onGold : colors.ink,
-              offset: const Offset(0, 3),
-              blurRadius: 0,
-            ),
-          ],
-        ),
-        child: Material(
-          color: selected ? GamePalette.gold : colors.card,
-          clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadii.rCard),
-            side: BorderSide(color: ink, width: 2),
-          ),
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: compact ? 8 : 10,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      Icon(
-                        icon,
-                        size: compact ? 16 : 18,
-                        color: selected ? GamePalette.onGold : colors.ink2,
-                      ),
-                      const Spacer(),
-                      Icon(
-                        selected ? Icons.check_circle : Icons.circle_outlined,
-                        size: 16,
-                        color: selected ? GamePalette.onGold : colors.ink3,
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: compact ? 4 : 6),
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: compact ? 12.5 : 13.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.2,
-                      color: ink,
-                    ),
-                  ),
-                  const SizedBox(height: 1),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      blurb,
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        height: 1.2,
-                        color: ink2,
                       ),
                     ),
                   ),

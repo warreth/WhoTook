@@ -5,55 +5,75 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-import 'audio_contexts.dart';
 import '../diagnostics/bug_report_service.dart';
+import 'audio_contexts.dart';
+import 'soundboard_service.dart';
 
-/// Layered party audio: a fixed pool of tactile sound effects plus one looping
-/// music bed with panic ducking.
+/// Layered party audio: one preloaded low-latency player per active SFX asset
+/// (avoiding Android SoundPool URL-swap corruption) plus one looping music bed
+/// with panic ducking and lifecycle pause/resume.
 ///
 /// The music policy is room-aware: the host is the room speaker by default,
-/// while guests start silent and can opt into their own soundtrack from the
-/// top bar. Sound-effect players are created once, never disposed mid-match,
-/// which keeps iOS `AVAudioSession` stable across a whole party.
+/// while guests start silent and can opt into their own soundtrack without
+/// overwriting their persisted preference. On iOS, `AVAudioSession` is
+/// configured once globally at startup so playback never cuts out mid-match.
 class GameAudioService {
   GameAudioService._();
 
   static final GameAudioService instance = GameAudioService._();
 
-  /// Do not recreate players on taps: four fixed voices are enough for the
-  /// overlapping click/whoosh/vote effects and keep Android latency low.
-  static const int sfxPoolSize = 4;
+  static const List<String> _sfxAssets = <String>[
+    'click_down',
+    'click_up',
+    'whoosh',
+    'pop',
+    'ding',
+    'tick_hard',
+    'heartbeat',
+    'vote_up',
+    'vote_meh',
+    'vote_down',
+    'fanfare_win',
+  ];
 
-  final List<AudioPlayer> _sfxPool = <AudioPlayer>[];
-  int _nextSfx = 0;
+  final Map<String, AudioPlayer> _sfxPlayers = <String, AudioPlayer>{};
   bool _initialized = false;
   Future<void>? _initializing;
 
-  /// SFX switch. Effective music follows [roomRoleApplied].
-  bool enabled = true;
-  bool get isSfxMuted => !enabled;
+  /// SFX switch. Also keeps [SoundboardService.enabled] in sync immediately.
+  bool _enabled = true;
+  bool get enabled => _enabled;
+  set enabled(bool value) {
+    _enabled = value;
+    SoundboardService.instance.enabled = value;
+  }
+
+  bool get isSfxMuted => !_enabled;
   set isSfxMuted(bool muted) => enabled = !muted;
 
   AudioPlayer? _music;
   AudioPlayer? _panic;
   bool _panicActive = false;
   Timer? _duckTimer;
+  DateTime? _duckUntil;
   bool _ducking = false;
   int _fadeGeneration = 0;
   bool _musicStarting = false;
   bool _musicStarted = false;
+  bool _pausedByLifecycle = false;
   int _musicGeneration = 0;
   double _musicLevel = _musicVolume;
 
   bool _inRoom = false;
   bool get inRoom => _inRoom;
   bool _roleIsHost = false;
+  bool get isRoomHost => _roleIsHost;
   bool _userMusic = true;
   bool _hostMusicChoice = true;
   bool _guestMusicChoice = false;
 
   /// Effective music state: the host follows their preference when entering a
-  /// room, while guests start muted until they opt in.
+  /// room, while guests default to silent until they opt in for that room.
   bool get musicEnabled => _inRoom
       ? (_roleIsHost ? _hostMusicChoice : _guestMusicChoice)
       : _userMusic;
@@ -71,12 +91,13 @@ class GameAudioService {
 
   static final bool _isTest =
       !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+  static final bool _isAndroid = !kIsWeb && Platform.isAndroid;
 
   static const double _musicVolume = 0.60;
   static const double _duckedVolume = 0.25;
 
-  /// Configure the global session and allocate every player once. Safe to call
-  /// more than once; concurrent callers share the same future.
+  /// Configure the global session and allocate/preload every player once.
+  /// Safe to call more than once; concurrent callers share the same future.
   Future<void> initialize() {
     if (_initialized) return Future<void>.value();
     return _initializing ??= _initialize();
@@ -84,26 +105,34 @@ class GameAudioService {
 
   Future<void> _initialize() async {
     try {
-      // One global AVAAudioSession for the whole process. Re-applying this
-      // during a match is what used to cut iOS audio out.
+      // Configure AVAudioSession once globally on iOS. Re-applying per player
+      // mid-match can cut audio out or steal focus.
       await AudioPlayer.global.setAudioContext(gameMusicContext());
       if (!_isTest) {
-        for (var i = 0; i < sfxPoolSize; i++) {
-          final player = AudioPlayer(playerId: 'whotook-sfx-$i');
-          await player.setAudioContext(gameSfxContext());
+        for (final asset in _sfxAssets) {
+          final player = AudioPlayer(playerId: 'whotook-sfx-$asset');
+          if (_isAndroid) {
+            await player.setAudioContext(gameSfxContext());
+          }
           await player.setPlayerMode(PlayerMode.lowLatency);
           await player.setReleaseMode(ReleaseMode.stop);
-          _sfxPool.add(player);
+          await player.setSource(AssetSource('audio/$asset.wav'));
+          _sfxPlayers[asset] = player;
         }
         _music = AudioPlayer(playerId: 'whotook-music');
         await _music!.setReleaseMode(ReleaseMode.loop);
-        await _music!.setAudioContext(gameMusicContext());
+        if (_isAndroid) {
+          await _music!.setAudioContext(gameMusicContext());
+        }
         await _music!.setPlayerMode(PlayerMode.mediaPlayer);
         _panic = AudioPlayer(playerId: 'whotook-panic');
         await _panic!.setReleaseMode(ReleaseMode.loop);
-        await _panic!.setAudioContext(gameSfxContext());
+        if (_isAndroid) {
+          await _panic!.setAudioContext(gameSfxContext());
+        }
         await _panic!.setPlayerMode(PlayerMode.mediaPlayer);
         await AudioPlayer.global.ensureInitialized();
+        await SoundboardService.instance.initialize();
       }
       _initialized = true;
     } on Object {
@@ -116,15 +145,16 @@ class GameAudioService {
   }
 
   Future<void> _play(String asset, {double volume = 1}) async {
-    if (!enabled || _isTest) return;
+    if (!_enabled || _isTest) return;
     await initialize();
-    if (_sfxPool.isEmpty) return;
-    final player = _sfxPool[_nextSfx];
-    _nextSfx = (_nextSfx + 1) % _sfxPool.length;
+    final player = _sfxPlayers[asset];
+    if (player == null) return;
     try {
+      // Dedicated low-latency players keep their preloaded source intact; we
+      // never swap URLs on a SoundPool player.
       await player.stop();
       await player.setVolume(volume);
-      await player.play(AssetSource('audio/$asset.wav'));
+      await player.resume();
     } on Object {
       // A missing platform plugin must never break a match.
     }
@@ -149,8 +179,6 @@ class GameAudioService {
     await _play('ding');
   }
 
-  Future<void> meh() => _play('meh');
-  Future<void> bad() => _play('boom');
   Future<void> tick() => _play('tick_hard');
   Future<void> heartbeat() => _play('heartbeat');
 
@@ -174,7 +202,7 @@ class GameAudioService {
 
   // Music bed --------------------------------------------------------------
   /// Apply persisted preferences. Outside a room this decides whether music
-  /// plays; inside a room the room role wins but the SFX switch still applies.
+  /// plays; inside a room the room role wins while SFX applies everywhere.
   Future<void> configure({required bool sfx, required bool music}) async {
     enabled = sfx;
     _userMusic = music;
@@ -187,7 +215,7 @@ class GameAudioService {
     await _applyMusic();
   }
 
-  /// Called once when the local phone enters or leaves a room. The host keeps
+  /// Called when the local phone enters or leaves a room. The host keeps
   /// their music preference; guests default to silent until they tap the music
   /// toggle themselves.
   Future<void> applyRoomRole({
@@ -205,16 +233,18 @@ class GameAudioService {
     await _applyMusic();
   }
 
-  /// Top-bar and settings music switch. Guests toggle their own speaker;
-  /// outside a room this is the home-screen soundtrack switch.
+  /// Top-bar and settings music switch. Guests toggle only their in-room
+  /// speaker without overwriting [_userMusic].
   Future<void> setMusicEnabled(bool music) async {
-    _userMusic = music;
     if (_inRoom) {
       if (_roleIsHost) {
+        _userMusic = music;
         _hostMusicChoice = music;
       } else {
         _guestMusicChoice = music;
       }
+    } else {
+      _userMusic = music;
     }
     _syncMusicNotifier();
     await _applyMusic();
@@ -230,20 +260,24 @@ class GameAudioService {
 
   Future<void> startMusic() async {
     if (!musicEnabled || _isTest || _musicStarting || _musicStarted) return;
-    await initialize();
-    final player = _music;
-    if (player == null) return;
     _musicStarting = true;
     final generation = ++_musicGeneration;
     try {
-      await player.setVolume(_ducking ? _duckedVolume : _musicVolume);
+      await initialize();
+      if (generation != _musicGeneration || !musicEnabled || _musicStarted) {
+        return;
+      }
+      final player = _music;
+      if (player == null) return;
       _musicLevel = _ducking ? _duckedVolume : _musicVolume;
+      await player.setVolume(_musicLevel);
       await player.play(AssetSource('audio/party_loop.mp3'));
       if (generation != _musicGeneration || !musicEnabled) {
         await player.stop();
         return;
       }
       _musicStarted = true;
+      _pausedByLifecycle = false;
     } on Object {
       // Music is optional; the game must play without audio.
     } finally {
@@ -253,13 +287,72 @@ class GameAudioService {
 
   Future<void> stopMusic() async {
     _musicGeneration++;
+    _musicStarting = false;
     _musicStarted = false;
+    _pausedByLifecycle = false;
     _panicActive = false;
+    _resetDuckState();
     try {
       await _panic?.stop();
       await _music?.stop();
     } on Object {
       // Ignore a missing plugin.
+    }
+  }
+
+  void _resetDuckState() {
+    _duckTimer?.cancel();
+    _duckTimer = null;
+    _duckUntil = null;
+    _fadeGeneration++;
+    _ducking = false;
+    _musicLevel = _musicVolume;
+  }
+
+  /// Pauses music and panic loop when the app moves to background.
+  Future<void> onAppPaused() async {
+    if (_isTest) return;
+    if (!_musicStarted && !_panicActive) return;
+    _pausedByLifecycle = true;
+    try {
+      await _panic?.pause();
+      await _music?.pause();
+    } on Object {
+      // Best-effort pause.
+    }
+  }
+
+  /// Resumes music and panic loop after returning from background.
+  Future<void> onAppResumed() async {
+    if (_isTest) return;
+    if (!_pausedByLifecycle) return;
+    _pausedByLifecycle = false;
+    if (!musicEnabled) {
+      await stopMusic();
+      return;
+    }
+    try {
+      final music = _music;
+      if (music != null) {
+        if (music.state == PlayerState.paused) {
+          await music.resume();
+        } else if (music.state != PlayerState.playing) {
+          _musicStarted = false;
+          await startMusic();
+        }
+      }
+      final panic = _panic;
+      if (_panicActive && panic != null) {
+        if (panic.state == PlayerState.paused) {
+          await panic.resume();
+        } else if (panic.state != PlayerState.playing) {
+          await panic.setVolume(0.38);
+          await panic.play(AssetSource('audio/panic_loop.mp3'));
+        }
+      }
+    } on Object {
+      _musicStarted = false;
+      await startMusic();
     }
   }
 
@@ -294,7 +387,11 @@ class GameAudioService {
     if (!ducked && _panicActive) return;
     if (_ducking == ducked) return;
     _ducking = ducked;
-    _duckTimer?.cancel();
+    if (!ducked) {
+      _duckTimer?.cancel();
+      _duckTimer = null;
+      _duckUntil = null;
+    }
     if (!musicEnabled || _isTest) return;
     final target = ducked ? _duckedVolume : _musicVolume;
     final generation = ++_fadeGeneration;
@@ -317,24 +414,55 @@ class GameAudioService {
 
   Future<void> duckFor(Duration duration) async {
     if (_isTest) return;
+    final candidate = DateTime.now().add(duration);
+    if (_duckUntil == null || candidate.isAfter(_duckUntil!)) {
+      _duckUntil = candidate;
+      _duckTimer?.cancel();
+      _duckTimer = Timer(duration, () {
+        _duckUntil = null;
+        unawaited(setDucking(false));
+      });
+    }
     await setDucking(true);
-    _duckTimer?.cancel();
-    _duckTimer = Timer(duration, () {
-      unawaited(setDucking(false));
-    });
+  }
+
+  @visibleForTesting
+  bool get isDuckingForTest => _ducking;
+
+  @visibleForTesting
+  bool get isPanicActiveForTest => _panicActive;
+
+  @visibleForTesting
+  bool get userMusicForTest => _userMusic;
+
+  @visibleForTesting
+  void resetForTest() {
+    _resetDuckState();
+    _panicActive = false;
+    _musicStarting = false;
+    _musicStarted = false;
+    _pausedByLifecycle = false;
+    _inRoom = false;
+    _roleIsHost = false;
+    _userMusic = true;
+    _hostMusicChoice = true;
+    _guestMusicChoice = false;
+    enabled = true;
+    _syncMusicNotifier();
   }
 
   Future<void> dispose() async {
-    _duckTimer?.cancel();
+    _resetDuckState();
     _musicStarted = false;
-    for (final player in _sfxPool) {
+    for (final player in _sfxPlayers.values) {
       await player.dispose();
     }
-    _sfxPool.clear();
+    _sfxPlayers.clear();
     await _panic?.dispose();
     _panic = null;
     await _music?.dispose();
     _music = null;
+    await SoundboardService.instance.dispose();
     _initialized = false;
   }
 }

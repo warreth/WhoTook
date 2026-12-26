@@ -77,6 +77,13 @@ class SabotageArt extends StatelessWidget {
                   image: provider,
                   fit: fit,
                   gaplessPlayback: true,
+                  errorBuilder: (_, _, _) => Center(
+                    child: Icon(
+                      Icons.broken_image_outlined,
+                      size: 36,
+                      color: colors.ink3,
+                    ),
+                  ),
                 ),
               RepaintBoundary(
                 child: CustomPaint(

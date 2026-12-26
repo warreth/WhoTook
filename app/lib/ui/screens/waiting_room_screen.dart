@@ -142,6 +142,13 @@ class WaitingRoomScreen extends ConsumerWidget {
                               photo,
                               fit: BoxFit.contain,
                               gaplessPlayback: true,
+                              errorBuilder: (_, _, _) => Center(
+                                child: Icon(
+                                  Icons.broken_image_outlined,
+                                  size: 36,
+                                  color: colors.ink3,
+                                ),
+                              ),
                             ),
                           ),
                         ],

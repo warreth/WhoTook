@@ -27,11 +27,15 @@ import 'game_widgets.dart';
 };
 
 Future<void> showSoundboardSheet(BuildContext context) {
+  final container = ProviderScope.containerOf(context, listen: false);
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => const SoundboardLobbySheet(),
+    builder: (_) => UncontrolledProviderScope(
+      container: container,
+      child: const SoundboardLobbySheet(),
+    ),
   );
 }
 
@@ -83,15 +87,17 @@ class _SoundboardPillState extends ConsumerState<SoundboardPill> {
     final l10n = context.l10n;
     final remaining = _gate.remaining('self');
     final waiting = remaining > Duration.zero;
+    final compact =
+        state.phase != RoundPhase.lobby && state.phase != RoundPhase.podium;
     return SafeArea(
       child: Align(
         alignment: Alignment.bottomRight,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(
+          padding: EdgeInsets.fromLTRB(
             AppSpacing.s12,
             0,
             AppSpacing.s12,
-            96,
+            compact ? 16 : 96,
           ),
           child: AnimatedSize(
             duration: const Duration(milliseconds: 180),
@@ -107,6 +113,7 @@ class _SoundboardPillState extends ConsumerState<SoundboardPill> {
                 : _SoundboardPillButton(
                     l10n: l10n,
                     active: waiting,
+                    compact: compact,
                     onTap: () => setState(() => _expanded = true),
                   ),
           ),
@@ -133,11 +140,13 @@ class _SoundboardPillButton extends StatelessWidget {
     required this.l10n,
     required this.active,
     required this.onTap,
+    this.compact = false,
   });
 
   final AppLocalizations l10n;
   final bool active;
   final VoidCallback onTap;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -147,46 +156,57 @@ class _SoundboardPillButton extends StatelessWidget {
       label: l10n.soundboardExpand,
       child: Material(
         color: GamePalette.gold,
-        borderRadius: BorderRadius.circular(AppRadii.rControl),
+        borderRadius: BorderRadius.circular(compact ? 999 : AppRadii.rControl),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(AppRadii.rControl),
+          borderRadius: BorderRadius.circular(compact ? 999 : AppRadii.rControl),
           child: Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.s12,
-              vertical: AppSpacing.s8,
-            ),
+            width: compact ? 44 : null,
+            height: compact ? 44 : null,
+            alignment: compact ? Alignment.center : null,
+            padding: compact
+                ? EdgeInsets.zero
+                : const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.s12,
+                    vertical: AppSpacing.s8,
+                  ),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppRadii.rControl),
+              borderRadius: BorderRadius.circular(
+                compact ? 999 : AppRadii.rControl,
+              ),
               border: Border.all(color: GamePalette.onGold, width: 2.5),
               boxShadow: <BoxShadow>[
                 BoxShadow(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.black
-                      : colors.ink,
-                  offset: const Offset(0, 5),
+                  color: colors.shadow,
+                  offset: const Offset(0, 4),
                 ),
               ],
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Icon(
-                  active ? Icons.timer_outlined : Icons.graphic_eq,
-                  size: 17,
-                  color: GamePalette.onGold,
-                ),
-                const SizedBox(width: AppSpacing.s8),
-                Text(
-                  l10n.soundboardTitle,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
+            child: compact
+                ? Icon(
+                    active ? Icons.timer_outlined : Icons.graphic_eq,
+                    size: 20,
                     color: GamePalette.onGold,
+                  )
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Icon(
+                        active ? Icons.timer_outlined : Icons.graphic_eq,
+                        size: 17,
+                        color: GamePalette.onGold,
+                      ),
+                      const SizedBox(width: AppSpacing.s8),
+                      Text(
+                        l10n.soundboardTitle,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: GamePalette.onGold,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ),
           ),
         ),
       ),
@@ -212,26 +232,26 @@ class _SoundboardPanel extends StatelessWidget {
     final colors = WhoTookColors.of(context);
     final waiting = remaining > Duration.zero;
     final progress = (remaining.inMilliseconds / 3000).clamp(0.0, 1.0);
-    return Container(
-      width: 316,
-      padding: const EdgeInsets.all(AppSpacing.s12),
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(AppRadii.rModal),
-        border: Border.all(color: colors.ink, width: 2.5),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.black
-                : colors.ink,
-            offset: const Offset(0, 5),
-          ),
-        ],
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxWidth: 316,
+        maxHeight: MediaQuery.sizeOf(context).height * 0.55,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.s12),
+        decoration: BoxDecoration(
+          color: colors.card,
+          borderRadius: BorderRadius.circular(AppRadii.rModal),
+          border: Border.all(color: colors.ink, width: 2.5),
+          boxShadow: <BoxShadow>[
+            BoxShadow(color: colors.shadow, offset: const Offset(0, 5)),
+          ],
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
           Row(
             children: <Widget>[
               Container(
@@ -298,6 +318,8 @@ class _SoundboardPanel extends StatelessWidget {
             onPlay: onPlay,
           ),
         ],
+          ),
+        ),
       ),
     );
   }

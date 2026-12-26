@@ -658,7 +658,7 @@ class StickerBadge extends StatelessWidget {
           border: Border.all(color: colors.ink, width: 2),
           boxShadow: <BoxShadow>[
             BoxShadow(
-              color: colors.ink,
+              color: colors.shadow,
               offset: const Offset(0, 3),
               blurRadius: 0,
             ),

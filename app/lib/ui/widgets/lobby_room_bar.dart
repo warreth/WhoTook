@@ -13,8 +13,8 @@ import '../screens/advanced_settings_screen.dart';
 import 'room_theme_picker.dart';
 import 'soundboard_overlay.dart';
 
-/// Compact lobby bar for shared room extras and connection status: theme,
-/// soundboard, and local/online relay state.
+/// Symmetrical 3-column lobby bar for free shared room extras and connection
+/// status: theme, soundboard, and local/online relay state.
 class LobbyRoomBar extends ConsumerWidget {
   const LobbyRoomBar({super.key});
 
@@ -25,9 +25,6 @@ class LobbyRoomBar extends ConsumerWidget {
     final state = ref.watch(matchStateProvider).value ?? const MatchUiState();
     final theme = RoomThemeId.fromWire(state.roomThemeId);
     final customTurn = ref.watch(appSettingsProvider).value?.customTurnUrl;
-    final shadow = Theme.of(context).brightness == Brightness.dark
-        ? Colors.black
-        : colors.ink;
     final relayLabel = _relayLabel(
       l10n,
       state.connectionMode,
@@ -35,44 +32,53 @@ class LobbyRoomBar extends ConsumerWidget {
     );
 
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.s12),
+      padding: const EdgeInsets.all(AppSpacing.s8),
       decoration: BoxDecoration(
         color: colors.card,
         borderRadius: BorderRadius.circular(AppRadii.rCard),
         border: Border.all(color: colors.ink, width: 2.5),
         boxShadow: <BoxShadow>[
-          BoxShadow(color: shadow, offset: const Offset(0, 5)),
+          BoxShadow(color: colors.shadow, offset: const Offset(0, 4)),
         ],
       ),
-      child: Wrap(
-        spacing: AppSpacing.s8,
-        runSpacing: AppSpacing.s8,
-        children: <Widget>[
-          _StatusChip(
-            icon: Icons.palette_outlined,
-            label: l10n.lobbyThemeLabel,
-            value: roomThemeLabel(l10n, theme),
-            onTap: () => showRoomThemePicker(context),
-          ),
-          _StatusChip(
-            icon: Icons.graphic_eq,
-            label: l10n.lobbySoundboardLabel,
-            value: l10n.lobbySoundboardOn,
-            onTap: () => showSoundboardSheet(context),
-          ),
-          _StatusChip(
-            icon: Icons.public,
-            label: l10n.lobbyRelayLabel,
-            value: relayLabel,
-            onTap: () => unawaited(
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const AdvancedSettingsScreen(),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Expanded(
+              child: _ActionTile(
+                icon: Icons.palette_outlined,
+                label: l10n.lobbyThemeLabel,
+                value: roomThemeLabel(l10n, theme),
+                onTap: () => showRoomThemePicker(context),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.s8),
+            Expanded(
+              child: _ActionTile(
+                icon: Icons.graphic_eq,
+                label: l10n.lobbySoundboardLabel,
+                value: l10n.lobbySoundboardOn,
+                onTap: () => showSoundboardSheet(context),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.s8),
+            Expanded(
+              child: _ActionTile(
+                icon: Icons.public,
+                label: l10n.lobbyRelayLabel,
+                value: relayLabel,
+                onTap: () => unawaited(
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const AdvancedSettingsScreen(),
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -93,66 +99,76 @@ class LobbyRoomBar extends ConsumerWidget {
   }
 }
 
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({
+class _ActionTile extends StatelessWidget {
+  const _ActionTile({
     required this.icon,
     required this.label,
     required this.value,
-    this.onTap,
+    required this.onTap,
   });
 
   final IconData icon;
   final String label;
   final String value;
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final colors = WhoTookColors.of(context);
-    final content = Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.s8,
-        vertical: 6,
-      ),
-      decoration: BoxDecoration(
-        color: colors.raised,
-        borderRadius: BorderRadius.circular(AppRadii.rSm),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Icon(icon, size: 14, color: colors.ink2),
-          const SizedBox(width: 5),
-          Text(label, style: TextStyle(fontSize: 11, color: colors.ink3)),
-          Text(':', style: TextStyle(fontSize: 11, color: colors.ink3)),
-          const SizedBox(width: 3),
-          Flexible(
-            child: Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: colors.ink,
-              ),
-            ),
-          ),
-          if (onTap != null) ...<Widget>[
-            const SizedBox(width: 2),
-            Icon(Icons.chevron_right, size: 13, color: colors.ink3),
-          ],
-        ],
-      ),
-    );
-    if (onTap == null) return content;
     return Semantics(
       button: true,
       label: '$label: $value',
-      child: InkWell(
-        onTap: onTap,
+      child: Material(
+        color: colors.raised,
         borderRadius: BorderRadius.circular(AppRadii.rSm),
-        child: content,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 52),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.s8,
+                vertical: 7,
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Icon(icon, size: 14, color: colors.accent),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: colors.ink3,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: colors.ink,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

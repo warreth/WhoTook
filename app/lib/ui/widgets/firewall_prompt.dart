@@ -72,7 +72,7 @@ class FirewallPromptOverlay extends ConsumerWidget {
       child: Stack(
         children: <Widget>[
           ModalBarrier(
-            color: colors.ink.withValues(alpha: 0.58),
+            color: Colors.black.withValues(alpha: 0.62),
             dismissible: false,
           ),
           SafeArea(
@@ -130,7 +130,7 @@ class FirewallPromptOverlay extends ConsumerWidget {
                                         globalQuotaReached ||
                                         rateLimited ||
                                         relayDown)
-                                    ? Colors.white
+                                    ? WhoTookColors.onColor(colors.negative)
                                     : GamePalette.onGold,
                               ),
                             ),

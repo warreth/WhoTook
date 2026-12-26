@@ -6,7 +6,6 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/audio/game_audio_service.dart';
 import '../../core/media/photo_memory_cache.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/game_skin.dart';
@@ -466,8 +465,6 @@ class _SabotageEditorState extends ConsumerState<_SabotageEditor> {
       _sending = true;
     });
     widget.onSubmit(simplified, stickers);
-    unawaited(GameHaptics.instance.light());
-    unawaited(GameAudioService.instance.pop());
   }
 
   @override
@@ -949,10 +946,12 @@ class _Toolbar extends StatelessWidget {
             if (swapsLeft > 0) ...<Widget>[
               Expanded(
                 child: GameButton(
-                  label: '${l10n.memeSwapPhoto} ${l10n.memeSwapsLeft(swapsLeft)}',
+                  label: l10n.memeSwapPhoto,
                   icon: Icons.swap_horiz,
                   variant: GameButtonVariant.secondary,
                   small: true,
+                  sound: false,
+                  haptic: false,
                   onPressed: canSwap ? onSwap : null,
                 ),
               ),
@@ -963,6 +962,8 @@ class _Toolbar extends StatelessWidget {
                 label: l10n.sabotageSend,
                 icon: Icons.arrow_upward,
                 small: true,
+                sound: false,
+                haptic: false,
                 onPressed: sending ? null : onSend,
               ),
             ),
@@ -1422,7 +1423,7 @@ class _VoteButton extends StatelessWidget {
             border: Border.all(color: colors.ink, width: 2),
             boxShadow: <BoxShadow>[
               BoxShadow(
-                color: colors.ink,
+                color: colors.shadow,
                 offset: const Offset(0, 3),
                 blurRadius: 0,
               ),
@@ -1539,7 +1540,7 @@ class _SabotageRevealState extends ConsumerState<_SabotageReveal> {
             border: Border.all(color: colors.ink, width: 2.5),
             boxShadow: <BoxShadow>[
               BoxShadow(
-                color: colors.ink,
+                color: colors.shadow,
                 offset: const Offset(0, 5),
                 blurRadius: 0,
               ),
@@ -1583,12 +1584,7 @@ class _SabotageRevealState extends ConsumerState<_SabotageReveal> {
                 key: _exportKey,
                 child: AspectRatio(
                   aspectRatio: 4 / 5,
-                  child:
-                      state.isPhotoHidden(winner.photoId) ||
-                          state.isPlayerBlocked(
-                            winner.authorId,
-                            winner.authorName,
-                          )
+                  child: state.isEntryBlocked(winner)
                       ? const BlockedContentPlaceholder()
                       : GestureDetector(
                           onLongPressStart: (_) =>
@@ -1636,11 +1632,7 @@ class _SabotageRevealState extends ConsumerState<_SabotageReveal> {
                 ),
                 style: TextStyle(fontSize: 12, color: colors.ink2),
               ),
-              if (!state.isPhotoHidden(winner.photoId) &&
-                  !state.isPlayerBlocked(
-                    winner.authorId,
-                    winner.authorName,
-                  )) ...<Widget>[
+              if (!state.isEntryBlocked(winner)) ...<Widget>[
                 const SizedBox(height: AppSpacing.s8),
                 GameButton(
                   label: l10n.sabotageSave,
@@ -1670,12 +1662,7 @@ class _SabotageRevealState extends ConsumerState<_SabotageReveal> {
                   SizedBox(
                     width: 48,
                     height: 60,
-                    child:
-                        state.isPhotoHidden(entry.photoId) ||
-                            state.isPlayerBlocked(
-                              entry.authorId,
-                              entry.authorName,
-                            )
+                    child: state.isEntryBlocked(entry)
                         ? Container(
                             decoration: BoxDecoration(
                               color: colors.raised,

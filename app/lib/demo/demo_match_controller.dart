@@ -31,7 +31,6 @@ class DemoMatchController {
     this.locale = const Locale('en'),
     this.countdownDuration = const Duration(milliseconds: 800),
     this.revealDuration = const Duration(seconds: 2),
-    this.captionRevealDuration = const Duration(seconds: 4),
     this.roundDuration,
   });
 
@@ -40,7 +39,6 @@ class DemoMatchController {
   final Locale locale;
   final Duration countdownDuration;
   final Duration revealDuration;
-  final Duration captionRevealDuration;
   final Duration? roundDuration;
 
   late final LoopbackHub _hub;
@@ -84,7 +82,6 @@ class DemoMatchController {
         appBuild: kAppBuildNumber,
         countdownDuration: countdownDuration,
         revealDuration: revealDuration,
-        captionRevealDuration: captionRevealDuration,
         roundDuration: roundDuration,
       );
       host.updateSettings(settings);
@@ -253,21 +250,6 @@ class DemoMatchController {
                 ),
               ]),
             );
-          }
-        } else if (hostState.activeMode == GameMode.captionMatch) {
-          final assignment = state.memeAssignment;
-          if (assignment == null ||
-              assignment.hand.isEmpty ||
-              state.memeSubmitted) {
-            return;
-          }
-          if (DateTime.now().difference(_phaseStarted) <
-              const Duration(seconds: 3)) {
-            return;
-          }
-          if (_once('captionMatch:${bot.index}:${hostState.currentRound}')) {
-            final pick = assignment.hand[bot.index % assignment.hand.length];
-            unawaited(client.clientSubmitCaptionMatch(pick.photoId));
           }
         }
       case RoundPhase.captionVoting:

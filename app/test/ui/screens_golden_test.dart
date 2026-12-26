@@ -11,9 +11,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:whotook/l10n/l10n.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:whotook/core/media/photo_memory_cache.dart';
 import 'package:whotook/core/models/models.dart';
 import 'package:whotook/core/storage/last_room_repository.dart';
 import 'package:whotook/core/theme/whotook_theme.dart';
+import 'package:whotook/features/photo_sabotage/sabotage_screen.dart';
+import 'package:whotook/features/zoom_out/zoom_out_screen.dart';
 import 'package:whotook/state/match_coordinator.dart';
 import 'package:whotook/state/providers.dart';
 import 'package:whotook/ui/screens/advanced_settings_screen.dart';
@@ -30,6 +33,7 @@ import 'package:whotook/ui/screens/setup/mode_setup_screen.dart';
 import 'package:whotook/ui/screens/setup/rounds_setup_screen.dart';
 import 'package:whotook/ui/screens/setup/speed_setup_screen.dart';
 import 'package:whotook/ui/widgets/host_controls.dart';
+import 'package:whotook/ui/widgets/safety_controls.dart';
 import 'package:whotook/ui/widgets/version_warning_card.dart';
 
 import '../support/fonts.dart';
@@ -1090,41 +1094,18 @@ void main() {
         'meme-editor',
         const MemeScreen(),
         _memeEditorState(cat),
-        before: () async {
-          await tester.enterText(
-            find.byType(TextField).at(0),
-            'WHEN THE CAKE HITS THE FLOOR',
-          );
-          await tester.enterText(
-            find.byType(TextField).at(1),
-            'AND THE ROOM HEARD YOU',
-          );
-          await tester.pump();
-        },
+        before: () => _memeTextEntry(tester),
       );
       await shot('meme-vote', const MemeScreen(), _memeVoteState(cat));
       await shot('meme-reveal', const MemeScreen(), _memeRevealState(cat));
+      await shot('zoom-out', const ZoomOutScreen(), _zoomOutState(dog));
+      await shot('sabotage', const SabotageScreen(), _sabotageState(hamster));
       await shot(
         'modes',
         const ModeSetupScreen(),
         _setupState(mode: GameMode.makeItMeme),
       );
-      final meme = MemeCard(
-        id: 'meme-win',
-        photoBase64: _encoded(cat),
-        template: MemeTemplate.classic,
-        topText: 'When the cake hits the floor',
-        bottomText: 'and the room heard you',
-        snapY: 48,
-        photoId: 'p-cat',
-        authorName: 'Bram',
-        photoOwnerName: 'Noor',
-        upVotes: 3,
-        mehVotes: 0,
-        downVotes: 0,
-        points: 300,
-        isWinner: true,
-      );
+      final meme = _winningMemeCard(cat);
       await shot(
         'podium',
         const PodiumScreen(),
@@ -1173,6 +1154,7 @@ void main() {
       _settings(),
       state: _memeEditorState(dog),
     );
+    await _memeTextEntry(tester);
     await _settleImages(tester);
     await _storeShot(
       tester,
@@ -1195,11 +1177,25 @@ void main() {
       3,
     );
 
+    await _pump(
+      tester,
+      const SabotageScreen(),
+      _settings(),
+      state: _sabotageState(hamster),
+    );
+    await _settleImages(tester);
+    await _storeShot(
+      tester,
+      find.byType(SabotageScreen),
+      'play-05-sabotage.png',
+      3,
+    );
+
     await _pumpWidget(
       tester,
       const PodiumScreen(),
       _settings(),
-      state: _podiumState(),
+      state: _podiumState().copyWith(topMemes: <MemeCard>[_winningMemeCard(cat)]),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 900));
@@ -1247,6 +1243,7 @@ void main() {
       _settings(),
       state: _memeEditorState(dog),
     );
+    await _memeTextEntry(tester);
     await _settleImages(tester);
     await _storeShot(
       tester,
@@ -1269,11 +1266,25 @@ void main() {
       3,
     );
 
+    await _pump(
+      tester,
+      const SabotageScreen(),
+      _settings(),
+      state: _sabotageState(hamster),
+    );
+    await _settleImages(tester);
+    await _storeShot(
+      tester,
+      find.byType(SabotageScreen),
+      'iphone-05-sabotage.png',
+      3,
+    );
+
     await _pumpWidget(
       tester,
       const PodiumScreen(),
       _settings(),
-      state: _podiumState(),
+      state: _podiumState().copyWith(topMemes: <MemeCard>[_winningMemeCard(cat)]),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 900));
@@ -1292,12 +1303,14 @@ void main() {
     view.devicePixelRatio = 1;
     final photos = _fixturePhotosSix();
     final dog = _fixturePhoto('party-dog');
+    final cat = _fixturePhoto('party-cat');
     final hamster = _fixturePhoto('party-hamster');
     await _precacheHomePhotos(tester);
     for (final photo in photos) {
       await _precachePhoto(tester, photo);
     }
     await _precachePhoto(tester, dog);
+    await _precachePhoto(tester, cat);
     await _precachePhoto(tester, hamster);
 
     await _pump(tester, const HomeScreen(), _settings());
@@ -1330,6 +1343,7 @@ void main() {
       _settings(),
       state: _memeEditorState(dog),
     );
+    await _memeTextEntry(tester);
     await _settleImages(tester);
     await _storeShot(
       tester,
@@ -1341,11 +1355,25 @@ void main() {
     await _pump(tester, const LobbyScreen(), _settings(), state: _lobbyState());
     await _storeShot(tester, find.byType(LobbyScreen), 'ipad-04-lobby.png', 2);
 
+    await _pump(
+      tester,
+      const SabotageScreen(),
+      _settings(),
+      state: _sabotageState(hamster),
+    );
+    await _settleImages(tester);
+    await _storeShot(
+      tester,
+      find.byType(SabotageScreen),
+      'ipad-05-sabotage.png',
+      2,
+    );
+
     await _pumpWidget(
       tester,
       const PodiumScreen(),
       _settings(),
-      state: _podiumState(),
+      state: _podiumState().copyWith(topMemes: <MemeCard>[_winningMemeCard(cat)]),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 900));
@@ -1353,6 +1381,116 @@ void main() {
       tester,
       find.byType(PodiumScreen),
       'ipad-06-podium.png',
+      2,
+    );
+  }, skip: !_storeScreenshots);
+
+  testWidgets('store review video frames', (tester) async {
+    final view =
+        TestWidgetsFlutterBinding.instance.platformDispatcher.implicitView!;
+    view.physicalSize = const Size(390, 844);
+    view.devicePixelRatio = 1;
+    final dog = _fixturePhoto('party-dog');
+    final cat = _fixturePhoto('party-cat');
+    await _precacheHomePhotos(tester);
+    await _precachePhoto(tester, dog);
+    await _precachePhoto(tester, cat);
+
+    await _pump(tester, const OnboardingScreen(), _settings());
+    await _storeShot(
+      tester,
+      find.byType(OnboardingScreen),
+      'review-01-onboarding.png',
+      2,
+    );
+
+    await _pump(tester, const HomeScreen(), _settings());
+    await _settleImages(tester);
+    await _storeShot(tester, find.byType(HomeScreen), 'review-02-home.png', 2);
+
+    await _pump(
+      tester,
+      const RoundScreen(),
+      _settings(),
+      state: _roundState(dog).copyWith(activePhotoId: 'review-dog'),
+    );
+    await _settleImages(tester);
+    await _storeShot(
+      tester,
+      find.byType(RoundScreen),
+      'review-03-round.png',
+      2,
+    );
+
+    final reportState = _roundState(dog).copyWith(activePhotoId: 'review-dog');
+    await _pump(
+      tester,
+      Builder(
+        builder: (context) => Scaffold(
+          body: Stack(
+            children: <Widget>[
+              const RoundScreen(),
+              Positioned(
+                top: 8,
+                right: 8,
+                child: ElevatedButton(
+                  key: const ValueKey<String>('open-review-report'),
+                  onPressed: () => unawaited(
+                    showReportBlockSheet(
+                      context,
+                      initialPlayer: reportState.players[1],
+                      initialPhotoId: 'review-dog',
+                    ),
+                  ),
+                  child: const Text('Report'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      _settings(),
+      state: reportState,
+    );
+    await tester.tap(find.byKey(const ValueKey<String>('open-review-report')));
+    await tester.pumpAndSettle();
+    await _storeShot(
+      tester,
+      find.byType(MaterialApp),
+      'review-04-report-sheet.png',
+      2,
+    );
+
+    await _pump(
+      tester,
+      const RoundScreen(),
+      _settings(),
+      state: _roundState(dog).copyWith(
+        activePhotoId: 'review-dog',
+        hiddenPhotoIds: const <String>{'review-dog'},
+        blockedPlayerIds: const <String>{'c1'},
+        blockedPlayerNames: const <String>{'lotte'},
+      ),
+    );
+    await _storeShot(
+      tester,
+      find.byType(RoundScreen),
+      'review-05-blocked.png',
+      2,
+    );
+
+    await _pumpWidget(
+      tester,
+      const PodiumScreen(),
+      _settings(),
+      state: _podiumState().copyWith(topMemes: <MemeCard>[_winningMemeCard(cat)]),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 900));
+    await _storeShot(
+      tester,
+      find.byType(PodiumScreen),
+      'review-06-podium.png',
       2,
     );
   }, skip: !_storeScreenshots);
@@ -1411,6 +1549,7 @@ void main() {
   });
 
   testWidgets('marketing round reveal', (tester) async {
+    _retina(tester);
     final photo = _fixturePhoto('party-dog');
     await _precachePhoto(tester, photo);
     await _pump(
@@ -1901,6 +2040,127 @@ MatchUiState _memeRevealState(Uint8List photo) => MatchUiState(
     ),
   ],
 );
+
+MatchUiState _zoomOutState(Uint8List photo) => MatchUiState(
+  isHosting: true,
+  roomId: 'k8m2p9x4',
+  localPlayerId: 'host',
+  players: _players(),
+  phase: RoundPhase.guessing,
+  activeMode: GameMode.zoomOut,
+  activePhotoId: 'zoom-dog',
+  activePhotoBytes: photo,
+  activeRoundOptions: _players(),
+  currentRound: 2,
+  totalRounds: 10,
+  remainingMs: 10200,
+  phaseDurationMs: 15000,
+  config: const MatchConfig(
+    roundsK: 10,
+    roundSeconds: 15,
+    mode: GameMode.zoomOut,
+  ),
+);
+
+MatchUiState _sabotageState(Uint8List photo) {
+  PhotoMemoryCache.instance.put('sabotage-hamster', photo);
+  return MatchUiState(
+    isHosting: true,
+    roomId: 'k8m2p9x4',
+    localPlayerId: 'host',
+    players: _players(),
+    phase: RoundPhase.captionVoting,
+    activeMode: GameMode.photoSabotage,
+    currentRound: 4,
+    totalRounds: 5,
+    remainingMs: 0,
+    config: const MatchConfig(
+      roundsK: 5,
+      roundSeconds: 30,
+      mode: GameMode.photoSabotage,
+    ),
+    memeFocusId: 'sab-0',
+    memeFocusIndex: 0,
+    memeFocusCount: 2,
+    memeFocusVotes: 2,
+    memeFocusEligible: 3,
+    memeFocusVoterIds: const <String>{'c1', 'c3'},
+    memeCards: <MemeCard>[
+      MemeCard(
+        id: 'sab-0',
+        photoBase64: _encoded(photo),
+        photoId: 'sabotage-hamster',
+        template: MemeTemplate.classic,
+        topText: '',
+        bottomText: '',
+        snapY: 48,
+        strokes: const <SabotageStroke>[
+          SabotageStroke(
+            colorIndex: 0,
+            width: 0.022,
+            points: <Offset>[
+              Offset(0.18, 0.20),
+              Offset(0.26, 0.16),
+              Offset(0.35, 0.14),
+            ],
+          ),
+          SabotageStroke(
+            colorIndex: 2,
+            width: 0.022,
+            points: <Offset>[
+              Offset(0.32, 0.78),
+              Offset(0.50, 0.84),
+              Offset(0.68, 0.78),
+            ],
+          ),
+        ],
+        stickers: const <SabotageSticker>[
+          SabotageSticker(
+            kind: SabotageStickerKind.sunglasses,
+            x: 0.52,
+            y: 0.51,
+            scale: 0.95,
+          ),
+          SabotageSticker(
+            kind: SabotageStickerKind.partyHat,
+            x: 0.54,
+            y: 0.36,
+            scale: 0.95,
+          ),
+        ],
+      ),
+    ],
+  );
+}
+
+MemeCard _winningMemeCard(Uint8List cat) => MemeCard(
+  id: 'meme-win',
+  photoBase64: _encoded(cat),
+  template: MemeTemplate.classic,
+  topText: 'When the cake hits the floor',
+  bottomText: 'and the room heard you',
+  snapY: 48,
+  photoId: 'p-cat',
+  authorName: 'Bram',
+  photoOwnerName: 'Noor',
+  upVotes: 3,
+  mehVotes: 0,
+  downVotes: 0,
+  points: 300,
+  isWinner: true,
+);
+
+Future<void> _memeTextEntry(WidgetTester tester) async {
+  await tester.enterText(
+    find.byType(TextField).at(0),
+    'WHEN THE CAKE HITS THE FLOOR',
+  );
+  await tester.enterText(
+    find.byType(TextField).at(1),
+    'AND THE ROOM HEARD YOU',
+  );
+  await tester.pump();
+}
 
 MatchUiState _podiumState() => MatchUiState(
   isHosting: true,

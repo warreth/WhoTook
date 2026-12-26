@@ -75,24 +75,34 @@ Future<void> showReportBlockSheet(
   String? initialPhotoId,
   ModerationTargetType? initialTargetType,
 }) {
+  // Demo mode runs inside a nested ProviderScope; wrap modal routes pushed on
+  // the root Navigator so Report & Block always targets the active scope.
+  final container = ProviderScope.containerOf(context, listen: false);
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (_) => _ReportBlockSheet(
-      initialPlayer: initialPlayer,
-      initialPhotoId: initialPhotoId,
-      initialTargetType: initialTargetType,
+    builder: (_) => UncontrolledProviderScope(
+      container: container,
+      child: _ReportBlockSheet(
+        initialPlayer: initialPlayer,
+        initialPhotoId: initialPhotoId,
+        initialTargetType: initialTargetType,
+      ),
     ),
   );
 }
 
 Future<void> showBlockedPlayersSheet(BuildContext context) {
+  final container = ProviderScope.containerOf(context, listen: false);
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (_) => const _BlockedPlayersSheet(),
+    builder: (_) => UncontrolledProviderScope(
+      container: container,
+      child: const _BlockedPlayersSheet(),
+    ),
   );
 }
 
@@ -146,8 +156,7 @@ class _ReportBlockSheetState extends ConsumerState<_ReportBlockSheet> {
             state.phase == RoundPhase.captionWriting)) {
       return ModerationTargetType.sabotage;
     }
-    if ((state.activeMode == GameMode.makeItMeme ||
-            state.activeMode == GameMode.captionMatch) &&
+    if (state.activeMode == GameMode.makeItMeme &&
         (state.phase == RoundPhase.captionVoting ||
             state.phase == RoundPhase.captionReveal ||
             state.phase == RoundPhase.captionWriting)) {
@@ -184,6 +193,20 @@ class _ReportBlockSheetState extends ConsumerState<_ReportBlockSheet> {
     if (focusCard != null) {
       if (focusCard.id.isNotEmpty) ids.add(focusCard.id);
       if (focusCard.photoId.isNotEmpty) ids.add(focusCard.photoId);
+    }
+    if (state.phase == RoundPhase.captionReveal &&
+        state.memeRevealCards.isNotEmpty) {
+      final winner = state.memeRevealCards
+          .where((card) => card.isWinner)
+          .firstOrNull ??
+          state.memeRevealCards.first;
+      if (winner.id.isNotEmpty) ids.add(winner.id);
+      if (winner.photoId.isNotEmpty) ids.add(winner.photoId);
+    }
+    if (state.phase == RoundPhase.podium && state.topMemes.isNotEmpty) {
+      final top = state.topMemes.first;
+      if (top.id.isNotEmpty) ids.add(top.id);
+      if (top.photoId.isNotEmpty) ids.add(top.photoId);
     }
     return ids.toSet().toList();
   }

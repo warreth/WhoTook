@@ -121,8 +121,6 @@ class _ZoomOutScreenState extends ConsumerState<ZoomOutScreen> {
                       lockedOwnerId: state.lockedGuessOwnerId,
                       buttonHeight: layout.controlHeight,
                       onGuess: (ownerId) {
-                        unawaited(GameHaptics.instance.selection());
-                        unawaited(GameAudioService.instance.tap());
                         unawaited(
                           state.isHosting
                               ? coordinator.submitGuess(ownerId)
@@ -248,7 +246,7 @@ class _ZoomPhoto extends StatelessWidget {
                       border: Border.all(color: colors.ink, width: 2),
                       boxShadow: <BoxShadow>[
                         BoxShadow(
-                          color: colors.ink,
+                          color: colors.shadow,
                           offset: const Offset(0, 5),
                           blurRadius: 0,
                         ),
@@ -281,6 +279,16 @@ class _ZoomPhoto extends StatelessWidget {
                                 height: side,
                                 gaplessPlayback: true,
                                 semanticLabel: l10n.gamePhoto,
+                                errorBuilder: (_, _, _) => ColoredBox(
+                                  color: colors.raised,
+                                  child: Center(
+                                    child: Icon(
+                                      Icons.broken_image_outlined,
+                                      size: 36,
+                                      color: colors.ink3,
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
                     ),
@@ -291,7 +299,7 @@ class _ZoomPhoto extends StatelessWidget {
                     child: StickerBadge(
                       label: '${scale.toStringAsFixed(1)}x',
                       background: colors.ink,
-                      foreground: Colors.white,
+                      foreground: colors.bg,
                       angle: -0.05,
                       icon: Icons.zoom_in,
                     ),
@@ -431,7 +439,7 @@ class _ZoomAnswerGrid extends StatelessWidget {
             border: Border.all(color: colors.ink, width: 2),
             boxShadow: <BoxShadow>[
               BoxShadow(
-                color: colors.ink,
+                color: colors.shadow,
                 blurRadius: 0,
                 offset: const Offset(0, 3),
               ),
@@ -520,7 +528,7 @@ class _ZoomReveal extends ConsumerWidget {
             border: Border.all(color: colors.ink, width: 2),
             boxShadow: <BoxShadow>[
               BoxShadow(
-                color: colors.ink,
+                color: colors.shadow,
                 offset: const Offset(0, 5),
                 blurRadius: 0,
               ),
@@ -545,6 +553,16 @@ class _ZoomReveal extends ConsumerWidget {
                               bytes,
                               fit: BoxFit.cover,
                               gaplessPlayback: true,
+                              errorBuilder: (_, _, _) => ColoredBox(
+                                color: colors.raised,
+                                child: Center(
+                                  child: Icon(
+                                    Icons.broken_image_outlined,
+                                    size: 36,
+                                    color: colors.ink3,
+                                  ),
+                                ),
+                              ),
                             ),
                             const Positioned(
                               right: 10,

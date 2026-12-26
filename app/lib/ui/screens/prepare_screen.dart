@@ -8,6 +8,7 @@ import '../../core/media/photo_service.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/game_skin.dart';
 import '../../core/theme/responsive_game_layout.dart';
+import '../../core/theme/room_theme.dart';
 import '../../core/theme/whotook_theme.dart';
 import '../../l10n/l10n.dart';
 import '../../state/match_coordinator.dart';
@@ -33,10 +34,14 @@ class PrepareScreen extends ConsumerWidget {
     final isHost = state.isHosting;
     final layout = ResponsiveGameLayout.of(context);
     final l10n = context.l10n;
+    final hasSharedTheme =
+        !RoomThemeId.fromWire(state.roomThemeId).isClassic;
     final skin = GameModeSkin.forMode(state.config.mode);
-    final barColor = Theme.of(context).brightness == Brightness.dark
-        ? Color.alphaBlend(Colors.black.withValues(alpha: 0.42), skin.deep)
-        : skin.base;
+    final barColor = hasSharedTheme
+        ? colors.card
+        : (Theme.of(context).brightness == Brightness.dark
+              ? Color.alphaBlend(Colors.black.withValues(alpha: 0.42), skin.deep)
+              : skin.base);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -69,6 +74,8 @@ class PrepareScreen extends ConsumerWidget {
                           ? l10n.memeVaultReroll
                           : l10n.rerollAll,
                       icon: Icons.refresh,
+                      sound: false,
+                      haptic: false,
                       variant: GameButtonVariant.secondary,
                       onPressed: state.localReady
                           ? null
@@ -236,7 +243,6 @@ class PrepareScreen extends ConsumerWidget {
                   const SizedBox(height: AppSpacing.s16),
                   if (state.config.mode != GameMode.makeItMeme &&
                       state.config.mode != GameMode.photoSabotage &&
-                      state.config.mode != GameMode.captionMatch &&
                       state.plantUnlocked &&
                       state.plantEligible &&
                       !state.plantUsed)
@@ -310,16 +316,23 @@ class PrepareScreen extends ConsumerWidget {
     MatchUiState state,
     bool isHost,
   ) async {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final demo = container.read(demoModeProvider);
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => _PlantPickerSheet(
-        candidates: state.candidates,
-        coordinator: coordinator,
-        isHost: isHost,
-        localPlayerId: state.localPlayerId,
-      ),
+      builder: (_) {
+        final sheet = _PlantPickerSheet(
+          candidates: state.candidates,
+          coordinator: coordinator,
+          isHost: isHost,
+          localPlayerId: state.localPlayerId,
+        );
+        return demo
+            ? UncontrolledProviderScope(container: container, child: sheet)
+            : sheet;
+      },
     );
   }
 }
@@ -348,7 +361,7 @@ class _PhotoTile extends StatelessWidget {
         border: Border.all(color: colors.ink, width: 2),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: colors.ink,
+            color: colors.shadow,
             offset: const Offset(0, 4),
             blurRadius: 0,
           ),
@@ -797,13 +810,13 @@ class _PlantPickerSheetState extends ConsumerState<_PlantPickerSheet> {
                 ),
                 if (picking)
                   Container(
-                    color: colors.ink.withValues(alpha: 0.3),
+                    color: Colors.black.withValues(alpha: 0.55),
                     alignment: Alignment.center,
-                    child: SizedBox.square(
+                    child: const SizedBox.square(
                       dimension: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: colors.bg,
+                        color: Colors.white,
                       ),
                     ),
                   ),
@@ -868,13 +881,13 @@ class _PlantPickerSheetState extends ConsumerState<_PlantPickerSheet> {
                       ),
                       if (picking)
                         Container(
-                          color: colors.ink.withValues(alpha: 0.3),
+                          color: Colors.black.withValues(alpha: 0.55),
                           alignment: Alignment.center,
-                          child: SizedBox.square(
+                          child: const SizedBox.square(
                             dimension: 18,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: colors.bg,
+                              color: Colors.white,
                             ),
                           ),
                         ),

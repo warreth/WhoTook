@@ -39,6 +39,16 @@ class WhoTookColors extends ThemeExtension<WhoTookColors> {
   final Color hairline;
   final String roomThemeWireId;
 
+  /// Neo-Brutalist solid drop shadow: crisp ink on light surfaces, pure black
+  /// on dark/neon themes so shadows never turn into bright bars.
+  Color get shadow => bg.computeLuminance() < 0.25 ? Colors.black : ink;
+
+  /// Readable foreground ink (dark or white) for any solid badge/pill fill.
+  static Color onColor(Color background) =>
+      background.computeLuminance() > 0.45
+      ? const Color(0xFF171310)
+      : Colors.white;
+
   /// Warm Contact Sheet.
   static const WhoTookColors light = WhoTookColors(
     bg: Color(0xFFF7F4EE),

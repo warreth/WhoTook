@@ -4,13 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/audio/game_audio_service.dart';
-import '../../../core/models/models.dart';
 import '../../../core/theme/whotook_theme.dart';
 import '../../../l10n/l10n.dart';
 import '../../../state/providers.dart';
-import '../../widgets/common.dart';
 import '../../widgets/game_widgets.dart';
-import '../../widgets/mode_picker.dart';
 import 'setup_scaffold.dart';
 import 'speed_setup_screen.dart';
 
@@ -23,25 +20,22 @@ class RoundsSetupScreen extends ConsumerWidget {
     final state = ref.watch(matchStateProvider).value ?? coordinator.state;
     final rounds = state.config.roundsK;
     final l10n = context.l10n;
-    final colors = WhoTookColors.of(context);
-    final showSpice =
-        state.config.mode == GameMode.captionMatch ||
-        (state.config.mode == GameMode.mixedParty &&
-            state.config.activeMixedModes.contains(GameMode.captionMatch));
+    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.25;
+    final width = MediaQuery.sizeOf(context).width;
+    final aspectRatio = largeText ? 0.92 : (width < 360 ? 0.96 : 1.12);
     final roundsGrid = GridView.count(
       crossAxisCount: 2,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: showSpice ? 10 : AppSpacing.s12,
+      mainAxisSpacing: AppSpacing.s12,
       crossAxisSpacing: AppSpacing.s12,
-      childAspectRatio: showSpice ? 1.36 : 1.12,
+      childAspectRatio: aspectRatio,
       children: <Widget>[
         for (final option in _RoundOptions.values)
           _RoundOption(
             option: option,
             blurb: option.blurb(l10n),
             selected: option.rounds == rounds,
-            compact: showSpice,
             onTap: () {
               unawaited(GameHaptics.instance.selection());
               unawaited(coordinator.setRounds(option.rounds));
@@ -57,27 +51,7 @@ class RoundsSetupScreen extends ConsumerWidget {
       onPrimary: () => Navigator.of(
         context,
       ).push(MaterialPageRoute<void>(builder: (_) => const SpeedSetupScreen())),
-      child: showSpice
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                roundsGrid,
-                const SizedBox(height: AppSpacing.s16),
-                SectionLabel(l10n.captionSpiceLabel),
-                const SizedBox(height: AppSpacing.s4),
-                Text(
-                  l10n.captionSpiceHint,
-                  style: TextStyle(fontSize: 12, color: colors.ink2),
-                ),
-                const SizedBox(height: AppSpacing.s8),
-                CaptionSpicePicker(
-                  selected: state.config.captionSpice,
-                  onSelected: (spice) =>
-                      unawaited(coordinator.setCaptionSpice(spice)),
-                ),
-              ],
-            )
-          : roundsGrid,
+      child: roundsGrid,
     );
   }
 }
@@ -108,14 +82,12 @@ class _RoundOption extends StatelessWidget {
     required this.blurb,
     required this.selected,
     required this.onTap,
-    this.compact = false,
   });
 
   final _RoundOptions option;
   final String blurb;
   final bool selected;
   final VoidCallback onTap;
-  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -132,7 +104,7 @@ class _RoundOption extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadii.rCard),
           boxShadow: <BoxShadow>[
             BoxShadow(
-              color: selected ? GamePalette.onGold : colors.ink,
+              color: selected ? GamePalette.onGold : colors.shadow,
               offset: const Offset(0, 4),
               blurRadius: 0,
             ),
@@ -148,7 +120,7 @@ class _RoundOption extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             child: Padding(
-              padding: EdgeInsets.all(compact ? 10 : AppSpacing.s16),
+              padding: const EdgeInsets.all(AppSpacing.s16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
@@ -166,20 +138,20 @@ class _RoundOption extends StatelessWidget {
                     style: tabularFigures(
                       TextStyle(
                         fontFamily: 'JetBrainsMono',
-                        fontSize: compact ? 28 : 36,
+                        fontSize: 36,
                         fontWeight: FontWeight.w700,
                         height: 1,
                         color: ink,
                       ),
                     ),
                   ),
-                  SizedBox(height: compact ? 1 : 3),
+                  const SizedBox(height: 3),
                   Text(
                     l10n.roundsUnit,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: compact ? 12.5 : 13.5,
+                      fontSize: 13.5,
                       fontWeight: FontWeight.w700,
                       color: ink,
                     ),

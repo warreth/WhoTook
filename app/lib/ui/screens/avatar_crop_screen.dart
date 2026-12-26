@@ -21,7 +21,12 @@ class DeviceAvatarCropper implements AvatarCropper {
   @override
   Future<Uint8List?> crop(RenderRepaintBoundary boundary) async {
     final image = await boundary.toImage(pixelRatio: 2.2);
-    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    final ByteData? data;
+    try {
+      data = await image.toByteData(format: ui.ImageByteFormat.png);
+    } finally {
+      image.dispose();
+    }
     if (data == null) return null;
     final png = data.buffer.asUint8List();
     try {
@@ -70,6 +75,13 @@ class _AvatarCropScreenState extends ConsumerState<AvatarCropScreen> {
       final result = await ref.read(avatarCropperProvider).crop(boundary);
       if (result == null || !mounted) return;
       Navigator.of(context).pop<Uint8List>(result);
+    } on Object {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(context.l10n.errorSomethingWentWrong)),
+        );
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -95,48 +107,68 @@ class _AvatarCropScreenState extends ConsumerState<AvatarCropScreen> {
               style: TextStyle(fontSize: 13, color: colors.ink2),
             ),
             const SizedBox(height: AppSpacing.s20),
-            Center(
-              child: SizedBox.square(
-                dimension: _cropSize,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: <Widget>[
-                    RepaintBoundary(
-                      key: _boundaryKey,
-                      child: ClipRect(
-                        child: ColoredBox(
-                          color: colors.bg,
-                          child: InteractiveViewer(
-                            minScale: 1,
-                            maxScale: 4,
-                            boundaryMargin: EdgeInsets.zero,
-                            child: Image.memory(
-                              widget.imageBytes,
-                              fit: BoxFit.cover,
-                              width: _cropSize,
-                              height: _cropSize,
-                              gaplessPlayback: true,
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final available = constraints.maxWidth < constraints.maxHeight
+                      ? constraints.maxWidth
+                      : constraints.maxHeight;
+                  final cropSize = (available - AppSpacing.s24)
+                      .clamp(160.0, _cropSize);
+                  return Center(
+                    child: SizedBox.square(
+                      dimension: cropSize,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: <Widget>[
+                          RepaintBoundary(
+                            key: _boundaryKey,
+                            child: ClipRect(
+                              child: ColoredBox(
+                                color: colors.bg,
+                                child: InteractiveViewer(
+                                  minScale: 1,
+                                  maxScale: 4,
+                                  boundaryMargin: EdgeInsets.zero,
+                                  child: Image.memory(
+                                    widget.imageBytes,
+                                    fit: BoxFit.cover,
+                                    width: cropSize,
+                                    height: cropSize,
+                                    gaplessPlayback: true,
+                                    errorBuilder: (_, _, _) => ColoredBox(
+                                      color: colors.raised,
+                                      child: Center(
+                                        child: Icon(
+                                          Icons.broken_image_outlined,
+                                          size: 40,
+                                          color: colors.ink3,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
-                        ),
-                      ),
-                    ),
-                    IgnorePointer(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: colors.onAccent,
-                            width: 2,
+                          IgnorePointer(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: 2,
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
+                  );
+                },
               ),
             ),
-            const Spacer(),
             Padding(
               padding: const EdgeInsets.all(AppSpacing.s20),
               child: PrimaryButton(

@@ -4,14 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/audio/game_audio_service.dart';
-import '../features/caption_match/caption_match_screen.dart';
-import '../features/caption_match/caption_prompts.dart';
 import '../features/photo_sabotage/sabotage_screen.dart';
 import '../features/zoom_out/zoom_out_screen.dart';
 import '../core/diagnostics/bug_report_service.dart';
 import '../core/audio/soundboard_service.dart';
 import '../core/models/models.dart';
 import '../core/theme/game_skin.dart';
+import '../core/theme/room_theme.dart';
 import '../l10n/l10n.dart';
 import '../core/theme/whotook_theme.dart';
 import '../state/match_coordinator.dart';
@@ -69,7 +68,11 @@ class _MatchRootState extends ConsumerState<MatchRoot>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      unawaited(GameAudioService.instance.onAppResumed());
       unawaited(ref.read(matchCoordinatorProvider).onAppResumed());
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      unawaited(GameAudioService.instance.onAppPaused());
     }
   }
 
@@ -77,6 +80,11 @@ class _MatchRootState extends ConsumerState<MatchRoot>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _splashTimer?.cancel();
+    if (widget.demo) {
+      unawaited(
+        GameAudioService.instance.applyRoomRole(isHost: false, inRoom: false),
+      );
+    }
     super.dispose();
   }
 
@@ -224,9 +232,6 @@ class _MatchRootState extends ConsumerState<MatchRoot>
       coordinator.updateLocale(locale);
     }
 
-    if (state.turnLimitNotice != null && state.connectionMode == null) {
-      return HomeScreen(key: const ValueKey<String>('home'));
-    }
     if (widget.demo && state.roomId == null) {
       return const _DemoEndedScreen();
     }
@@ -252,10 +257,6 @@ class _MatchRootState extends ConsumerState<MatchRoot>
             RoundPhase.captionReveal =>
               state.activeMode == GameMode.photoSabotage
                   ? const SabotageScreen(key: ValueKey<String>('sabotage'))
-                  : state.activeMode == GameMode.captionMatch
-                  ? const CaptionMatchScreen(
-                      key: ValueKey<String>('caption-match'),
-                    )
                   : const MemeScreen(key: ValueKey<String>('meme')),
             RoundPhase.extendPrompt => const ExtendScreen(
               key: ValueKey<String>('extend'),
@@ -376,7 +377,6 @@ String _diagnosticMode(GameMode mode) => switch (mode) {
   GameMode.zoomOut => 'Zoom-Out',
   GameMode.makeItMeme => 'Make It Meme',
   GameMode.photoSabotage => 'Foto-Sabotage',
-  GameMode.captionMatch => 'Caption Match',
   GameMode.mixedParty => 'Mixed Party',
 };
 
@@ -555,7 +555,13 @@ class _ArcadeSplash extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final colors = WhoTookColors.of(context);
+    final hasSharedTheme =
+        !RoomThemeId.fromWire(colors.roomThemeWireId).isClassic;
     final skin = GameModeSkin.forMode(mode);
+    final bgColor = hasSharedTheme ? colors.bg : skin.base;
+    final cardColor = hasSharedTheme ? colors.card : skin.deep;
+    final accentColor = hasSharedTheme ? colors.accent : skin.accent;
     final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final kicker = (totalRounds > 0
             ? l10n.roundOf(round, totalRounds)
@@ -567,13 +573,12 @@ class _ArcadeSplash extends StatelessWidget {
       GameMode.zoomOut => l10n.modeZoomOutBlurb,
       GameMode.makeItMeme => l10n.modeMakeItMemeBlurb,
       GameMode.photoSabotage => l10n.modePhotoSabotageBlurb,
-      GameMode.captionMatch => captionMatchSplashPrompt(l10n, round),
       _ => l10n.modeClassicBlurb,
     };
 
     return IgnorePointer(
       child: Material(
-        color: skin.base,
+        color: bgColor,
         child: Center(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s24),
@@ -593,13 +598,16 @@ class _ArcadeSplash extends StatelessWidget {
                   vertical: 20,
                 ),
                 decoration: BoxDecoration(
-                  color: skin.deep,
+                  color: cardColor,
                   borderRadius: BorderRadius.circular(AppRadii.rCard),
-                  border: Border.all(color: Colors.black, width: 4),
-                  boxShadow: const <BoxShadow>[
+                  border: Border.all(
+                    color: hasSharedTheme ? colors.ink : Colors.black,
+                    width: 4,
+                  ),
+                  boxShadow: <BoxShadow>[
                     BoxShadow(
-                      color: Colors.black,
-                      offset: Offset(0, 8),
+                      color: hasSharedTheme ? colors.shadow : Colors.black,
+                      offset: const Offset(0, 8),
                       blurRadius: 0,
                     ),
                   ],
@@ -615,7 +623,7 @@ class _ArcadeSplash extends StatelessWidget {
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 1.8,
-                        color: skin.accent.withValues(alpha: 0.8),
+                        color: accentColor.withValues(alpha: 0.85),
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -625,7 +633,7 @@ class _ArcadeSplash extends StatelessWidget {
                       style: gameDisplay(
                         size: 34,
                         height: 1.0,
-                        color: skin.accent,
+                        color: accentColor,
                         letterSpacing: -0.9,
                       ),
                     ),
@@ -636,7 +644,9 @@ class _ArcadeSplash extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
-                        color: Colors.white.withValues(alpha: 0.86),
+                        color: hasSharedTheme
+                            ? colors.ink2
+                            : Colors.white.withValues(alpha: 0.86),
                       ),
                     ),
                     if (isFinalDoubleRound) ...<Widget>[

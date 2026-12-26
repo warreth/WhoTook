@@ -14,6 +14,7 @@ import '../widgets/common.dart';
 import '../widgets/audio_toggle_buttons.dart';
 import '../widgets/game_background.dart';
 import 'join_screen.dart';
+import 'demo_screen.dart';
 import 'settings_screen.dart';
 import 'setup/mode_setup_screen.dart';
 
@@ -80,6 +81,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ).push(MaterialPageRoute<void>(builder: (_) => const ModeSetupScreen())),
       onJoin: () => Navigator.of(context)
           .push(MaterialPageRoute<void>(builder: (_) => const JoinScreen())),
+      onDemo: () => Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => const DemoScreen())),
     );
 
     return Scaffold(
@@ -108,6 +111,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         Expanded(
                           child: Text(
                             'WhoTook',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: gameDisplay(
                               size: 24,
                               color: colors.ink,
@@ -115,6 +120,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             ),
                           ),
                         ),
+                        const SizedBox(width: AppSpacing.s8),
                         const AudioToggleButtons(),
                         IconButton(
                           onPressed: () => Navigator.of(context).push(
@@ -157,7 +163,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             child: Column(
                               children: <Widget>[
                                 SizedBox(
-                                  height: largeText ? 540 : 380,
+                                  height: largeText
+                                      ? (constraints.maxWidth < 360 ? 600 : 540)
+                                      : 380,
                                   child: const _Hero(),
                                 ),
                                 actions,
@@ -188,6 +196,7 @@ class _HomeActions extends StatelessWidget {
     required this.onForgetRoom,
     required this.onHost,
     required this.onJoin,
+    required this.onDemo,
   });
 
   final MatchUiState state;
@@ -198,6 +207,7 @@ class _HomeActions extends StatelessWidget {
   final VoidCallback onForgetRoom;
   final VoidCallback onHost;
   final VoidCallback onJoin;
+  final VoidCallback onDemo;
 
   @override
   Widget build(BuildContext context) {
@@ -247,7 +257,20 @@ class _HomeActions extends StatelessWidget {
             onForget: onForgetRoom,
           ),
         ],
-        const SizedBox(height: AppSpacing.s12),
+        const SizedBox(height: AppSpacing.s8),
+        Center(
+          child: TextButton.icon(
+            onPressed: onDemo,
+            icon: const Icon(Icons.smart_toy_outlined, size: 17),
+            label: Text(l10n.tryDemo),
+            style: TextButton.styleFrom(
+              foregroundColor: colors.ink2,
+              minimumSize: const Size(0, 40),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
+            ),
+          ),
+        ),
+        const SizedBox(height: 2),
         Text(
           l10n.homeFooter,
           textAlign: TextAlign.center,
@@ -633,7 +656,7 @@ class _BigAction extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadii.rCard),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: colors.ink,
+            color: colors.shadow,
             blurRadius: 0,
             offset: const Offset(0, 4),
           ),

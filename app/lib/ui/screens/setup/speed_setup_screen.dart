@@ -80,7 +80,6 @@ String _subtitle(GameMode mode, AppLocalizations l10n) => switch (mode) {
   GameMode.zoomOut => l10n.paceZoomSubtitle,
   GameMode.makeItMeme => l10n.paceMemeSubtitle,
   GameMode.photoSabotage => l10n.paceSabotageSubtitle,
-  GameMode.captionMatch => l10n.paceCaptionMatchSubtitle,
   GameMode.mixedParty => l10n.paceMixedSubtitle,
 };
 
@@ -186,26 +185,6 @@ List<_PaceOption> _paceOptions(GameMode mode, AppLocalizations l10n) =>
           icon: Icons.hourglass_empty,
         ),
       ],
-      GameMode.captionMatch => <_PaceOption>[
-        _PaceOption(
-          pace: GamePace.fast,
-          blurb: l10n.paceFastCaptionMatch,
-          seconds: GamePace.fast.captionMatchSeconds,
-          icon: Icons.bolt_outlined,
-        ),
-        _PaceOption(
-          pace: GamePace.normal,
-          blurb: l10n.paceNormalCaptionMatch,
-          seconds: GamePace.normal.captionMatchSeconds,
-          icon: Icons.auto_awesome_outlined,
-        ),
-        _PaceOption(
-          pace: GamePace.slow,
-          blurb: l10n.paceSlowCaptionMatch,
-          seconds: GamePace.slow.captionMatchSeconds,
-          icon: Icons.hourglass_empty,
-        ),
-      ],
       GameMode.mixedParty => <_PaceOption>[
         _PaceOption(
           pace: GamePace.fast,
@@ -260,7 +239,7 @@ class _PaceCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadii.rCard),
           boxShadow: <BoxShadow>[
             BoxShadow(
-              color: selected ? GamePalette.onGold : colors.ink,
+              color: selected ? GamePalette.onGold : colors.shadow,
               offset: const Offset(0, 4),
               blurRadius: 0,
             ),

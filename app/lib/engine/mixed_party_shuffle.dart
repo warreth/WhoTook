@@ -23,7 +23,6 @@ List<GameMode> balancedMixedPartyModes(
       GameMode.zoomOut,
       GameMode.makeItMeme,
       GameMode.photoSabotage,
-      GameMode.captionMatch,
     ])
       if (enabled.contains(mode)) mode,
   ];
@@ -47,7 +46,7 @@ List<GameMode> balancedMixedPartyModes(
     for (final mode in modes) mode: rounds ~/ modes.length,
   };
   // Shuffle which enabled modes receive remainder rounds so later modes such as
-  // Foto-Sabotage and Caption Match are not systematically underrepresented.
+  // Foto-Sabotage are not systematically underrepresented.
   final remainder = rounds % modes.length;
   if (remainder > 0) {
     final remainderOrder = List<GameMode>.of(modes)..shuffle(random);

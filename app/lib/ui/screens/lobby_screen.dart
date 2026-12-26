@@ -296,6 +296,9 @@ class LobbyScreen extends ConsumerWidget {
                   const SizedBox(height: AppSpacing.s16),
                   _ModeBanner(
                     mode: state.config.mode,
+                    roundsK: state.config.roundsK,
+                    paceLabel:
+                        '${_paceOptionName(l10n, state.config.pace)} · ${l10n.secondsShort(state.config.roundSeconds)}',
                     isHost: isHost,
                     onEdit: isHost
                         ? () => unawaited(_openSetupEditor(context))
@@ -305,60 +308,6 @@ class LobbyScreen extends ConsumerWidget {
                     const SizedBox(height: AppSpacing.s12),
                     const LobbyRoomBar(),
                   ],
-                  SizedBox(height: layout.isCompactHeight ? 8 : AppSpacing.s12),
-                  SurfaceCard(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.s16,
-                      AppSpacing.s12,
-                      AppSpacing.s8,
-                      AppSpacing.s12,
-                    ),
-                    child: Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: Wrap(
-                            spacing: AppSpacing.s12,
-                            runSpacing: AppSpacing.s8,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: <Widget>[
-                              _SetupChip(
-                                icon: Icons.casino_outlined,
-                                label: l10n.roundsCount(state.config.roundsK),
-                              ),
-                              _SetupChip(
-                                icon: Icons.timer_outlined,
-                                label:
-                                    '${_paceOptionName(l10n, state.config.pace)} · ${l10n.secondsShort(state.config.roundSeconds)}',
-                              ),
-                              if (state.config.mode == GameMode.captionMatch ||
-                                  (state.config.mode == GameMode.mixedParty &&
-                                      state.config.activeMixedModes.contains(
-                                        GameMode.captionMatch,
-                                      )))
-                                _SetupChip(
-                                  icon: switch (state.config.captionSpice) {
-                                    CaptionSpice.family =>
-                                      Icons.family_restroom_rounded,
-                                    CaptionSpice.party =>
-                                      Icons.celebration_rounded,
-                                    CaptionSpice.spicy =>
-                                      Icons.local_fire_department_rounded,
-                                  },
-                                  label: switch (state.config.captionSpice) {
-                                    CaptionSpice.family =>
-                                      l10n.captionSpiceFamily,
-                                    CaptionSpice.party =>
-                                      l10n.captionSpiceParty,
-                                    CaptionSpice.spicy =>
-                                      l10n.captionSpiceSpicy,
-                                  },
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                   const SizedBox(height: AppSpacing.s16),
                   if (!demo) ...<Widget>[
                     _LobbyAvatarCard(state: state),
@@ -535,11 +484,15 @@ String _paceOptionName(AppLocalizations l10n, GamePace pace) => switch (pace) {
 class _ModeBanner extends StatelessWidget {
   const _ModeBanner({
     required this.mode,
+    required this.roundsK,
+    required this.paceLabel,
     required this.isHost,
     required this.onEdit,
   });
 
   final GameMode mode;
+  final int roundsK;
+  final String paceLabel;
   final bool isHost;
   final VoidCallback? onEdit;
 
@@ -558,57 +511,96 @@ class _ModeBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadii.rControl),
         border: Border.all(color: ink, width: 2),
         boxShadow: <BoxShadow>[
-          BoxShadow(color: ink, blurRadius: 0, offset: const Offset(0, 3)),
+          BoxShadow(
+            color: gold ? GamePalette.onGold : colors.shadow,
+            blurRadius: 0,
+            offset: const Offset(0, 3),
+          ),
         ],
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Container(
-            width: 30,
-            height: 30,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: ink,
-              borderRadius: BorderRadius.circular(AppRadii.rSm),
-            ),
-            child: Icon(
-              info.icon,
-              size: 17,
-              color: gold ? GamePalette.gold : colors.bg,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.s12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  modeLabel(l10n, mode),
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: ink,
-                  ),
+          Row(
+            children: <Widget>[
+              Container(
+                width: 30,
+                height: 30,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: ink,
+                  borderRadius: BorderRadius.circular(AppRadii.rSm),
                 ),
-                Text(
-                  modeBlurb(l10n, mode),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 10, color: ink2),
+                child: Icon(
+                  info.icon,
+                  size: 17,
+                  color: gold ? GamePalette.gold : colors.bg,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.s12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      modeLabel(l10n, mode),
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: ink,
+                      ),
+                    ),
+                    Text(
+                      modeBlurb(l10n, mode),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 10, color: ink2),
+                    ),
+                  ],
+                ),
+              ),
+              if (isHost)
+                TextButton(
+                  onPressed: onEdit,
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, 36),
+                    foregroundColor: ink,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                  child: Text(l10n.editAction),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.s8),
+          Container(
+            padding: const EdgeInsets.only(top: AppSpacing.s8),
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(
+                  color: gold
+                      ? GamePalette.onGold.withValues(alpha: 0.2)
+                      : colors.hairline,
+                ),
+              ),
+            ),
+            child: Wrap(
+              spacing: AppSpacing.s12,
+              runSpacing: AppSpacing.s4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: <Widget>[
+                _SetupChip(
+                  icon: Icons.casino_outlined,
+                  label: l10n.roundsCount(roundsK),
+                  color: ink2,
+                ),
+                _SetupChip(
+                  icon: Icons.timer_outlined,
+                  label: paceLabel,
+                  color: ink2,
                 ),
               ],
             ),
           ),
-          if (isHost)
-            TextButton(
-              onPressed: onEdit,
-              style: TextButton.styleFrom(
-                minimumSize: const Size(0, 36),
-                foregroundColor: ink,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-              ),
-              child: Text(l10n.editAction),
-            ),
         ],
       ),
     );
@@ -616,25 +608,31 @@ class _ModeBanner extends StatelessWidget {
 }
 
 class _SetupChip extends StatelessWidget {
-  const _SetupChip({required this.icon, required this.label});
+  const _SetupChip({required this.icon, required this.label, this.color});
 
   final IconData icon;
   final String label;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     final colors = WhoTookColors.of(context);
+    final fg = color ?? colors.ink2;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Icon(icon, size: 16, color: colors.ink2),
+        Icon(icon, size: 15, color: fg),
         const SizedBox(width: AppSpacing.s4),
         Flexible(
           child: Text(
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: fg,
+            ),
           ),
         ),
       ],
@@ -906,21 +904,6 @@ class _LobbySetupSheet extends ConsumerWidget {
                 onMixedModesChanged: (modes) =>
                     unawaited(coordinator.setMixedModes(modes)),
               ),
-              if (config.mode == GameMode.captionMatch ||
-                  (config.mode == GameMode.mixedParty &&
-                      config.activeMixedModes.contains(
-                        GameMode.captionMatch,
-                      ))) ...<Widget>[
-                const SizedBox(height: AppSpacing.s16),
-                SectionLabel(l10n.captionSpiceLabel),
-                const SizedBox(height: AppSpacing.s8),
-                CaptionSpicePicker(
-                  selected: config.captionSpice,
-                  compact: true,
-                  onSelected: (spice) =>
-                      unawaited(coordinator.setCaptionSpice(spice)),
-                ),
-              ],
               const SizedBox(height: AppSpacing.s16),
               SectionLabel(l10n.roundsLabel),
               Wrap(
