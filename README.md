@@ -64,10 +64,12 @@ flutter run
 WhoTook is completely free and open source — every game mode, the live
 soundboard, and all shared room themes are unlocked for everyone with no
 in-app purchases or subscriptions. Local Wi-Fi/hotspot play is unlimited and
-needs no server. For online play across strict networks, the hosted public relay
-is free under fair-use limits (3 relayed games per IP per UTC day, plus global
-monthly capacity caps). To run online play against your own signaling server
-and `coturn` relay with no limits, read [SELF_HOSTING.md](SELF_HOSTING.md).
+needs no server — even offline on a plane or holiday (one phone turns on its
+personal hotspot with no mobile data needed). For online play across strict
+networks, the hosted public relay is free under fair-use limits (3 relayed
+games per IP per UTC day, plus global monthly capacity caps). To run online
+play against your own signaling server and `coturn` relay with no limits, read
+[SELF_HOSTING.md](SELF_HOSTING.md).
 
 The code is [AGPLv3](LICENSE). The **WhoTook** name and the viewfinder logo are
 trademarks: forks are welcome, but a distributed fork needs its own name and

@@ -20,16 +20,19 @@ class BlockedContentPlaceholder extends StatelessWidget {
     super.key,
     this.compact = false,
     this.onManage,
+    this.onUnblock,
   });
 
   final bool compact;
   final VoidCallback? onManage;
+  final VoidCallback? onUnblock;
 
   @override
   Widget build(BuildContext context) {
     final colors = WhoTookColors.of(context);
     final l10n = context.l10n;
-    return Container(
+    final tapAction = onUnblock ?? onManage;
+    final card = Container(
       width: double.infinity,
       padding: EdgeInsets.all(compact ? AppSpacing.s12 : AppSpacing.s20),
       decoration: BoxDecoration(
@@ -56,7 +59,18 @@ class BlockedContentPlaceholder extends StatelessWidget {
               color: colors.ink2,
             ),
           ),
-          if (!compact && onManage != null) ...<Widget>[
+          if (onUnblock != null) ...<Widget>[
+            SizedBox(height: compact ? 2 : AppSpacing.s4),
+            Text(
+              l10n.tapToUnblockHint,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: compact ? 10.5 : 11.5,
+                fontWeight: FontWeight.w600,
+                color: colors.accent,
+              ),
+            ),
+          ] else if (!compact && onManage != null) ...<Widget>[
             const SizedBox(height: AppSpacing.s8),
             TextButton(
               onPressed: onManage,
@@ -66,6 +80,65 @@ class BlockedContentPlaceholder extends StatelessWidget {
         ],
       ),
     );
+    if (tapAction == null) return card;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: tapAction,
+        borderRadius: BorderRadius.circular(AppRadii.rCard),
+        child: card,
+      ),
+    );
+  }
+}
+
+/// Opens a quick 1-tap confirmation dialog to unhide a photo and optionally
+/// unblock its owner directly from an active round or reveal screen.
+Future<void> confirmInGameUnblock(
+  BuildContext context, {
+  String? playerName,
+  String? photoId,
+}) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final l10n = context.l10n;
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(l10n.unblockPlayer),
+      content: Text(
+        playerName != null && playerName.isNotEmpty
+            ? l10n.unblockInGameBody(playerName)
+            : l10n.unblockPhotoBody,
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: Text(l10n.cancel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: Text(l10n.unblockPlayer),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true) return;
+  final coordinator = container.read(matchCoordinatorProvider);
+  if (photoId != null && photoId.isNotEmpty) {
+    coordinator.unhidePhoto(photoId);
+  }
+  if (playerName != null && playerName.isNotEmpty) {
+    coordinator.unblockPlayer(name: playerName);
+    final normalized = normalizeBlockedName(playerName);
+    try {
+      await container.read(appSettingsProvider.notifier).apply((current) {
+        final next = Set<String>.of(current.blockedPlayerNames)
+          ..remove(normalized);
+        return current.copyWith(blockedPlayerNames: next);
+      });
+    } on Object {
+      // Standalone test harnesses may omit controller persistence.
+    }
   }
 }
 
@@ -355,6 +428,15 @@ class _ReportBlockSheetState extends ConsumerState<_ReportBlockSheet> {
                       style: const TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.s8),
+                    Text(
+                      l10n.reportHonestPrivacyNote,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        height: 1.38,
+                        color: colors.ink2,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.s12),

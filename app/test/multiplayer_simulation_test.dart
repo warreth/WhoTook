@@ -460,6 +460,7 @@ void main() {
     final sim = Simulation();
     addTearDown(sim.dispose);
     await sim.start(mode: GameMode.mixedParty, rounds: 8);
+    await sim.host.setMixedModes(MatchConfig.coreMixedModes);
     await sim.prepare();
 
     final modes = <GameMode>[];

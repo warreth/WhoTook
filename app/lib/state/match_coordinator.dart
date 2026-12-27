@@ -273,6 +273,7 @@ class MatchUiState {
     this.blockedPlayerIds = const <String>{},
     this.blockedPlayerNames = const <String>{},
     this.hiddenPhotoIds = const <String>{},
+    this.playerConnections = const <String, ConnectionMode>{},
   });
 
   final bool isHosting;
@@ -383,6 +384,9 @@ class MatchUiState {
   final Set<String> blockedPlayerIds;
   final Set<String> blockedPlayerNames;
   final Set<String> hiddenPhotoIds;
+
+  /// Best-known transport mode per player id for lobby transparency badges.
+  final Map<String, ConnectionMode> playerConnections;
 
   bool isPlayerBlocked(String? playerId, [String? name]) {
     if (playerId != null &&
@@ -517,6 +521,7 @@ class MatchUiState {
     Set<String>? blockedPlayerIds,
     Set<String>? blockedPlayerNames,
     Set<String>? hiddenPhotoIds,
+    Map<String, ConnectionMode>? playerConnections,
     bool clearFirewallError = false,
     bool clearTurnLimitNotice = false,
     bool clearMemeFocus = false,
@@ -666,6 +671,7 @@ class MatchUiState {
     blockedPlayerIds: blockedPlayerIds ?? this.blockedPlayerIds,
     blockedPlayerNames: blockedPlayerNames ?? this.blockedPlayerNames,
     hiddenPhotoIds: hiddenPhotoIds ?? this.hiddenPhotoIds,
+    playerConnections: playerConnections ?? this.playerConnections,
   );
 }
 
@@ -997,6 +1003,14 @@ class MatchCoordinator {
     _emit(_state.copyWith(hiddenPhotoIds: hidden));
   }
 
+  /// Unhides a previously hidden photo or meme card on this device.
+  void unhidePhoto(String photoId) {
+    final trimmed = photoId.trim();
+    if (trimmed.isEmpty) return;
+    final hidden = Set<String>.of(_state.hiddenPhotoIds)..remove(trimmed);
+    _emit(_state.copyWith(hiddenPhotoIds: hidden));
+  }
+
   /// Changes the local player's sticker or selfie while a room is open. The
   /// host patches the player and rebroadcasts the lobby; a guest asks the host.
   Future<void> setLocalAvatar(String avatar, String? photoBase64) async {
@@ -1099,7 +1113,12 @@ class MatchCoordinator {
   Future<void> hostMatch({MatchConfig config = const MatchConfig()}) async {
     final roomId = _randomToken(8);
     final secret = _randomToken(24);
-    await _openHostRoom(roomId: roomId, secret: secret, config: config);
+    await _openHostRoom(
+      roomId: roomId,
+      secret: secret,
+      config: config,
+      roomThemeId: seasonalThemeForDate(DateTime.now()).wireId,
+    );
   }
 
   /// Re-opens a previously hosted room with its original room ID, secret,
@@ -2401,8 +2420,8 @@ class MatchCoordinator {
         // Kept as a no-op for wire compatibility with older clients.
         break;
       case WireType.roomTheme:
-        final theme = RoomThemeId.fromWire(payload['themeId'] as String?);
-        await _applyRoomTheme(theme, broadcast: true);
+        // Only the host may change the shared room theme; ignore client pushes.
+        break;
       case WireType.soundEffect:
         final playerId = _playerIdFor(clientId);
         final incoming = SoundEffectEvent.fromJson(
@@ -4712,9 +4731,35 @@ class MatchCoordinator {
     unawaited(_persistHostLastRoom());
   }
 
+  Map<String, ConnectionMode> _buildPlayerConnections() {
+    final engine = _engine;
+    final hostTransport = _hostTransport;
+    if (engine == null) return const <String, ConnectionMode>{};
+    final result = <String, ConnectionMode>{};
+    for (final player in engine.players) {
+      if (player.isHost) {
+        result[player.id] = ConnectionMode.localLan;
+        continue;
+      }
+      final clientId = _playerClientIds[player.id];
+      if (clientId == null || hostTransport == null) {
+        result[player.id] = _state.connectionMode ?? ConnectionMode.localLan;
+      } else if (hostTransport.isRelayed(clientId)) {
+        result[player.id] = ConnectionMode.webrtcTurn;
+      } else if (clientId.startsWith('webrtc:') ||
+          clientId.startsWith('online:')) {
+        result[player.id] = ConnectionMode.webrtcP2p;
+      } else {
+        result[player.id] = ConnectionMode.localLan;
+      }
+    }
+    return Map<String, ConnectionMode>.unmodifiable(result);
+  }
+
   Future<void> _broadcastLobby() async {
     final engine = _engine;
     if (engine == null) return;
+    final connections = _buildPlayerConnections();
     await _hostTransport?.broadcast(
       WireMessage(
         type: WireType.lobbyState,
@@ -4727,6 +4772,10 @@ class MatchCoordinator {
           'roomThemeId': _state.roomThemeId,
           'inviteUrl': ?_state.inviteUrl,
           'waitingCount': _connectedWaitingCount,
+          'playerConnections': <String, String>{
+            for (final entry in connections.entries)
+              entry.key: entry.value.name,
+          },
         },
       ),
     );
@@ -4736,6 +4785,7 @@ class MatchCoordinator {
         config: engine.config,
         avatarPhotos: Map<String, String>.unmodifiable(_avatarPhotos),
         waitingPlayersCount: _connectedWaitingCount,
+        playerConnections: connections,
       ),
     );
     unawaited(_persistHostLastRoom());
@@ -5760,6 +5810,16 @@ class MatchCoordinator {
           _assemblers.clear();
           PhotoMemoryCache.instance.clear();
         }
+        final rawConns = payload['playerConnections'];
+        final parsedConnections = <String, ConnectionMode>{
+          if (rawConns is Map)
+            for (final entry in rawConns.entries)
+              if (entry.key is String && entry.value is String)
+                entry.key as String: ConnectionMode.values.firstWhere(
+                  (m) => m.name == entry.value,
+                  orElse: () => ConnectionMode.localLan,
+                ),
+        };
         _emit(
           _state.copyWith(
             players: players,
@@ -5769,6 +5829,9 @@ class MatchCoordinator {
             phase: parsedPhase,
             plantUnlocked: plantUnlocked,
             avatarPhotos: avatarPhotos,
+            playerConnections: parsedConnections.isNotEmpty
+                ? Map<String, ConnectionMode>.unmodifiable(parsedConnections)
+                : _state.playerConnections,
             inviteUrl: (lobbyInviteUrl != null && lobbyInviteUrl.isNotEmpty)
                 ? lobbyInviteUrl
                 : _state.inviteUrl,
@@ -6634,23 +6697,11 @@ class MatchCoordinator {
     await _screenshots.stop();
   }
 
-  /// The host keeps the socket alive only while the screen stays on, so the
-  /// wake lock is part of the transport contract, not a nicety.
-  /// Any player can share a room theme with the whole room. The host is
-  /// authoritative and re-broadcasts it; a client only sends an intent.
+  /// Only the host may change the shared room theme. Guests see the current
+  /// theme in read-only mode.
   Future<void> setRoomTheme(RoomThemeId theme) async {
     if (_state.roomId == null) return;
-    if (!_state.isHosting) {
-      _emit(_state.copyWith(roomThemeId: theme.wireId));
-      await _clientTransport?.send(
-        WireMessage(
-          type: WireType.roomTheme,
-          seq: _nextSeq(),
-          payload: <String, dynamic>{'themeId': theme.wireId},
-        ),
-      );
-      return;
-    }
+    if (!_state.isHosting) return;
     await _applyRoomTheme(theme, broadcast: true);
   }
 

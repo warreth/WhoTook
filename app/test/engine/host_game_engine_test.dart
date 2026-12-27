@@ -499,36 +499,36 @@ void main() {
   });
 
   group('scoring', () {
-    test('opponent correct guess: 10 + floor(5 * remaining / total)', () {
+    test('opponent correct guess: 100 + floor(50 * remaining / total)', () {
       final engine = readyEngine(players: 2, roundsK: 2, roundSeconds: 8);
       engine.startGame();
       final entry = engine.startRound();
       final guesser = entry.ownerId == 'p0' ? 'p1' : 'p0';
       engine.submitGuess(guesser, entry.ownerId, 2000);
       final reveal = engine.finishRound();
-      // remaining 6000 of 8000 -> 10 + floor(5 * 6 / 8) = 10 + 3 = 13
-      expect(reveal.scoreDeltas[guesser], 13);
-      expect(engine.player(guesser)!.score, 13);
+      // remaining 6000 of 8000 -> 100 + floor(50 * 6 / 8) = 100 + 37 = 137
+      expect(reveal.scoreDeltas[guesser], 137);
+      expect(engine.player(guesser)!.score, 137);
     });
 
-    test('instant correct guess is worth 15', () {
+    test('instant correct guess is worth 150', () {
       final engine = readyEngine(players: 2, roundsK: 2);
       engine.startGame();
       final entry = engine.startRound();
       final guesser = entry.ownerId == 'p0' ? 'p1' : 'p0';
       engine.submitGuess(guesser, entry.ownerId, 0);
       final reveal = engine.finishRound();
-      expect(reveal.scoreDeltas[guesser], 15);
+      expect(reveal.scoreDeltas[guesser], 150);
     });
 
-    test('guess at the buzzer is worth the 10 base', () {
+    test('guess at the buzzer is worth the 100 base', () {
       final engine = readyEngine(players: 2, roundsK: 2);
       engine.startGame();
       final entry = engine.startRound();
       final guesser = entry.ownerId == 'p0' ? 'p1' : 'p0';
       engine.submitGuess(guesser, entry.ownerId, 8000);
       final reveal = engine.finishRound();
-      expect(reveal.scoreDeltas[guesser], 10);
+      expect(reveal.scoreDeltas[guesser], 100);
     });
 
     test('elapsed beyond the timer is clamped, never negative', () {
@@ -538,10 +538,10 @@ void main() {
       final guesser = entry.ownerId == 'p0' ? 'p1' : 'p0';
       engine.submitGuess(guesser, entry.ownerId, 99999);
       final reveal = engine.finishRound();
-      expect(reveal.scoreDeltas[guesser], 10);
+      expect(reveal.scoreDeltas[guesser], 100);
     });
 
-    test('streak bonus: +2 per streak step above 1, capped at 6', () {
+    test('streak bonus: +20 per streak step above 1, capped at 60', () {
       final engine = readyEngine(players: 2, roundsK: 8);
       engine.startGame();
       final guesser = 'p1';
@@ -556,10 +556,10 @@ void main() {
         expect(engine.player(guesser)!.streak, streakBefore + 1);
         final expectedBonus = streakBefore < 2
             ? 0
-            : min(6, 2 * (streakBefore - 1));
+            : min(60, 20 * (streakBefore - 1));
         final multiplier = round == 7 ? 2 : 1;
-        // 2000 ms of 8000 elapsed leaves 6000 ms -> 10 + floor(5 * 6 / 8) = 13.
-        expect(gained, (13 + expectedBonus) * multiplier);
+        // 2000 ms of 8000 elapsed leaves 6000 ms -> 100 + floor(50 * 6 / 8) = 137.
+        expect(gained, (137 + expectedBonus) * multiplier);
         bonuses.add(expectedBonus);
         engine.advanceAfterReveal();
       }
@@ -570,7 +570,7 @@ void main() {
         expect(bonuses[i], greaterThanOrEqualTo(bonuses[i - 1]));
       }
       expect(bonuses.first, 0);
-      expect(bonuses.last, 6);
+      expect(bonuses.last, 60);
       expect(engine.player(guesser)!.longestStreak, 8);
     });
 
@@ -630,8 +630,8 @@ void main() {
       owner.streak = 3;
       engine.submitGuess(owner.id, owner.id, 100);
       final reveal = engine.finishRound();
-      // 10 + floor(5 * 7900 / 8000) (= 4) + streak bonus 4 = 18.
-      expect(reveal.scoreDeltas[owner.id], 18);
+      // 100 + floor(50 * 7900 / 8000) (= 49) + streak bonus 40 = 189.
+      expect(reveal.scoreDeltas[owner.id], 189);
       expect(owner.streak, 4);
     });
 
@@ -648,7 +648,7 @@ void main() {
       expect(owner.streak, 0);
     });
 
-    test('mystery bonus: owner earns +3 per opponent who guessed wrong', () {
+    test('mystery bonus: owner earns +50 per opponent who guessed wrong', () {
       final engine = readyEngine(players: 4, roundsK: 4);
       engine.startGame();
       final entry = engine.startRound();
@@ -658,16 +658,16 @@ void main() {
           .where((id) => id != ownerId)
           .toList();
       // Three opponents fooled, and owner nailed own photo:
-      // 10 + floor(5 * 7900 / 8000) (= 4) + 3 * 3 mystery (= 9) = 23.
+      // 100 + floor(50 * 7900 / 8000) (= 49) + 3 * 50 mystery (= 150) = 299.
       engine.submitGuess(ownerId, ownerId, 100);
       engine.submitGuess(others[0], others[1], 500);
       engine.submitGuess(others[1], others[0], 500);
       engine.submitGuess(others[2], others[0], 500);
       final reveal = engine.finishRound();
       final owner = engine.player(ownerId)!;
-      expect(reveal.scoreDeltas[ownerId], 14 + 9);
-      expect(owner.mysteryPointsEarned, 9);
-      expect(owner.score, 23);
+      expect(reveal.scoreDeltas[ownerId], 149 + 150);
+      expect(owner.mysteryPointsEarned, 150);
+      expect(owner.score, 299);
     });
 
     test(
@@ -685,7 +685,7 @@ void main() {
         engine.submitGuess(others[0], others[1], 500);
         engine.submitGuess(others[1], others[0], 500);
         final reveal = engine.finishRound();
-        expect(reveal.scoreDeltas[ownerId], 6);
+        expect(reveal.scoreDeltas[ownerId], 100);
         expect(engine.player(ownerId)!.streak, 0);
       },
     );
@@ -1174,20 +1174,20 @@ void main() {
       }
     });
 
-    test('early correct is 20, late correct is 10', () {
+    test('early correct is 200, late correct is 100', () {
       final early = readyEngine(players: 3, roundsK: 2, mode: GameMode.zoomOut);
       early.startGame();
       final first = early.startRound();
       final earlyGuesser = first.ownerId == 'p0' ? 'p1' : 'p0';
       early.submitGuess(earlyGuesser, first.ownerId, 0);
-      expect(early.guessFor(earlyGuesser)!.pointsAwarded, 20);
+      expect(early.guessFor(earlyGuesser)!.pointsAwarded, 200);
 
       final late = readyEngine(players: 3, roundsK: 2, mode: GameMode.zoomOut);
       late.startGame();
       final second = late.startRound();
       final lateGuesser = second.ownerId == 'p0' ? 'p1' : 'p0';
       late.submitGuess(lateGuesser, second.ownerId, 15000);
-      expect(late.guessFor(lateGuesser)!.pointsAwarded, 10);
+      expect(late.guessFor(lateGuesser)!.pointsAwarded, 100);
     });
 
     test('a wrong early guess locks the player out for the round', () {
@@ -1295,9 +1295,9 @@ void main() {
       final reveal = engine.finishMemeRound();
       expect(reveal.entries.every((entry) => entry.isSabotage), isTrue);
       for (final entry in reveal.entries) {
-        // 2 up votes * 10 + 5 top bonus = 25.
-        expect(entry.points, 25);
-        expect(reveal.scoreDeltas[entry.authorId], 25);
+        // 2 up votes * 100 + 50 top bonus = 250.
+        expect(entry.points, 250);
+        expect(reveal.scoreDeltas[entry.authorId], 250);
       }
     });
 
@@ -1397,13 +1397,13 @@ void main() {
       for (final entry in reveal.entries) {
         expect(entry.authorName, isNotEmpty);
         expect(entry.photoOwnerName, isNotEmpty);
-        expect(entry.points, 25);
+        expect(entry.points, 250);
       }
       final scoreDeltas = reveal.scoreDeltas;
       for (final entry in reveal.entries) {
-        expect(scoreDeltas[entry.authorId], 25);
+        expect(scoreDeltas[entry.authorId], 250);
         // No royalty: a photo owner scores only through their own meme.
-        expect(scoreDeltas[entry.photoOwnerId], 25);
+        expect(scoreDeltas[entry.photoOwnerId], 250);
       }
       expect(engine.phase, RoundPhase.captionReveal);
       expect(engine.topMemes, isNotEmpty);
@@ -1436,8 +1436,8 @@ void main() {
       final guesser = engine.players.firstWhere((p) => p.id != last.ownerId).id;
       engine.submitGuess(guesser, last.ownerId, 4000);
       final reveal = engine.finishRound();
-      // Base 10 + speed floor(5 * 4000 / 8000) (= 2) + streak 6 = 18, doubled to 36.
-      expect(reveal.scoreDeltas[guesser], 36);
+      // Base 100 + speed floor(50 * 4000 / 8000) (= 25) + streak 60 = 185, doubled to 370.
+      expect(reveal.scoreDeltas[guesser], 370);
     });
 
     test('nobodyGuessed is true when all opponents time out', () {

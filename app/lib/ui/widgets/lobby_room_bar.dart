@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,7 +7,7 @@ import '../../core/theme/whotook_theme.dart';
 import '../../l10n/l10n.dart';
 import '../../state/match_coordinator.dart';
 import '../../state/providers.dart';
-import '../screens/advanced_settings_screen.dart';
+import 'connection_status_sheet.dart';
 import 'room_theme_picker.dart';
 import 'soundboard_overlay.dart';
 
@@ -68,13 +66,7 @@ class LobbyRoomBar extends ConsumerWidget {
                 icon: Icons.public,
                 label: l10n.lobbyRelayLabel,
                 value: relayLabel,
-                onTap: () => unawaited(
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const AdvancedSettingsScreen(),
-                    ),
-                  ),
-                ),
+                onTap: () => showConnectionStatusSheet(context),
               ),
             ),
           ],

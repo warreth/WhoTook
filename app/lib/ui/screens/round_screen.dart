@@ -133,7 +133,14 @@ class RoundScreen extends ConsumerWidget {
                                 key: ValueKey<String>(
                                   'hidden-${state.currentRound}',
                                 ),
-                                child: const BlockedContentPlaceholder(),
+                                child: BlockedContentPlaceholder(
+                                  onUnblock: () => unawaited(
+                                    confirmInGameUnblock(
+                                      context,
+                                      photoId: state.activePhotoId,
+                                    ),
+                                  ),
+                                ),
                               )
                             : _PhotoFrame(
                                 key: ValueKey<int>(state.currentRound),
@@ -848,7 +855,16 @@ class _RevealHero extends StatelessWidget {
           SizedBox(
             width: 108,
             child: photoHidden
-                ? const BlockedContentPlaceholder(compact: true)
+                ? BlockedContentPlaceholder(
+                    compact: true,
+                    onUnblock: () => unawaited(
+                      confirmInGameUnblock(
+                        context,
+                        playerName: owner?.name,
+                        photoId: photoId,
+                      ),
+                    ),
+                  )
                 : PolaroidPhotoCard(
                     bytes: photoBytes,
                     caption: shown ? l10n.shotBy(ownerName) : '...',

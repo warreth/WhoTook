@@ -65,11 +65,12 @@ void main() {
     expect(find.text('5 more rounds'), findsOneWidget);
     expect(find.text('42s'), findsOneWidget);
     expect(
-      find.text('Swap anything you like before the timer ends.'),
+      find.text("Reroll if something shouldn't play, then approve."),
       findsOneWidget,
     );
     expect(find.byType(NumberTag), findsNWidgets(3));
-    expect(find.text('Swap'), findsNWidgets(3));
+    expect(find.text('Swap'), findsNothing);
+    expect(find.text('Reroll all'), findsOneWidget);
     expect(find.text('01'), findsOneWidget);
     expect(find.text('Approve'), findsOneWidget);
   });
@@ -80,9 +81,11 @@ void main() {
     await _pumpMatchScreen(tester, const PodiumScreen(), _podiumState());
     await tester.pump(const Duration(milliseconds: 1600));
 
-    expect(find.text('CHAMPION'), findsOneWidget);
     expect(find.text('Lotte'), findsWidgets);
     expect(find.text('3410 pts'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
+    expect(find.text('3'), findsOneWidget);
     expect(find.text('One more round (5)'), findsOneWidget);
   });
 

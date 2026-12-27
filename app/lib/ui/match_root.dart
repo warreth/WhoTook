@@ -223,6 +223,9 @@ class _MatchRootState extends ConsumerState<MatchRoot>
         GameAudioService.instance.applyRoomRole(
           isHost: state.isHosting,
           inRoom: state.roomId != null,
+          isOnline:
+              state.connectionMode == ConnectionMode.webrtcP2p ||
+              state.connectionMode == ConnectionMode.webrtcTurn,
         ),
       );
     }

@@ -216,13 +216,13 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    final classic = find.ancestor(
-      of: find.text('Classic'),
+    final mixedToggle = find.ancestor(
+      of: find.text('Mixed Party'),
       matching: find.byType(InkWell),
     );
-    expect(classic, findsWidgets);
-    await tester.ensureVisible(classic.first);
-    await tester.tap(classic.first);
+    expect(mixedToggle, findsWidgets);
+    await tester.ensureVisible(mixedToggle.first);
+    await tester.tap(mixedToggle.first);
     await tester.pump();
 
     expect(controller.host.state.config.mode, GameMode.classic);

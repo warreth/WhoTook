@@ -138,10 +138,11 @@ class MatchConfig {
     this.roundSeconds = 8,
     this.mode = GameMode.classic,
     this.pace = GamePace.normal,
-    this.enabledMixedModes = coreMixedModes,
+    this.enabledMixedModes = defaultMixedModes,
   }) : assert(roundsK > 0),
        assert(roundSeconds > 0);
 
+  /// All four individual game modes that can be combined into Mixed Party.
   static const Set<GameMode> coreMixedModes = <GameMode>{
     GameMode.classic,
     GameMode.zoomOut,
@@ -149,18 +150,26 @@ class MatchConfig {
     GameMode.photoSabotage,
   };
 
+  /// Default Mixed Party lineup (Foto-Sabotage stays available individually
+  /// and can be toggled on anytime, but starts off by default).
+  static const Set<GameMode> defaultMixedModes = <GameMode>{
+    GameMode.classic,
+    GameMode.zoomOut,
+    GameMode.makeItMeme,
+  };
+
   final int roundsK;
   final int roundSeconds;
   final GameMode mode;
   final GamePace pace;
 
-  /// Mixed Party deals from these 4 individual modes. Normalized to at least two
+  /// Mixed Party deals from these individual modes. Normalized to at least two
   /// so a malformed wire config can never create an empty or single-mode queue.
   final Set<GameMode> enabledMixedModes;
 
   Set<GameMode> get activeMixedModes {
     final filtered = enabledMixedModes.where(coreMixedModes.contains).toSet();
-    return filtered.length >= 2 ? filtered : coreMixedModes;
+    return filtered.length >= 2 ? filtered : defaultMixedModes;
   }
 
   int get roundMs => roundSeconds * 1000;
@@ -220,7 +229,7 @@ class MatchConfig {
         (pace) => pace.name == json['pace'],
         orElse: () => GamePace.normal,
       ),
-      enabledMixedModes: parsed.length >= 2 ? parsed : coreMixedModes,
+      enabledMixedModes: parsed.length >= 2 ? parsed : defaultMixedModes,
     );
   }
 }

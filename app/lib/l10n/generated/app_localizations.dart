@@ -1268,12 +1268,6 @@ abstract class AppLocalizations {
   /// **'Unguessable Photo'**
   String get masterOfMystery;
 
-  /// No description provided for @awardWrongGuesses.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 wrong guess} other{{count} wrong guesses}}'**
-  String awardWrongGuesses(int count);
-
   /// No description provided for @itWasPhotoOf.
   ///
   /// In en, this message translates to:
@@ -1322,36 +1316,6 @@ abstract class AppLocalizations {
   /// **'Smooth planter'**
   String get smoothPlanter;
 
-  /// No description provided for @awardSeconds.
-  ///
-  /// In en, this message translates to:
-  /// **'{seconds}s'**
-  String awardSeconds(String seconds);
-
-  /// No description provided for @awardStreak.
-  ///
-  /// In en, this message translates to:
-  /// **'{count}x'**
-  String awardStreak(int count);
-
-  /// No description provided for @awardPoints.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} pts'**
-  String awardPoints(int count);
-
-  /// No description provided for @awardFrames.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} screenshots'**
-  String awardFrames(int count);
-
-  /// No description provided for @awardFooled.
-  ///
-  /// In en, this message translates to:
-  /// **'fooled {count}'**
-  String awardFooled(int count);
-
   /// No description provided for @moreRounds.
   ///
   /// In en, this message translates to:
@@ -1361,7 +1325,7 @@ abstract class AppLocalizations {
   /// No description provided for @swapBeforeTimer.
   ///
   /// In en, this message translates to:
-  /// **'Swap anything you like before the timer ends.'**
+  /// **'Reroll if something shouldn\'t play, then approve.'**
   String get swapBeforeTimer;
 
   /// No description provided for @pickingExtraPhotos.
@@ -1495,24 +1459,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'1st'**
   String get placeFirst;
-
-  /// No description provided for @placeSecond.
-  ///
-  /// In en, this message translates to:
-  /// **'2nd'**
-  String get placeSecond;
-
-  /// No description provided for @placeThird.
-  ///
-  /// In en, this message translates to:
-  /// **'3rd'**
-  String get placeThird;
-
-  /// No description provided for @placeNth.
-  ///
-  /// In en, this message translates to:
-  /// **'{place}th'**
-  String placeNth(int place);
 
   /// No description provided for @podium.
   ///
@@ -2304,12 +2250,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You\'re in'**
   String get youreIn;
-
-  /// No description provided for @swap.
-  ///
-  /// In en, this message translates to:
-  /// **'Swap'**
-  String get swap;
 
   /// No description provided for @revealing.
   ///
@@ -3175,12 +3115,6 @@ abstract class AppLocalizations {
   /// **'Locked in at {scale}!'**
   String zoomLockedIn(String scale);
 
-  /// No description provided for @zoomWrongLocked.
-  ///
-  /// In en, this message translates to:
-  /// **'Wrong! Locked out'**
-  String get zoomWrongLocked;
-
   /// No description provided for @zoomEagleEye.
   ///
   /// In en, this message translates to:
@@ -3342,12 +3276,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Crowd favorite'**
   String get crowdFavorite;
-
-  /// No description provided for @awardUpvotes.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} upvotes'**
-  String awardUpvotes(int count);
 
   /// No description provided for @sabotageBrushSize.
   ///
@@ -3895,12 +3823,6 @@ abstract class AppLocalizations {
   /// **'2 km away'**
   String get datingDistance;
 
-  /// No description provided for @mixedPartyCountBlurb.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} games shuffled'**
-  String mixedPartyCountBlurb(int count);
-
   /// No description provided for @customizeMixedModes.
   ///
   /// In en, this message translates to:
@@ -4009,12 +3931,6 @@ abstract class AppLocalizations {
   /// **'Use self-hosted relay'**
   String get firewallSelfHostAction;
 
-  /// No description provided for @modeRecommendedBadge.
-  ///
-  /// In en, this message translates to:
-  /// **'RECOMMENDED'**
-  String get modeRecommendedBadge;
-
   /// No description provided for @supportDevelopment.
   ///
   /// In en, this message translates to:
@@ -4032,6 +3948,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Draw'**
   String get sabotageTabDraw;
+
+  /// No description provided for @leaveGameConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave this game?'**
+  String get leaveGameConfirmTitle;
+
+  /// No description provided for @leaveGameHostBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Ending the game closes the room for everyone.'**
+  String get leaveGameHostBody;
+
+  /// No description provided for @leaveGameGuestBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can rejoin later using the room invite.'**
+  String get leaveGameGuestBody;
+
+  /// No description provided for @tapToUnblockHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to unhide or unblock'**
+  String get tapToUnblockHint;
+
+  /// No description provided for @unblockInGameBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Show photos from {name} again and remove them from your blocked list?'**
+  String unblockInGameBody(Object name);
+
+  /// No description provided for @unblockPhotoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Show this photo again?'**
+  String get unblockPhotoBody;
+
+  /// No description provided for @reportHonestPrivacyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocking works immediately on your phone (and removes the player if you are host). WhoTook never stores photos on a server; optional text reports are sent to the developer.'**
+  String get reportHonestPrivacyNote;
+
+  /// No description provided for @modeQuickMixButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Party Mix (3)'**
+  String get modeQuickMixButton;
+
+  /// No description provided for @modeQuickMixBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Classic, Zoom-Out & Make It Meme · 2× final round'**
+  String get modeQuickMixBlurb;
+
+  /// No description provided for @mixedPartyActiveBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixed Party · {count} modes · 2× final round'**
+  String mixedPartyActiveBlurb(Object count);
+
+  /// No description provided for @roomThemeWinterChristmas.
+  ///
+  /// In en, this message translates to:
+  /// **'Winter'**
+  String get roomThemeWinterChristmas;
+
+  /// No description provided for @roomThemeWinterChristmasBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Snow & festive lights'**
+  String get roomThemeWinterChristmasBlurb;
+
+  /// No description provided for @roomThemeSpookyHalloween.
+  ///
+  /// In en, this message translates to:
+  /// **'Halloween'**
+  String get roomThemeSpookyHalloween;
+
+  /// No description provided for @roomThemeSpookyHalloweenBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Pumpkin & moonlit night'**
+  String get roomThemeSpookyHalloweenBlurb;
+
+  /// No description provided for @roomThemeSummerVibes.
+  ///
+  /// In en, this message translates to:
+  /// **'Summer Vibes'**
+  String get roomThemeSummerVibes;
+
+  /// No description provided for @roomThemeSummerVibesBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Turquoise & warm sun'**
+  String get roomThemeSummerVibesBlurb;
+
+  /// No description provided for @roomThemeHostOnlyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the host can change the room theme.'**
+  String get roomThemeHostOnlyHint;
+
+  /// No description provided for @connectionSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection & free relay'**
+  String get connectionSheetTitle;
+
+  /// No description provided for @connectionTurnWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing through the free public TURN relay (slower than Wi-Fi). For unlimited speed, join the same Wi-Fi or one phone\'s hotspot.'**
+  String get connectionTurnWarning;
+
+  /// No description provided for @connectionLocalFastNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct connection: lowest latency, best photo quality, and no daily limit.'**
+  String get connectionLocalFastNote;
+
+  /// No description provided for @connectionAllowanceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Free limits'**
+  String get connectionAllowanceTitle;
+
+  /// No description provided for @connectionWifiUnlimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Same Wi-Fi / hotspot: unlimited'**
+  String get connectionWifiUnlimited;
+
+  /// No description provided for @connectionCustomTurnNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Using your own self-hosted TURN server (no shared quota).'**
+  String get connectionCustomTurnNote;
+
+  /// No description provided for @connectionTurnRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Public online relay: {remaining} of {limit} games left today (resets 00:00 UTC).'**
+  String connectionTurnRemaining(Object limit, Object remaining);
+
+  /// No description provided for @connectionPlayersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Players in this room'**
+  String get connectionPlayersTitle;
+
+  /// No description provided for @airplaneHotspotTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Flying or on holiday? Turn on one phone\'s personal hotspot (no 4G/Wi-Fi needed) and play unlimited offline.'**
+  String get airplaneHotspotTip;
+
+  /// No description provided for @badgeWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi'**
+  String get badgeWifi;
+
+  /// No description provided for @badgeP2p.
+  ///
+  /// In en, this message translates to:
+  /// **'P2P'**
+  String get badgeP2p;
+
+  /// No description provided for @badgeTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'TURN'**
+  String get badgeTurn;
+
+  /// No description provided for @reviewPromptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enjoying WhoTook?'**
+  String get reviewPromptTitle;
+
+  /// No description provided for @reviewPromptBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A quick rating helps this free game grow.'**
+  String get reviewPromptBody;
+
+  /// No description provided for @leaveReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate'**
+  String get leaveReview;
+
+  /// No description provided for @notNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get notNow;
 }
 
 class _AppLocalizationsDelegate

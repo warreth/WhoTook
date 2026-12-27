@@ -96,6 +96,7 @@ class _RoomThemePickerSheetState extends ConsumerState<RoomThemePickerSheet> {
     final state = ref.watch(matchStateProvider).value ?? coordinator.state;
     final selected = RoomThemeId.fromWire(state.roomThemeId);
     final preview = _preview;
+    final canEdit = state.isHosting || state.roomId == null;
 
     ref.listen(matchStateProvider, (previous, next) {
       final value = next.value;
@@ -175,11 +176,13 @@ class _RoomThemePickerSheetState extends ConsumerState<RoomThemePickerSheet> {
                       ),
                       const SizedBox(height: AppSpacing.s8),
                       Text(
-                        l10n.roomThemePreviewHint,
+                        canEdit
+                            ? l10n.roomThemePreviewHint
+                            : l10n.roomThemeHostOnlyHint,
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
-                          color: colors.accent,
+                          color: canEdit ? colors.accent : colors.ink2,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.s12),
@@ -197,7 +200,9 @@ class _RoomThemePickerSheetState extends ConsumerState<RoomThemePickerSheet> {
                                   theme: theme,
                                   selected: theme == selected,
                                   previewing: theme == preview,
-                                  onTap: () => _showPreview(theme),
+                                  onTap: canEdit
+                                      ? () => _showPreview(theme)
+                                      : () {},
                                 ),
                                 if (theme != RoomThemeId.values.last)
                                   const SizedBox(width: AppSpacing.s12),
@@ -210,7 +215,7 @@ class _RoomThemePickerSheetState extends ConsumerState<RoomThemePickerSheet> {
                   ),
                 ),
               ),
-              if (preview != null)
+              if (canEdit && preview != null)
                 _PreviewBanner(
                   theme: preview,
                   onInspectFullScreen: () =>
@@ -532,6 +537,34 @@ class _ThemePatternPainter extends CustomPainter {
           grid,
         );
       }
+    } else if (theme == RoomThemeId.winterChristmas) {
+      final snow = Paint()..color = Colors.white.withValues(alpha: 0.45);
+      for (final pt in const <Offset>[
+        Offset(0.18, 0.16),
+        Offset(0.45, 0.28),
+        Offset(0.76, 0.18),
+        Offset(0.32, 0.62),
+        Offset(0.84, 0.56),
+      ]) {
+        canvas.drawCircle(Offset(size.width * pt.dx, size.height * pt.dy), 3, snow);
+      }
+    } else if (theme == RoomThemeId.spookyHalloween) {
+      canvas.drawCircle(
+        Offset(size.width * 0.78, size.height * 0.20),
+        14,
+        Paint()..color = accent.withValues(alpha: 0.55),
+      );
+      canvas.drawCircle(
+        Offset(size.width * 0.74, size.height * 0.17),
+        12,
+        Paint()..color = background,
+      );
+    } else if (theme == RoomThemeId.summerVibes) {
+      canvas.drawCircle(
+        Offset(size.width * 0.22, size.height * 0.18),
+        20,
+        Paint()..color = const Color(0xFFFFE66D).withValues(alpha: 0.62),
+      );
     } else if (theme == RoomThemeId.cyberNeon) {
       final beam = Paint()
         ..color = accent.withValues(alpha: 0.26)

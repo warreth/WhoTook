@@ -125,7 +125,17 @@ class WaitingRoomScreen extends ConsumerWidget {
                         ],
                         if (state.isPhotoHidden(state.activePhotoId)) ...<Widget>[
                           const SizedBox(height: AppSpacing.s12),
-                          const BlockedContentPlaceholder(compact: true),
+                          BlockedContentPlaceholder(
+                            compact: true,
+                            onUnblock: state.activePhotoId == null
+                                ? null
+                                : () => unawaited(
+                                    confirmInGameUnblock(
+                                      context,
+                                      photoId: state.activePhotoId,
+                                    ),
+                                  ),
+                          ),
                         ] else if (photo != null && photo.isNotEmpty) ...<Widget>[
                           const SizedBox(height: AppSpacing.s12),
                           Container(

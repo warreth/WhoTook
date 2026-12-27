@@ -7,7 +7,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/audio/game_audio_service.dart';
+import '../../core/distribution.dart';
+import '../../core/constants.dart';
+import '../../core/links.dart';
 import '../../core/models/models.dart';
+import '../../core/storage/review_prompt_service.dart';
 import '../../core/theme/game_skin.dart';
 import '../../core/theme/responsive_game_layout.dart';
 import '../../core/theme/whotook_theme.dart';
@@ -41,6 +45,7 @@ class PodiumScreen extends ConsumerWidget {
     final runners = top.skip(1).toList();
     final displayAwards = state.awards
         .where((award) => award.kind != MatchAwardKind.champion)
+        .take(3)
         .toList();
     final skin = GameModeSkin.forMode(state.config.mode);
     return Scaffold(
@@ -186,17 +191,10 @@ class PodiumScreen extends ConsumerWidget {
                         ],
                         if (displayAwards.isNotEmpty) ...<Widget>[
                           const SizedBox(height: AppSpacing.s12),
-                          SurfaceCard(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                SectionLabel(l10n.matchAwards),
-                                for (final award in displayAwards)
-                                  _AwardRow(award: award),
-                              ],
-                            ),
-                          ),
+                          _AwardCardsSection(awards: displayAwards),
                         ],
+                        const SizedBox(height: AppSpacing.s12),
+                        const _ReviewPromptCard(),
                       ],
                     ),
                   ),
@@ -206,6 +204,392 @@ class PodiumScreen extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _ThreeStepPodium extends StatelessWidget {
+  const _ThreeStepPodium({
+    required this.champion,
+    required this.runners,
+    required this.state,
+    required this.colors,
+  });
+
+  final Player champion;
+  final List<Player> runners;
+  final MatchUiState state;
+  final WhoTookColors colors;
+
+  @override
+  Widget build(BuildContext context) {
+    final second = runners.isNotEmpty ? runners[0] : null;
+    final third = runners.length >= 2 ? runners[1] : null;
+    if (second == null) {
+      return _Champion(player: champion, state: state);
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: <Widget>[
+        Expanded(
+          flex: 10,
+          child: _RiserColumn(
+            player: second,
+            place: 2,
+            riserHeight: 54,
+            avatarSize: 46,
+            photoBase64: state.safeAvatarPhoto(second.id, second.name),
+            colors: colors,
+            isGold: false,
+            isSilver: true,
+          ),
+        ),
+        const SizedBox(width: AppSpacing.s8),
+        Expanded(
+          flex: 12,
+          child: _RiserColumn(
+            player: champion,
+            place: 1,
+            riserHeight: 82,
+            avatarSize: 64,
+            photoBase64: state.safeAvatarPhoto(champion.id, champion.name),
+            colors: colors,
+            isGold: true,
+            isSilver: false,
+          ),
+        ),
+        if (third != null) ...<Widget>[
+          const SizedBox(width: AppSpacing.s8),
+          Expanded(
+            flex: 10,
+            child: _RiserColumn(
+              player: third,
+              place: 3,
+              riserHeight: 36,
+              avatarSize: 42,
+              photoBase64: state.safeAvatarPhoto(third.id, third.name),
+              colors: colors,
+              isGold: false,
+              isSilver: false,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _RiserColumn extends StatelessWidget {
+  const _RiserColumn({
+    required this.player,
+    required this.place,
+    required this.riserHeight,
+    required this.avatarSize,
+    required this.photoBase64,
+    required this.colors,
+    required this.isGold,
+    required this.isSilver,
+  });
+
+  final Player player;
+  final int place;
+  final double riserHeight;
+  final double avatarSize;
+  final String? photoBase64;
+  final WhoTookColors colors;
+  final bool isGold;
+  final bool isSilver;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final riserColor = isGold
+        ? GamePalette.gold
+        : (isSilver
+              ? (dark ? const Color(0xFF475569) : const Color(0xFFE2E8F0))
+              : (dark ? const Color(0xFF5C3A21) : const Color(0xFFF3D5B5)));
+    final onRiser = isGold
+        ? GamePalette.onGold
+        : (dark ? Colors.white : const Color(0xFF1A1714));
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        PlayerAvatar(
+          initial: player.name,
+          avatar: player.avatar,
+          photoBase64: photoBase64,
+          isHost: player.isHost,
+          size: avatarSize,
+          crown: isGold,
+        ),
+        const SizedBox(height: 6),
+        Text(
+          player.name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: isGold ? 16 : 13,
+            fontWeight: FontWeight.w800,
+            color: colors.ink,
+          ),
+        ),
+        TweenAnimationBuilder<double>(
+          tween: Tween<double>(begin: 0, end: player.score.toDouble()),
+          duration: Duration(milliseconds: isGold ? 850 : 650),
+          curve: Curves.easeOutCubic,
+          builder: (context, value, _) => Text(
+            l10n.points(value.round()),
+            style: tabularFigures(
+              TextStyle(
+                fontFamily: 'JetBrainsMono',
+                fontSize: isGold ? 12 : 10.5,
+                fontWeight: FontWeight.w700,
+                color: isGold
+                    ? (dark ? GamePalette.gold : GamePalette.goldInk)
+                    : colors.ink2,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Container(
+          height: riserHeight,
+          width: double.infinity,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: riserColor,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppRadii.rControl),
+              bottom: Radius.circular(6),
+            ),
+            border: Border.all(color: colors.ink, width: 2.2),
+            boxShadow: <BoxShadow>[
+              BoxShadow(
+                color: dark ? Colors.black : colors.ink,
+                offset: const Offset(0, 3),
+                blurRadius: 0,
+              ),
+            ],
+          ),
+          child: Text(
+            '$place',
+            style: gameDisplay(size: isGold ? 34 : 24, color: onRiser),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AwardCardsSection extends StatelessWidget {
+  const _AwardCardsSection({required this.awards});
+
+  final List<MatchAward> awards;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = WhoTookColors.of(context);
+    final l10n = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        SectionLabel(l10n.matchAwards),
+        const SizedBox(height: 4),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            for (var i = 0; i < awards.length; i++) ...<Widget>[
+              if (i > 0) const SizedBox(width: AppSpacing.s8),
+              Expanded(child: _AwardBadgeCard(award: awards[i])),
+            ],
+          ],
+        ),
+        if (colors.bg.a < 0) const SizedBox.shrink(),
+      ],
+    );
+  }
+}
+
+class _AwardBadgeCard extends StatelessWidget {
+  const _AwardBadgeCard({required this.award});
+
+  final MatchAward award;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = WhoTookColors.of(context);
+    final l10n = context.l10n;
+    final (label, icon) = switch (award.kind) {
+      MatchAwardKind.champion => (l10n.champion, Icons.emoji_events_outlined),
+      MatchAwardKind.quickestDraw => (l10n.quickestDraw, Icons.bolt_rounded),
+      MatchAwardKind.unstoppable => (l10n.longestStreak, Icons.trending_up),
+      MatchAwardKind.masterOfMystery => (
+        l10n.masterOfMystery,
+        Icons.visibility_off_outlined,
+      ),
+      MatchAwardKind.paparazzi => (l10n.paparazzi, Icons.camera_alt_outlined),
+      MatchAwardKind.smoothPlanter => (
+        l10n.smoothPlanter,
+        Icons.local_florist_outlined,
+      ),
+      MatchAwardKind.crowdFavorite => (
+        l10n.crowdFavorite,
+        Icons.thumb_up_alt_outlined,
+      ),
+    };
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(AppRadii.rControl),
+        border: Border.all(color: colors.ink, width: 2),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: colors.shadow,
+            offset: const Offset(0, 3),
+            blurRadius: 0,
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Container(
+            width: 30,
+            height: 30,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: GamePalette.gold,
+              shape: BoxShape.circle,
+              border: Border.all(color: GamePalette.onGold, width: 1.5),
+            ),
+            child: Icon(icon, size: 16, color: GamePalette.onGold),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              color: colors.ink2,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            award.playerName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w800,
+              color: colors.ink,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReviewPromptCard extends ConsumerStatefulWidget {
+  const _ReviewPromptCard();
+
+  @override
+  ConsumerState<_ReviewPromptCard> createState() => _ReviewPromptCardState();
+}
+
+class _ReviewPromptCardState extends ConsumerState<_ReviewPromptCard> {
+  bool _visible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_check());
+  }
+
+  Future<void> _check() async {
+    final demo = ref.read(demoModeProvider);
+    if (!demo) {
+      await ReviewPromptService.instance.recordCompletedMatch();
+    }
+    final show = await ReviewPromptService.instance.shouldShowPrompt(
+      isDemo: demo,
+    );
+    if (!mounted || !show) return;
+    setState(() => _visible = true);
+  }
+
+  Future<void> _dismiss() async {
+    await ReviewPromptService.instance.markPrompted();
+    if (!mounted) return;
+    setState(() => _visible = false);
+  }
+
+  Future<void> _openReview() async {
+    await ReviewPromptService.instance.markPrompted();
+    if (!mounted) return;
+    final url = Theme.of(context).platform == TargetPlatform.iOS
+        ? kIosStoreUrl
+        : kAndroidStoreUrl;
+    await openExternal(context, url);
+    if (!mounted) return;
+    setState(() => _visible = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_visible || !isStoreEnvironment) return const SizedBox.shrink();
+    final colors = WhoTookColors.of(context);
+    final l10n = context.l10n;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.s12),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(AppRadii.rCard),
+        border: Border.all(color: colors.ink, width: 2),
+        boxShadow: <BoxShadow>[
+          BoxShadow(color: colors.shadow, offset: const Offset(0, 3)),
+        ],
+      ),
+      child: Row(
+        children: <Widget>[
+          const Icon(Icons.star_rounded, color: GamePalette.goldDeep, size: 28),
+          const SizedBox(width: AppSpacing.s12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  l10n.reviewPromptTitle,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    color: colors.ink,
+                  ),
+                ),
+                Text(
+                  l10n.reviewPromptBody,
+                  style: TextStyle(fontSize: 11.5, color: colors.ink2),
+                ),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: () => unawaited(_dismiss()),
+            child: Text(l10n.notNow),
+          ),
+          FilledButton(
+            onPressed: () => unawaited(_openReview()),
+            child: Text(l10n.leaveReview),
+          ),
+        ],
       ),
     );
   }
@@ -310,31 +694,11 @@ class _PodiumStage extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.s12),
                 if (champion != null)
-                  _Champion(player: champion!, state: state),
-                const SizedBox(height: AppSpacing.s12),
-                if (runners.isNotEmpty)
-                  Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 320),
-                      child: Row(
-                        children: <Widget>[
-                          for (var i = 0; i < runners.length; i++) ...<Widget>[
-                            if (i > 0) const SizedBox(width: AppSpacing.s8),
-                            Expanded(
-                              child: _PodiumStep(
-                                player: runners[i],
-                                place: i + 2,
-                                photoBase64: state.safeAvatarPhoto(
-                                  runners[i].id,
-                                  runners[i].name,
-                                ),
-                                colors: colors,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
+                  _ThreeStepPodium(
+                    champion: champion!,
+                    runners: runners,
+                    state: state,
+                    colors: colors,
                   ),
               ],
             ),
@@ -626,9 +990,17 @@ class _TopMemeCardState extends State<_TopMemeCard> {
           RepaintBoundary(
             key: _key,
             child: widget.hidden
-                ? const AspectRatio(
+                ? AspectRatio(
                     aspectRatio: 4 / 5,
-                    child: BlockedContentPlaceholder(),
+                    child: BlockedContentPlaceholder(
+                      onUnblock: () => unawaited(
+                        confirmInGameUnblock(
+                          context,
+                          playerName: name,
+                          photoId: meme.photoId,
+                        ),
+                      ),
+                    ),
                   )
                 : (meme.isSabotage
                       ? AspectRatio(
@@ -824,154 +1196,6 @@ class _Champion extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _PodiumStep extends StatelessWidget {
-  const _PodiumStep({
-    required this.player,
-    required this.place,
-    required this.photoBase64,
-    required this.colors,
-  });
-
-  final Player player;
-  final int place;
-  final String? photoBase64;
-  final WhoTookColors colors;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final label = switch (place) {
-      2 => l10n.placeSecond,
-      3 => l10n.placeThird,
-      _ => l10n.placeNth(place),
-    };
-    return Container(
-      padding: const EdgeInsets.fromLTRB(7, 9, 7, 9),
-      decoration: BoxDecoration(
-        color: colors.raised,
-        borderRadius: BorderRadius.circular(9),
-        border: Border.all(color: colors.ink, width: 2),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: colors.ink,
-            offset: const Offset(0, 3),
-            blurRadius: 0,
-          ),
-        ],
-      ),
-      child: Column(
-        children: <Widget>[
-          PlayerAvatar(
-            initial: player.name,
-            avatar: player.avatar,
-            photoBase64: photoBase64,
-            isHost: player.isHost,
-            size: 38,
-          ),
-          const SizedBox(height: 5),
-          Text(
-            label.toUpperCase(),
-            style: TextStyle(
-              fontFamily: 'JetBrainsMono',
-              fontSize: 10,
-              color: colors.ink3,
-            ),
-          ),
-          Text(
-            player.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: colors.ink,
-            ),
-          ),
-          Text(
-            l10n.points(player.score),
-            style: TextStyle(
-              fontFamily: 'JetBrainsMono',
-              fontSize: 10,
-              color: colors.ink2,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AwardRow extends StatelessWidget {
-  const _AwardRow({required this.award});
-
-  final MatchAward award;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = WhoTookColors.of(context);
-    final l10n = context.l10n;
-    final (label, icon) = switch (award.kind) {
-      MatchAwardKind.champion => (l10n.champion, Icons.emoji_events_outlined),
-      MatchAwardKind.quickestDraw => (l10n.quickestDraw, Icons.bolt_outlined),
-      MatchAwardKind.unstoppable => (l10n.longestStreak, Icons.trending_up),
-      MatchAwardKind.masterOfMystery => (
-        l10n.masterOfMystery,
-        Icons.visibility_off_outlined,
-      ),
-      MatchAwardKind.paparazzi => (l10n.paparazzi, Icons.camera_alt_outlined),
-      MatchAwardKind.smoothPlanter => (
-        l10n.smoothPlanter,
-        Icons.local_florist_outlined,
-      ),
-      MatchAwardKind.crowdFavorite => (
-        l10n.crowdFavorite,
-        Icons.thumb_up_alt_outlined,
-      ),
-    };
-    final suffix = switch (award.kind) {
-      MatchAwardKind.quickestDraw =>
-        ' ${l10n.awardSeconds(((award.value ?? 0) / 1000).toStringAsFixed(1))}',
-      MatchAwardKind.unstoppable => ' ${l10n.awardStreak(award.value ?? 0)}',
-      MatchAwardKind.masterOfMystery =>
-        ' ${l10n.awardWrongGuesses(award.value ?? 0)}',
-      MatchAwardKind.paparazzi => ' ${l10n.awardFrames(award.value ?? 0)}',
-      MatchAwardKind.smoothPlanter => ' ${l10n.awardFooled(award.value ?? 0)}',
-      MatchAwardKind.crowdFavorite => ' ${l10n.awardUpvotes(award.value ?? 0)}',
-      MatchAwardKind.champion => ' ${l10n.awardPoints(award.value ?? 0)}',
-    };
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: <Widget>[
-          Icon(icon, size: 16, color: colors.ink3),
-          const SizedBox(width: AppSpacing.s8),
-          Expanded(
-            flex: 5,
-            child: Text(
-              label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 13, color: colors.ink2),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.s8),
-          Expanded(
-            flex: 6,
-            child: Text(
-              '${award.playerName}$suffix',
-              textAlign: TextAlign.right,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 13, color: colors.ink),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

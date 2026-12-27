@@ -59,7 +59,10 @@ void main() {
   });
 
   test('a shared room theme chosen by the host reaches every phone', () async {
-    expect(host.state.roomThemeId, RoomThemeIds.classicParty);
+    expect(
+      host.state.roomThemeId,
+      seasonalThemeForDate(DateTime.now()).wireId,
+    );
 
     await host.setRoomTheme(RoomThemeId.cyberNeon);
     await _waitFor(() => client.state.roomThemeId == RoomThemeIds.cyberNeon);
@@ -68,10 +71,12 @@ void main() {
     expect(client.state.roomThemeId, RoomThemeIds.cyberNeon);
   });
 
-  test('any client can change the shared room theme for free', () async {
+  test('only the host can change the shared room theme', () async {
+    final initialTheme = host.state.roomThemeId;
     await client.setRoomTheme(RoomThemeId.pubKroeg);
-    await _waitFor(() => host.state.roomThemeId == RoomThemeIds.pubKroeg);
-    await _waitFor(() => client.state.roomThemeId == RoomThemeIds.pubKroeg);
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    expect(host.state.roomThemeId, initialTheme);
+    expect(client.state.roomThemeId, initialTheme);
   });
 
   test('a host sound reaches the client and is rate limited', () async {

@@ -205,7 +205,7 @@ void main() {
       return w != null && h != null && (w - h).abs() < 0.01 && w >= 150;
     });
     expect(boxFinder, findsOneWidget);
-    expect(find.text('+16 pt'), findsOneWidget);
+    expect(find.text('+160 pt'), findsOneWidget);
     expect(find.text('Wachten op: Lotte'), findsOneWidget);
 
     final revealState = guessingState.copyWith(
@@ -271,9 +271,10 @@ void main() {
     );
     await tester.pumpWidget(_wrap(child: const MemeScreen(), state: voteState));
     await tester.pump();
-    expect(find.text('+10'), findsOneWidget);
-    expect(find.text('-5'), findsOneWidget);
-    expect(find.text('+100'), findsNothing);
+    expect(find.text('+100'), findsOneWidget);
+    expect(find.text('-50'), findsOneWidget);
+    expect(find.text('+10'), findsNothing);
+    expect(find.text('-5'), findsNothing);
   });
 
   testWidgets('Sabotage opens speech bubble dialog and places custom bubble', (tester) async {

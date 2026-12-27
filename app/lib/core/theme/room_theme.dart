@@ -11,6 +11,26 @@ abstract final class RoomThemeIds {
   static const String cyberNeon = 'cyber_neon';
   static const String retroPolaroid = 'retro_polaroid';
   static const String pubKroeg = 'pub_kroeg';
+  static const String winterChristmas = 'winter_christmas';
+  static const String spookyHalloween = 'spooky_halloween';
+  static const String summerVibes = 'summer_vibes';
+}
+
+/// Returns the automatic seasonal theme for a calendar date, or
+/// [RoomThemeId.classicParty] outside seasonal holiday windows.
+RoomThemeId seasonalThemeForDate(DateTime date) {
+  final month = date.month;
+  final day = date.day;
+  if (month == 12 || (month == 1 && day <= 6)) {
+    return RoomThemeId.winterChristmas;
+  }
+  if ((month == 10 && day >= 17) || (month == 11 && day <= 2)) {
+    return RoomThemeId.spookyHalloween;
+  }
+  if (month == 7 || month == 8) {
+    return RoomThemeId.summerVibes;
+  }
+  return RoomThemeId.classicParty;
 }
 
 /// Shared room themes. Any player picks one and every phone in the lobby
@@ -108,6 +128,72 @@ enum RoomThemeId {
     backdropDeep: Color(0xFF140B06),
     shapeA: Color(0xFFE0A44B),
     shapeB: Color(0xFF8FBF7F),
+  ),
+  winterChristmas(
+    wireId: RoomThemeIds.winterChristmas,
+    forcedBrightness: Brightness.dark,
+    icon: Icons.ac_unit_rounded,
+    bg: Color(0xFF0E221D),
+    card: Color(0xFF16332B),
+    raised: Color(0xFF1F453B),
+    ink: Color(0xFFF8F4EC),
+    ink2: Color(0xFFD2DDD8),
+    ink3: Color(0xFFA7BDB5),
+    accent: Color(0xFFC43232),
+    onAccent: Color(0xFFFFF8F2),
+    accent2: Color(0xFFF2C14E),
+    onAccent2: Color(0xFF2B1A06),
+    positive: Color(0xFF56C596),
+    negative: Color(0xFFFF7A7A),
+    hairline: Color(0x33F2C14E),
+    backdropBase: Color(0xFF0F2D27),
+    backdropDeep: Color(0xFF091B18),
+    shapeA: Color(0xFFF2C14E),
+    shapeB: Color(0xFFD64545),
+  ),
+  spookyHalloween(
+    wireId: RoomThemeIds.spookyHalloween,
+    forcedBrightness: Brightness.dark,
+    icon: Icons.nightlight_round,
+    bg: Color(0xFF140B21),
+    card: Color(0xFF211333),
+    raised: Color(0xFF2E1B47),
+    ink: Color(0xFFFFF1E6),
+    ink2: Color(0xFFD7C2EB),
+    ink3: Color(0xFFAE96C9),
+    accent: Color(0xFFFF7A1A),
+    onAccent: Color(0xFF1E0B00),
+    accent2: Color(0xFF9EF01A),
+    onAccent2: Color(0xFF102000),
+    positive: Color(0xFF9EF01A),
+    negative: Color(0xFFFF595E),
+    hairline: Color(0x33FF7A1A),
+    backdropBase: Color(0xFF1A0D2E),
+    backdropDeep: Color(0xFF0D0618),
+    shapeA: Color(0xFFFF7A1A),
+    shapeB: Color(0xFF9EF01A),
+  ),
+  summerVibes(
+    wireId: RoomThemeIds.summerVibes,
+    forcedBrightness: Brightness.light,
+    icon: Icons.wb_sunny_rounded,
+    bg: Color(0xFFFFF6E5),
+    card: Color(0xFFFFFFFF),
+    raised: Color(0xFFFFEAD0),
+    ink: Color(0xFF13333E),
+    ink2: Color(0xFF355A67),
+    ink3: Color(0xFF3F6370),
+    accent: Color(0xFFC83E20),
+    onAccent: Color(0xFFFFFFFF),
+    accent2: Color(0xFF00B4D8),
+    onAccent2: Color(0xFF04262E),
+    positive: Color(0xFF189A6D),
+    negative: Color(0xFFD64545),
+    hairline: Color(0x2813333E),
+    backdropBase: Color(0xFF72E0E8),
+    backdropDeep: Color(0xFFFFD166),
+    shapeA: Color(0xFFFF6B4A),
+    shapeB: Color(0xFFFFFFFF),
   );
 
   const RoomThemeId({
@@ -198,6 +284,9 @@ String roomThemeLabel(AppLocalizations l10n, RoomThemeId theme) =>
       RoomThemeId.cyberNeon => l10n.roomThemeCyberNeon,
       RoomThemeId.retroPolaroid => l10n.roomThemeRetroPolaroid,
       RoomThemeId.pubKroeg => l10n.roomThemePubKroeg,
+      RoomThemeId.winterChristmas => l10n.roomThemeWinterChristmas,
+      RoomThemeId.spookyHalloween => l10n.roomThemeSpookyHalloween,
+      RoomThemeId.summerVibes => l10n.roomThemeSummerVibes,
     };
 
 String roomThemeBlurb(AppLocalizations l10n, RoomThemeId theme) =>
@@ -207,4 +296,7 @@ String roomThemeBlurb(AppLocalizations l10n, RoomThemeId theme) =>
       RoomThemeId.cyberNeon => l10n.roomThemeCyberNeonBlurb,
       RoomThemeId.retroPolaroid => l10n.roomThemeRetroPolaroidBlurb,
       RoomThemeId.pubKroeg => l10n.roomThemePubKroegBlurb,
+      RoomThemeId.winterChristmas => l10n.roomThemeWinterChristmasBlurb,
+      RoomThemeId.spookyHalloween => l10n.roomThemeSpookyHalloweenBlurb,
+      RoomThemeId.summerVibes => l10n.roomThemeSummerVibesBlurb,
     };

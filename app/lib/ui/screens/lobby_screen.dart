@@ -359,6 +359,13 @@ class LobbyScreen extends ConsumerWidget {
                               player.id,
                               player.name,
                             ),
+                            connectionMode: player.isHost
+                                ? ConnectionMode.localLan
+                                : state.playerConnections[player.id] ??
+                                      (state.connectionMode ==
+                                              ConnectionMode.webrtcTurn
+                                          ? ConnectionMode.webrtcTurn
+                                          : null),
                             onReport: player.id != state.localPlayerId
                                 ? () => unawaited(
                                     showReportBlockSheet(
@@ -732,6 +739,7 @@ class _PlayerRow extends StatelessWidget {
     required this.player,
     required this.photoBase64,
     this.blocked = false,
+    this.connectionMode,
     this.onReport,
     this.onToggleBlock,
     this.onKick,
@@ -740,6 +748,7 @@ class _PlayerRow extends StatelessWidget {
   final Player player;
   final String? photoBase64;
   final bool blocked;
+  final ConnectionMode? connectionMode;
   final VoidCallback? onReport;
   final VoidCallback? onToggleBlock;
   final VoidCallback? onKick;
@@ -797,6 +806,41 @@ class _PlayerRow extends StatelessWidget {
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
                         color: colors.ink2,
+                      ),
+                    ),
+                  ),
+                ],
+                if (connectionMode == ConnectionMode.webrtcTurn ||
+                    connectionMode == ConnectionMode.webrtcP2p) ...<Widget>[
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: (connectionMode == ConnectionMode.webrtcTurn
+                              ? const Color(0xFFD97706)
+                              : colors.accent)
+                          .withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: (connectionMode == ConnectionMode.webrtcTurn
+                                ? const Color(0xFFD97706)
+                                : colors.accent)
+                            .withValues(alpha: 0.55),
+                      ),
+                    ),
+                    child: Text(
+                      connectionMode == ConnectionMode.webrtcTurn
+                          ? l10n.badgeTurn
+                          : l10n.badgeP2p,
+                      style: TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w800,
+                        color: connectionMode == ConnectionMode.webrtcTurn
+                            ? const Color(0xFFD97706)
+                            : colors.accent,
                       ),
                     ),
                   ),

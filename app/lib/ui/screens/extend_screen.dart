@@ -81,18 +81,11 @@ class ExtendScreen extends ConsumerWidget {
                   crossAxisCount: 2,
                   mainAxisSpacing: AppSpacing.s12,
                   crossAxisSpacing: AppSpacing.s12,
-                  childAspectRatio: 0.84,
+                  childAspectRatio: 1.0,
                 ),
                 itemBuilder: (context, index) => _ExtensionTile(
                   candidate: state.extensionCandidates[index],
                   index: index,
-                  onSwap: approved
-                      ? null
-                      : () => unawaited(
-                          isHost
-                              ? coordinator.swapExtensionCandidate(index)
-                              : coordinator.clientSwapExtensionCandidate(index),
-                        ),
                 ),
               ),
             const SizedBox(height: AppSpacing.s16),
@@ -184,17 +177,14 @@ class _ExtensionTile extends StatelessWidget {
   const _ExtensionTile({
     required this.candidate,
     required this.index,
-    required this.onSwap,
   });
 
   final PhotoCandidate candidate;
   final int index;
-  final VoidCallback? onSwap;
 
   @override
   Widget build(BuildContext context) {
     final colors = WhoTookColors.of(context);
-    final l10n = context.l10n;
     return Container(
       decoration: BoxDecoration(
         color: colors.card,
@@ -209,45 +199,21 @@ class _ExtensionTile extends StatelessWidget {
         ],
       ),
       padding: const EdgeInsets.all(AppSpacing.s4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadii.rSm),
-              child: Stack(
-                fit: StackFit.expand,
-                children: <Widget>[
-                  _PhotoBytes(bytes: candidate.bytes),
-                  Positioned(
-                    left: AppSpacing.s8,
-                    top: AppSpacing.s8,
-                    child: NumberTag(
-                      label: (index + 1).toString().padLeft(2, '0'),
-                    ),
-                  ),
-                ],
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadii.rSm),
+        child: Stack(
+          fit: StackFit.expand,
+          children: <Widget>[
+            _PhotoBytes(bytes: candidate.bytes),
+            Positioned(
+              left: AppSpacing.s8,
+              top: AppSpacing.s8,
+              child: NumberTag(
+                label: (index + 1).toString().padLeft(2, '0'),
               ),
             ),
-          ),
-          SizedBox(
-            height: 44,
-            width: double.infinity,
-            child: TextButton.icon(
-              onPressed: onSwap,
-              icon: const Icon(Icons.swap_horiz, size: 16),
-              label: Text(l10n.swap, style: const TextStyle(fontSize: 13)),
-              style: TextButton.styleFrom(
-                foregroundColor: colors.ink2,
-                disabledForegroundColor: colors.ink3,
-                padding: EdgeInsets.zero,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadii.rSm),
-                ),
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

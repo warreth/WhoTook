@@ -12,14 +12,36 @@ double _ratio(Color a, Color b) {
 
 void main() {
   test('wire ids are stable and unknown ids fall back safely', () {
-    expect(RoomThemeId.values, hasLength(5));
+    expect(RoomThemeId.values, hasLength(8));
     expect(RoomThemeId.classicParty.wireId, 'classic_party');
     expect(RoomThemeId.midnightArcade.wireId, 'midnight_arcade');
     expect(RoomThemeId.cyberNeon.wireId, 'cyber_neon');
     expect(RoomThemeId.retroPolaroid.wireId, 'retro_polaroid');
     expect(RoomThemeId.pubKroeg.wireId, 'pub_kroeg');
+    expect(RoomThemeId.winterChristmas.wireId, 'winter_christmas');
+    expect(RoomThemeId.spookyHalloween.wireId, 'spooky_halloween');
+    expect(RoomThemeId.summerVibes.wireId, 'summer_vibes');
     expect(RoomThemeId.fromWire('nope'), RoomThemeId.classicParty);
     expect(RoomThemeId.fromWire(null), RoomThemeId.classicParty);
+  });
+
+  test('seasonalThemeForDate maps holidays and falls back to classic', () {
+    expect(
+      seasonalThemeForDate(DateTime(2026, 12, 25)),
+      RoomThemeId.winterChristmas,
+    );
+    expect(
+      seasonalThemeForDate(DateTime(2026, 10, 31)),
+      RoomThemeId.spookyHalloween,
+    );
+    expect(
+      seasonalThemeForDate(DateTime(2026, 7, 15)),
+      RoomThemeId.summerVibes,
+    );
+    expect(
+      seasonalThemeForDate(DateTime(2026, 4, 10)),
+      RoomThemeId.classicParty,
+    );
   });
 
   test('Classic follows system brightness and the others own their brightness', () {

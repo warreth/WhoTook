@@ -710,17 +710,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get masterOfMystery => 'Unguessable Photo';
 
   @override
-  String awardWrongGuesses(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count wrong guesses',
-      one: '1 wrong guess',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String itWasPhotoOf(String name) {
     return 'It was $name\'s photo!';
   }
@@ -749,31 +738,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get smoothPlanter => 'Smooth planter';
 
   @override
-  String awardSeconds(String seconds) {
-    return '${seconds}s';
-  }
-
-  @override
-  String awardStreak(int count) {
-    return '${count}x';
-  }
-
-  @override
-  String awardPoints(int count) {
-    return '$count pts';
-  }
-
-  @override
-  String awardFrames(int count) {
-    return '$count screenshots';
-  }
-
-  @override
-  String awardFooled(int count) {
-    return 'fooled $count';
-  }
-
-  @override
   String moreRounds(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -785,7 +749,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get swapBeforeTimer => 'Swap anything you like before the timer ends.';
+  String get swapBeforeTimer =>
+      'Reroll if something shouldn\'t play, then approve.';
 
   @override
   String get pickingExtraPhotos => 'Picking extra photos';
@@ -860,17 +825,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get placeFirst => '1st';
-
-  @override
-  String get placeSecond => '2nd';
-
-  @override
-  String get placeThird => '3rd';
-
-  @override
-  String placeNth(int place) {
-    return '${place}th';
-  }
 
   @override
   String get podium => 'Podium';
@@ -1346,9 +1300,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get youreIn => 'You\'re in';
 
   @override
-  String get swap => 'Swap';
-
-  @override
   String get revealing => 'Revealing...';
 
   @override
@@ -1820,9 +1771,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get zoomWrongLocked => 'Wrong! Locked out';
-
-  @override
   String zoomEagleEye(String name, String scale) {
     return 'Eagle Eye: $name at $scale!';
   }
@@ -1908,11 +1856,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get crowdFavorite => 'Crowd favorite';
-
-  @override
-  String awardUpvotes(int count) {
-    return '$count upvotes';
-  }
 
   @override
   String get sabotageBrushSize => 'Brush size';
@@ -2223,11 +2166,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get datingDistance => '2 km away';
 
   @override
-  String mixedPartyCountBlurb(int count) {
-    return '$count games shuffled';
-  }
-
-  @override
   String customizeMixedModes(int selected, int total) {
     return 'Customize ($selected/$total)';
   }
@@ -2286,9 +2224,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get firewallSelfHostAction => 'Use self-hosted relay';
 
   @override
-  String get modeRecommendedBadge => 'RECOMMENDED';
-
-  @override
   String get supportDevelopment => 'Support WhoTook';
 
   @override
@@ -2296,4 +2231,118 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sabotageTabDraw => 'Draw';
+
+  @override
+  String get leaveGameConfirmTitle => 'Leave this game?';
+
+  @override
+  String get leaveGameHostBody =>
+      'Ending the game closes the room for everyone.';
+
+  @override
+  String get leaveGameGuestBody =>
+      'You can rejoin later using the room invite.';
+
+  @override
+  String get tapToUnblockHint => 'Tap to unhide or unblock';
+
+  @override
+  String unblockInGameBody(Object name) {
+    return 'Show photos from $name again and remove them from your blocked list?';
+  }
+
+  @override
+  String get unblockPhotoBody => 'Show this photo again?';
+
+  @override
+  String get reportHonestPrivacyNote =>
+      'Blocking works immediately on your phone (and removes the player if you are host). WhoTook never stores photos on a server; optional text reports are sent to the developer.';
+
+  @override
+  String get modeQuickMixButton => 'Party Mix (3)';
+
+  @override
+  String get modeQuickMixBlurb =>
+      'Classic, Zoom-Out & Make It Meme · 2× final round';
+
+  @override
+  String mixedPartyActiveBlurb(Object count) {
+    return 'Mixed Party · $count modes · 2× final round';
+  }
+
+  @override
+  String get roomThemeWinterChristmas => 'Winter';
+
+  @override
+  String get roomThemeWinterChristmasBlurb => 'Snow & festive lights';
+
+  @override
+  String get roomThemeSpookyHalloween => 'Halloween';
+
+  @override
+  String get roomThemeSpookyHalloweenBlurb => 'Pumpkin & moonlit night';
+
+  @override
+  String get roomThemeSummerVibes => 'Summer Vibes';
+
+  @override
+  String get roomThemeSummerVibesBlurb => 'Turquoise & warm sun';
+
+  @override
+  String get roomThemeHostOnlyHint =>
+      'Only the host can change the room theme.';
+
+  @override
+  String get connectionSheetTitle => 'Connection & free relay';
+
+  @override
+  String get connectionTurnWarning =>
+      'Playing through the free public TURN relay (slower than Wi-Fi). For unlimited speed, join the same Wi-Fi or one phone\'s hotspot.';
+
+  @override
+  String get connectionLocalFastNote =>
+      'Direct connection: lowest latency, best photo quality, and no daily limit.';
+
+  @override
+  String get connectionAllowanceTitle => 'Free limits';
+
+  @override
+  String get connectionWifiUnlimited => 'Same Wi-Fi / hotspot: unlimited';
+
+  @override
+  String get connectionCustomTurnNote =>
+      'Using your own self-hosted TURN server (no shared quota).';
+
+  @override
+  String connectionTurnRemaining(Object limit, Object remaining) {
+    return 'Public online relay: $remaining of $limit games left today (resets 00:00 UTC).';
+  }
+
+  @override
+  String get connectionPlayersTitle => 'Players in this room';
+
+  @override
+  String get airplaneHotspotTip =>
+      'Flying or on holiday? Turn on one phone\'s personal hotspot (no 4G/Wi-Fi needed) and play unlimited offline.';
+
+  @override
+  String get badgeWifi => 'Wi-Fi';
+
+  @override
+  String get badgeP2p => 'P2P';
+
+  @override
+  String get badgeTurn => 'TURN';
+
+  @override
+  String get reviewPromptTitle => 'Enjoying WhoTook?';
+
+  @override
+  String get reviewPromptBody => 'A quick rating helps this free game grow.';
+
+  @override
+  String get leaveReview => 'Rate';
+
+  @override
+  String get notNow => 'Not now';
 }

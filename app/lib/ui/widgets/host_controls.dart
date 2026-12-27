@@ -43,8 +43,13 @@ class HostControlsButton extends ConsumerWidget {
     final demo = ref.watch(demoModeProvider);
     final canShowQr = !demo && state.roomId != null && state.inviteUrl != null;
     final canModerate = state.roomId != null || blockableOthers.isNotEmpty;
+    final canLeave =
+        state.roomId != null || state.phase != RoundPhase.lobby;
     final hasMenu =
-        canSkip || (state.isHosting && hostOthers.isNotEmpty) || canModerate;
+        canSkip ||
+        (state.isHosting && hostOthers.isNotEmpty) ||
+        canModerate ||
+        canLeave;
     if (!canShowQr && !hasMenu) return const SizedBox.shrink();
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -86,6 +91,8 @@ class HostControlsButton extends ConsumerWidget {
                     blockableOthers,
                   ),
                 );
+              } else if (value == 'leave') {
+                unawaited(_confirmLeave(context, coordinator, state));
               }
             },
             itemBuilder: (context) => <PopupMenuEntry<String>>[
@@ -109,6 +116,19 @@ class HostControlsButton extends ConsumerWidget {
                   value: 'block',
                   child: Text(context.l10n.blockAPlayer),
                 ),
+              if (canLeave) ...<PopupMenuEntry<String>>[
+                const PopupMenuDivider(),
+                PopupMenuItem<String>(
+                  value: 'leave',
+                  child: Text(
+                    context.l10n.leaveMatch,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
       ],
@@ -210,5 +230,36 @@ class HostControlsButton extends ConsumerWidget {
       ),
     );
     if (remove == true) await coordinator.kickPlayer(picked.id);
+  }
+
+  Future<void> _confirmLeave(
+    BuildContext context,
+    MatchCoordinator coordinator,
+    MatchUiState state,
+  ) async {
+    final l10n = context.l10n;
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.leaveGameConfirmTitle),
+        content: Text(
+          state.isHosting ? l10n.leaveGameHostBody : l10n.leaveGameGuestBody,
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
+            child: Text(l10n.leaveMatch),
+          ),
+        ],
+      ),
+    );
+    if (leave == true) await coordinator.leaveMatch();
   }
 }

@@ -568,7 +568,16 @@ class _SabotageEditorState extends ConsumerState<_SabotageEditor> {
                               widget.assignment.ownerId,
                               widget.assignment.ownerName,
                             )
-                        ? const BlockedContentPlaceholder(compact: true)
+                        ? BlockedContentPlaceholder(
+                            compact: true,
+                            onUnblock: () => unawaited(
+                              confirmInGameUnblock(
+                                context,
+                                playerName: widget.assignment.ownerName,
+                                photoId: widget.assignment.photoId,
+                              ),
+                            ),
+                          )
                         : LayoutBuilder(
                             builder: (context, constraints) {
                               final size = Size(
@@ -1362,7 +1371,16 @@ class _SabotageVotingState extends ConsumerState<_SabotageVoting> {
                 child: AspectRatio(
                   aspectRatio: 4 / 5,
                   child: state.isCardBlocked(card)
-                      ? const BlockedContentPlaceholder(compact: true)
+                      ? BlockedContentPlaceholder(
+                          compact: true,
+                          onUnblock: () => unawaited(
+                            confirmInGameUnblock(
+                              context,
+                              playerName: card.authorName,
+                              photoId: card.photoId,
+                            ),
+                          ),
+                        )
                       : GestureDetector(
                           onLongPressStart: (_) =>
                               setState(() => _comparing = true),
@@ -1692,7 +1710,15 @@ class _SabotageRevealState extends ConsumerState<_SabotageReveal> {
                 child: AspectRatio(
                   aspectRatio: 4 / 5,
                   child: state.isEntryBlocked(winner)
-                      ? const BlockedContentPlaceholder()
+                      ? BlockedContentPlaceholder(
+                          onUnblock: () => unawaited(
+                            confirmInGameUnblock(
+                              context,
+                              playerName: winner.authorName,
+                              photoId: winner.photoId,
+                            ),
+                          ),
+                        )
                       : GestureDetector(
                           onLongPressStart: (_) =>
                               setState(() => _comparing = true),

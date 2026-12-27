@@ -216,18 +216,22 @@ class GameAudioService {
   }
 
   /// Called when the local phone enters or leaves a room. The host keeps
-  /// their music preference; guests default to silent until they tap the music
-  /// toggle themselves.
+  /// their music preference. On the same Wi-Fi/hotspot guests default to
+  /// silent so phones in one room do not echo; online guests follow their own
+  /// music preference automatically because they are in separate locations.
   Future<void> applyRoomRole({
     required bool isHost,
     required bool inRoom,
+    bool isOnline = false,
   }) async {
     final enteringRoom = inRoom && (!_inRoom || _roleIsHost != isHost);
     _inRoom = inRoom;
     _roleIsHost = isHost;
     if (enteringRoom) {
       _hostMusicChoice = _userMusic;
-      _guestMusicChoice = false;
+      _guestMusicChoice = isOnline ? _userMusic : false;
+    } else if (inRoom && !isHost && isOnline && !_guestMusicChoice && _userMusic) {
+      _guestMusicChoice = _userMusic;
     }
     _syncMusicNotifier();
     await _applyMusic();

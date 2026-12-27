@@ -154,59 +154,63 @@ class _SoundboardPillButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: l10n.soundboardExpand,
-      child: Material(
-        color: GamePalette.gold,
-        borderRadius: BorderRadius.circular(compact ? 999 : AppRadii.rControl),
-        child: InkWell(
-          onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(compact ? 999 : AppRadii.rControl),
-          child: Container(
-            width: compact ? 44 : null,
-            height: compact ? 44 : null,
-            alignment: compact ? Alignment.center : null,
-            padding: compact
-                ? EdgeInsets.zero
-                : const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.s12,
-                    vertical: AppSpacing.s8,
-                  ),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(
-                compact ? 999 : AppRadii.rControl,
-              ),
-              border: Border.all(color: GamePalette.onGold, width: 2.5),
-              boxShadow: <BoxShadow>[
-                BoxShadow(
-                  color: colors.shadow,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+          boxShadow: <BoxShadow>[
+            BoxShadow(
+              color: colors.shadow,
+              offset: const Offset(0, 4),
             ),
-            child: compact
-                ? Icon(
-                    active ? Icons.timer_outlined : Icons.graphic_eq,
-                    size: 20,
-                    color: GamePalette.onGold,
-                  )
-                : Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Icon(
-                        active ? Icons.timer_outlined : Icons.graphic_eq,
-                        size: 17,
-                        color: GamePalette.onGold,
-                      ),
-                      const SizedBox(width: AppSpacing.s8),
-                      Text(
-                        l10n.soundboardTitle,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
+          ],
+        ),
+        child: Material(
+          color: GamePalette.gold,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(
+              compact ? 999 : AppRadii.rControl,
+            ),
+            side: const BorderSide(color: GamePalette.onGold, width: 2.5),
+          ),
+          child: InkWell(
+            onTap: onTap,
+            child: Container(
+              width: compact ? 44 : null,
+              height: compact ? 44 : null,
+              alignment: compact ? Alignment.center : null,
+              padding: compact
+                  ? EdgeInsets.zero
+                  : const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.s12,
+                      vertical: AppSpacing.s8,
+                    ),
+              child: compact
+                  ? Icon(
+                      active ? Icons.timer_outlined : Icons.graphic_eq,
+                      size: 20,
+                      color: GamePalette.onGold,
+                    )
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Icon(
+                          active ? Icons.timer_outlined : Icons.graphic_eq,
+                          size: 17,
                           color: GamePalette.onGold,
                         ),
-                      ),
-                    ],
-                  ),
+                        const SizedBox(width: AppSpacing.s8),
+                        Text(
+                          l10n.soundboardTitle,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: GamePalette.onGold,
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
           ),
         ),
       ),

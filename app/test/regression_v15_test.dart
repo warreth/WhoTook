@@ -13,7 +13,11 @@ import 'package:whotook/core/models/models.dart';
 import 'package:whotook/core/storage/last_room_repository.dart';
 import 'package:whotook/core/storage/settings_repository.dart';
 import 'package:whotook/core/theme/whotook_theme.dart';
+import 'dart:convert';
+import 'package:whotook/core/theme/room_theme.dart';
+import 'package:whotook/engine/host_game_engine.dart';
 import 'package:whotook/features/photo_sabotage/sabotage_screen.dart';
+import 'package:whotook/features/zoom_out/zoom_out_screen.dart';
 import 'package:whotook/l10n/l10n.dart';
 import 'package:whotook/state/match_coordinator.dart';
 import 'package:whotook/state/providers.dart';
@@ -22,9 +26,11 @@ import 'package:whotook/transport/hybrid_connector.dart';
 import 'package:whotook/transport/webrtc_transport.dart';
 import 'package:whotook/ui/match_root.dart';
 import 'package:whotook/ui/screens/home_screen.dart';
+import 'package:whotook/ui/screens/meme_screen.dart';
 import 'package:whotook/ui/screens/setup/mode_setup_screen.dart';
 import 'package:whotook/ui/widgets/firewall_prompt.dart';
 import 'package:whotook/ui/widgets/safety_controls.dart';
+import 'package:whotook/ui/widgets/soundboard_overlay.dart';
 
 import 'support/test_photo_library.dart';
 
@@ -396,6 +402,267 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+
+    test('seasonalThemeForDate selects holiday themes and classic default', () {
+      expect(
+        seasonalThemeForDate(DateTime(2026, 12, 25)),
+        RoomThemeId.winterChristmas,
+      );
+      expect(
+        seasonalThemeForDate(DateTime(2027, 1, 3)),
+        RoomThemeId.winterChristmas,
+      );
+      expect(
+        seasonalThemeForDate(DateTime(2026, 10, 31)),
+        RoomThemeId.spookyHalloween,
+      );
+      expect(
+        seasonalThemeForDate(DateTime(2026, 7, 15)),
+        RoomThemeId.summerVibes,
+      );
+      expect(
+        seasonalThemeForDate(DateTime(2026, 4, 10)),
+        RoomThemeId.classicParty,
+      );
+    });
+
+    test('defaultMixedModes excludes photoSabotage while coreMixedModes keeps all 4', () {
+      expect(MatchConfig.defaultMixedModes, contains(GameMode.classic));
+      expect(MatchConfig.defaultMixedModes, contains(GameMode.zoomOut));
+      expect(MatchConfig.defaultMixedModes, contains(GameMode.makeItMeme));
+      expect(
+        MatchConfig.defaultMixedModes,
+        isNot(contains(GameMode.photoSabotage)),
+      );
+      expect(MatchConfig.coreMixedModes, contains(GameMode.photoSabotage));
+      expect(MatchConfig.coreMixedModes, hasLength(4));
+    });
+
+    test('scoring is scaled x10 and everyoneGuessed excludes 2-player & wrong owner', () {
+      expect(HostGameEngine.correctBasePoints, 100);
+      expect(HostGameEngine.correctSpeedPoints, 50);
+      expect(HostGameEngine.zoomBasePoints, 100);
+      expect(HostGameEngine.zoomEarlyPoints, 100);
+      expect(HostGameEngine.memeUpPoints, 100);
+      expect(HostGameEngine.memeDownPoints, -50);
+      expect(HostGameEngine.memeWinnerBonus, 50);
+
+      // 2-player match: 1 opponent right must NOT claim everyoneGuessed.
+      final engine2 = HostGameEngine(
+        config: const MatchConfig(roundsK: 1, mode: GameMode.classic),
+      );
+      engine2.addPlayer(id: 'host', name: 'Bram', isHost: true);
+      engine2.addPlayer(id: 'c1', name: 'Lotte');
+      engine2.startPrepare();
+      engine2.submitInitialPhotos('host', const <PhotoCandidate>[
+        PhotoCandidate(photoId: 'p1', localAssetId: 'a1', ownerId: 'host'),
+      ]);
+      engine2.submitInitialPhotos('c1', const <PhotoCandidate>[
+        PhotoCandidate(photoId: 'p2', localAssetId: 'a2', ownerId: 'c1'),
+      ]);
+      engine2.markReady('host');
+      engine2.markReady('c1');
+      engine2.startGame();
+      final entry2 = engine2.startRound();
+      final other2 = entry2.ownerId == 'host' ? 'c1' : 'host';
+      engine2.submitGuess(other2, entry2.ownerId, 1000);
+      engine2.submitGuess(entry2.ownerId, entry2.ownerId, 1000);
+      expect(engine2.finishRound().everyoneGuessed, isFalse);
+
+      // 3-player match: wrong owner prevents everyoneGuessed.
+      final engine3 = HostGameEngine(
+        config: const MatchConfig(roundsK: 1, mode: GameMode.classic),
+      );
+      engine3.addPlayer(id: 'host', name: 'Bram', isHost: true);
+      engine3.addPlayer(id: 'c1', name: 'Lotte');
+      engine3.addPlayer(id: 'c2', name: 'Sam');
+      engine3.startPrepare();
+      for (final id in const <String>['host', 'c1', 'c2']) {
+        engine3.submitInitialPhotos(id, <PhotoCandidate>[
+          PhotoCandidate(photoId: 'p-$id', localAssetId: 'a-$id', ownerId: id),
+        ]);
+        engine3.markReady(id);
+      }
+      engine3.startGame();
+      final entry3 = engine3.startRound();
+      final others3 =
+          <String>['host', 'c1', 'c2'].where((i) => i != entry3.ownerId).toList();
+      for (final id in others3) {
+        engine3.submitGuess(id, entry3.ownerId, 1000);
+      }
+      engine3.submitGuess(entry3.ownerId, others3.first, 1000);
+      expect(engine3.finishRound().everyoneGuessed, isFalse);
+    });
+
+    testWidgets(
+      'iPad MemeScreen keeps TextField focused when keyboard opens',
+      (tester) async {
+        final view = tester.view;
+        view.physicalSize = const Size(1032, 1376);
+        view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          view.resetPhysicalSize();
+          view.resetDevicePixelRatio();
+          view.resetViewInsets();
+        });
+
+        final coordinator = _makeCoordinator('ipad-meme');
+        addTearDown(coordinator.dispose);
+        final state = MatchUiState(
+          isHosting: true,
+          localPlayerId: 'host',
+          phase: RoundPhase.captionWriting,
+          activeMode: GameMode.makeItMeme,
+          currentRound: 1,
+          totalRounds: 5,
+          remainingMs: 60000,
+          phaseDurationMs: 90000,
+          memePhotoBase64: base64Encode(Uint8List(0)),
+          memeAssignment: const MemeAssignment(
+            playerId: 'host',
+            photoId: 'm1',
+            ownerId: 'p2',
+            ownerName: 'Lotte',
+            promptIndex: 0,
+          ),
+          players: <Player>[
+            Player(id: 'host', name: 'Bram', isHost: true),
+            Player(id: 'p2', name: 'Lotte'),
+          ],
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              appSettingsProvider.overrideWith(
+                () => _FixedSettings(
+                  const AppSettings(nickname: 'Bram', onboardingCompleted: true),
+                ),
+              ),
+              photoLibraryProvider.overrideWithValue(TestPhotoLibrary()),
+              matchCoordinatorProvider.overrideWithValue(coordinator),
+              matchStateProvider.overrideWith(
+                (ref) => Stream<MatchUiState>.value(state),
+              ),
+            ],
+            child: MaterialApp(
+              locale: const Locale('en'),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              theme: buildWhoTookTheme(Brightness.light),
+              home: const MemeScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final topField = find.byKey(const ValueKey<String>('meme-top-field'));
+        expect(topField, findsOneWidget);
+        await tester.tap(topField);
+        await tester.pump();
+        view.viewInsets = const FakeViewPadding(bottom: 320);
+        await tester.pump();
+        await tester.enterText(topField, 'Still typing!');
+        await tester.pump();
+
+        expect(find.text('Still typing!'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'ZoomOutScreen keeps feedback neutral on wrong guess during guessing',
+      (tester) async {
+        final coordinator = _makeCoordinator('zoom-neutral');
+        addTearDown(coordinator.dispose);
+        final state = MatchUiState(
+          isHosting: true,
+          localPlayerId: 'host',
+          phase: RoundPhase.guessing,
+          activeMode: GameMode.zoomOut,
+          currentRound: 1,
+          totalRounds: 5,
+          remainingMs: 9000,
+          phaseDurationMs: 15000,
+          lockedGuessOwnerId: 'p2',
+          lastGuessCorrect: false,
+          lockedGuessScale: 3.8,
+          players: <Player>[
+            Player(id: 'host', name: 'Bram', isHost: true),
+            Player(id: 'p2', name: 'Lotte'),
+          ],
+          activeRoundOptions: <Player>[
+            Player(id: 'host', name: 'Bram', isHost: true),
+            Player(id: 'p2', name: 'Lotte'),
+          ],
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              appSettingsProvider.overrideWith(
+                () => _FixedSettings(
+                  const AppSettings(nickname: 'Bram', onboardingCompleted: true),
+                ),
+              ),
+              photoLibraryProvider.overrideWithValue(TestPhotoLibrary()),
+              matchCoordinatorProvider.overrideWithValue(coordinator),
+              matchStateProvider.overrideWith(
+                (ref) => Stream<MatchUiState>.value(state),
+              ),
+            ],
+            child: MaterialApp(
+              locale: const Locale('en'),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              theme: buildWhoTookTheme(Brightness.light),
+              home: const ZoomOutScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining('Locked in at'), findsOneWidget);
+        expect(find.textContaining('Wrong!'), findsNothing);
+      },
+    );
+
+    testWidgets('SoundboardPill renders gold background cleanly', (tester) async {
+      final coordinator = _makeCoordinator('sb-pill');
+      addTearDown(coordinator.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appSettingsProvider.overrideWith(
+              () => _FixedSettings(
+                const AppSettings(nickname: 'Bram', onboardingCompleted: true),
+              ),
+            ),
+            photoLibraryProvider.overrideWithValue(TestPhotoLibrary()),
+            matchCoordinatorProvider.overrideWithValue(coordinator),
+            matchStateProvider.overrideWith(
+              (ref) => Stream<MatchUiState>.value(
+                const MatchUiState(
+                  isHosting: true,
+                  roomId: 'r1',
+                  phase: RoundPhase.lobby,
+                ),
+              ),
+            ),
+          ],
+          child: MaterialApp(
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: buildWhoTookTheme(Brightness.light),
+            home: const Scaffold(body: SoundboardPill()),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(SoundboardPill), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }
 

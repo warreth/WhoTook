@@ -59,17 +59,17 @@ class HostGameEngine {
 
   static const int minPhotosNeeded = 6;
   static const int maxPhotosNeeded = 12;
-  static const int mysteryBonusPerFooledOpponent = 3;
-  static const int streakBonusCap = 6;
-  static const int streakBonusStep = 2;
-  static const int correctBasePoints = 10;
-  static const int correctSpeedPoints = 5;
-  static const int zoomBasePoints = 10;
-  static const int zoomEarlyPoints = 10;
-  static const int memeUpPoints = 10;
+  static const int mysteryBonusPerFooledOpponent = 50;
+  static const int streakBonusCap = 60;
+  static const int streakBonusStep = 20;
+  static const int correctBasePoints = 100;
+  static const int correctSpeedPoints = 50;
+  static const int zoomBasePoints = 100;
+  static const int zoomEarlyPoints = 100;
+  static const int memeUpPoints = 100;
   static const int memeMehPoints = 0;
-  static const int memeDownPoints = -5;
-  static const int memeWinnerBonus = 5;
+  static const int memeDownPoints = -50;
+  static const int memeWinnerBonus = 50;
   static const int extendWindowMs = 10000;
   static const int defaultExtraRounds = 5;
   static const int defaultExtraPhotos = 3;
@@ -1439,11 +1439,13 @@ class HostGameEngine {
     }
 
     final opponentGuesses = guesses.where((g) => !g.isOwnPhoto).toList();
+    final ownerGuess = guesses.where((g) => g.isOwnPhoto).firstOrNull;
     final correctOpponents = opponentGuesses.where((g) => g.isCorrect).length;
     final nobodyGuessed = opponentGuesses.isNotEmpty && correctOpponents == 0;
     final everyoneGuessed =
-        opponentGuesses.isNotEmpty &&
-        correctOpponents == opponentGuesses.length;
+        opponentGuesses.length >= 2 &&
+        correctOpponents == opponentGuesses.length &&
+        (ownerGuess == null || ownerGuess.isCorrect);
 
     MicroAward? micro;
     if (fastest != null) {

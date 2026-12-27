@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -263,10 +264,20 @@ class _HomeActions extends StatelessWidget {
           ),
         ],
         const SizedBox(height: AppSpacing.s12),
-        Text(
-          l10n.homeFooter,
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 12, color: colors.ink2),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            const _EuFlagMark(width: 18, height: 12),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                l10n.homeFooter,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, color: colors.ink2),
+              ),
+            ),
+          ],
         ),
         if (showGuide) ...<Widget>[
           const SizedBox(height: AppSpacing.s16),
@@ -275,6 +286,52 @@ class _HomeActions extends StatelessWidget {
       ],
     );
   }
+}
+
+class _EuFlagMark extends StatelessWidget {
+  const _EuFlagMark({required this.width, required this.height});
+
+  final double width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      excludeSemantics: true,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(2),
+        child: CustomPaint(
+          size: Size(width, height),
+          painter: const _EuFlagPainter(),
+        ),
+      ),
+    );
+  }
+}
+
+class _EuFlagPainter extends CustomPainter {
+  const _EuFlagPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()..color = const Color(0xFF003399),
+    );
+    final cx = size.width / 2;
+    final cy = size.height / 2;
+    final ring = size.height * 0.34;
+    final starPaint = Paint()..color = const Color(0xFFFFCC00);
+    for (var i = 0; i < 12; i++) {
+      final angle = -math.pi / 2 + i * (math.pi / 6);
+      final sx = cx + math.cos(angle) * ring;
+      final sy = cy + math.sin(angle) * ring;
+      canvas.drawCircle(Offset(sx, sy), size.height * 0.055, starPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _EuFlagPainter oldDelegate) => false;
 }
 
 class _RejoinCard extends StatelessWidget {

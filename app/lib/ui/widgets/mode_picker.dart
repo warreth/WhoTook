@@ -294,14 +294,16 @@ class _MixedModeToggleRow extends StatelessWidget {
   }
 }
 
-/// Host game-mode picker: Feestmix Hero Card on top (with bottom-sheet
-/// customizer) above a symmetrical 2x2 grid of the four individual modes.
+/// Host game-mode picker: symmetrical multi-select 2x2 grid of the four
+/// individual modes. Pick 1 mode to play it solo, or pick 2+ to play Mixed
+/// Party automatically (with a 2x Final Round!). A compact top status bar shows
+/// the active mix or lets you toggle the default 3-mode Party Mix in one tap.
 class ModePicker extends StatelessWidget {
   const ModePicker({
     super.key,
     required this.mode,
     required this.onSelect,
-    this.selectedMixedModes = MatchConfig.coreMixedModes,
+    this.selectedMixedModes = MatchConfig.defaultMixedModes,
     this.onMixedModesChanged,
     this.fitViewport = false,
   });
@@ -312,38 +314,56 @@ class ModePicker extends StatelessWidget {
   final ValueChanged<Set<GameMode>>? onMixedModesChanged;
   final bool fitViewport;
 
-  void _selectMode(GameMode next) {
-    unawaited(GameHaptics.instance.selection());
-    onSelect(next);
+  Set<GameMode> get _effectiveSelection {
+    if (mode == GameMode.mixedParty) {
+      final filtered = selectedMixedModes
+          .where(individualGameModes.contains)
+          .toSet();
+      return filtered.length >= 2 ? filtered : MatchConfig.defaultMixedModes;
+    }
+    return <GameMode>{mode};
   }
 
-  void _openCustomize(BuildContext context) {
-    if (mode != GameMode.mixedParty) {
-      _selectMode(GameMode.mixedParty);
+  void _toggleMode(GameMode toggled) {
+    final current = Set<GameMode>.of(_effectiveSelection);
+    if (current.contains(toggled)) {
+      if (current.length <= 1) {
+        unawaited(GameHaptics.instance.light());
+        return;
+      }
+      current.remove(toggled);
     } else {
-      unawaited(GameHaptics.instance.selection());
+      current.add(toggled);
     }
-    final handler = onMixedModesChanged;
-    if (handler == null) return;
-    unawaited(
-      showMixedModesBottomSheet(
-        context: context,
-        initialSelected: selectedMixedModes,
-        onChanged: handler,
-      ),
-    );
+    unawaited(GameHaptics.instance.selection());
+    if (current.length == 1) {
+      onSelect(current.first);
+    } else {
+      onMixedModesChanged?.call(current);
+      onSelect(GameMode.mixedParty);
+    }
+  }
+
+  void _toggleDefaultMix() {
+    unawaited(GameHaptics.instance.selection());
+    if (mode == GameMode.mixedParty) {
+      onSelect(GameMode.classic);
+    } else {
+      onMixedModesChanged?.call(MatchConfig.defaultMixedModes);
+      onSelect(GameMode.mixedParty);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final selection = _effectiveSelection;
+    final isMix = selection.length >= 2;
     final heroCard = _MixedPartyHeroCard(
-      selected: mode == GameMode.mixedParty,
-      activeCount: selectedMixedModes.length,
+      selected: isMix,
+      activeCount: selection.length,
       totalCount: individualGameModes.length,
-      onTap: () => _selectMode(GameMode.mixedParty),
-      onCustomize: onMixedModesChanged != null
-          ? () => _openCustomize(context)
-          : null,
+      onTap: _toggleDefaultMix,
+      onCustomize: null,
     );
 
     return LayoutBuilder(
@@ -372,10 +392,11 @@ class ModePicker extends StatelessWidget {
                                   Expanded(
                                     child: _ModeTile(
                                       mode: individualGameModes[row * 2],
-                                      selected:
-                                          individualGameModes[row * 2] == mode,
+                                      selected: selection.contains(
+                                        individualGameModes[row * 2],
+                                      ),
                                       compact: true,
-                                      onTap: () => _selectMode(
+                                      onTap: () => _toggleMode(
                                         individualGameModes[row * 2],
                                       ),
                                     ),
@@ -384,11 +405,11 @@ class ModePicker extends StatelessWidget {
                                   Expanded(
                                     child: _ModeTile(
                                       mode: individualGameModes[row * 2 + 1],
-                                      selected:
-                                          individualGameModes[row * 2 + 1] ==
-                                          mode,
+                                      selected: selection.contains(
+                                        individualGameModes[row * 2 + 1],
+                                      ),
                                       compact: true,
-                                      onTap: () => _selectMode(
+                                      onTap: () => _toggleMode(
                                         individualGameModes[row * 2 + 1],
                                       ),
                                     ),
@@ -424,9 +445,9 @@ class ModePicker extends StatelessWidget {
                 for (final value in individualGameModes)
                   _ModeTile(
                     mode: value,
-                    selected: value == mode,
+                    selected: selection.contains(value),
                     compact: true,
-                    onTap: () => _selectMode(value),
+                    onTap: () => _toggleMode(value),
                   ),
               ],
             ),
@@ -457,8 +478,12 @@ class _MixedPartyHeroCard extends StatelessWidget {
     final colors = WhoTookColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final l10n = context.l10n;
-    final label = modeLabel(l10n, GameMode.mixedParty);
-    final blurb = l10n.mixedPartyCountBlurb(activeCount);
+    final label = selected
+        ? modeLabel(l10n, GameMode.mixedParty)
+        : l10n.modeQuickMixButton;
+    final blurb = selected
+        ? l10n.mixedPartyActiveBlurb(activeCount)
+        : l10n.modeQuickMixBlurb;
     final bg = selected
         ? GamePalette.gold
         : Color.alphaBlend(
@@ -543,25 +568,6 @@ class _MixedPartyHeroCard extends StatelessWidget {
                                     size: narrow ? 16 : 19,
                                     color: ink,
                                     letterSpacing: -0.3,
-                                  ),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: colors.accent,
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                  child: Text(
-                                    l10n.modeRecommendedBadge,
-                                    style: const TextStyle(
-                                      fontSize: 8.5,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 0.4,
-                                      color: Colors.white,
-                                    ),
                                   ),
                                 ),
                               ],

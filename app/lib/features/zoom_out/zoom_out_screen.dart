@@ -221,7 +221,13 @@ class _ZoomPhoto extends StatelessWidget {
     final anchorY = state.zoomAnchorY.clamp(0.25, 0.75);
 
     if (state.isPhotoHidden(photoId)) {
-      return const Center(child: BlockedContentPlaceholder());
+      return Center(
+        child: BlockedContentPlaceholder(
+          onUnblock: () => unawaited(
+            confirmInGameUnblock(context, photoId: photoId),
+          ),
+        ),
+      );
     }
 
     return Semantics(
@@ -360,15 +366,13 @@ class _ZoomLockFeedbackState extends State<_ZoomLockFeedback> {
     if (state.lockedGuessOwnerId == null) {
       return const SizedBox.shrink();
     }
-    final correct = state.lastGuessCorrect;
     final scale = (state.lockedGuessScale ?? 1).clamp(1.0, 6.0);
-    final wrong = correct == false;
+    // Keep feedback strictly neutral while others are still guessing so nobody
+    // learns whether their early guess was right or wrong before Reveal.
     return NoticeBanner(
-      message: wrong
-          ? l10n.zoomWrongLocked
-          : l10n.zoomLockedIn('${scale.toStringAsFixed(1)}x'),
-      icon: wrong ? Icons.close : Icons.check,
-      tone: wrong ? StatusTone.warning : StatusTone.positive,
+      message: l10n.zoomLockedIn('${scale.toStringAsFixed(1)}x'),
+      icon: Icons.lock_outline_rounded,
+      tone: StatusTone.neutral,
     );
   }
 }
@@ -536,7 +540,18 @@ class _ZoomReveal extends ConsumerWidget {
           ),
           clipBehavior: Clip.antiAlias,
           child: photoHidden
-              ? const Center(child: BlockedContentPlaceholder(compact: true))
+              ? Center(
+                  child: BlockedContentPlaceholder(
+                    compact: true,
+                    onUnblock: () => unawaited(
+                      confirmInGameUnblock(
+                        context,
+                        playerName: owner?.name,
+                        photoId: photoId,
+                      ),
+                    ),
+                  ),
+                )
               : (bytes == null
                     ? ColoredBox(color: colors.raised)
                     : GestureDetector(

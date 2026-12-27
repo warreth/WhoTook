@@ -86,35 +86,27 @@ void main() {
     expect(find.text('Choose the game'), findsOneWidget);
     expect(find.text('Step 1 of 3'), findsOneWidget);
 
-    // Symmetrical layout: Hero Mixed Party + 2x2 grid of 4 core modes.
-    expect(find.text('Mixed Party'), findsOneWidget);
-    expect(find.text('Customize (4/4)'), findsOneWidget);
+    // Symmetrical multi-select 2x2 layout with compact Party Mix toggle bar.
+    expect(find.text('Party Mix (3)'), findsOneWidget);
     expect(find.text('Time Traveler'), findsNothing);
     expect(find.text('Caption Match'), findsNothing);
 
-    // Open Mixed Party bottom sheet customizer and test 4-mode toggling.
-    await tester.tap(find.text('Customize (4/4)'));
+    // Toggle default 3-mode Mixed Party on, add Foto-Sabotage for 4/4, then back to solo.
+    await tester.tap(find.text('Party Mix (3)'));
     await tester.pumpAndSettle();
-    expect(find.text('Customize Mixed Party'), findsOneWidget);
-    expect(find.text('Time Traveler'), findsNothing);
-    expect(find.text('Caption Match'), findsNothing);
-    await tester.tap(find.text('Zoom-Out').last);
+    expect(find.text('Mixed Party'), findsOneWidget);
+    expect(find.text('Mixed Party · 3 modes · 2× final round'), findsOneWidget);
+    await tester.tap(find.text('Foto-Sabotage'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Foto-Sabotage').last);
+    expect(find.text('Mixed Party · 4 modes · 2× final round'), findsOneWidget);
+    await tester.tap(find.text('Classic'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Done'));
+    await tester.tap(find.text('Make It Meme'));
     await tester.pumpAndSettle();
-    expect(find.text('Customize (2/4)'), findsOneWidget);
-    // Reset back to 4/4 before continuing.
-    await tester.tap(find.text('Customize (2/4)'));
+    await tester.tap(find.text('Foto-Sabotage'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Zoom-Out').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Foto-Sabotage').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Done'));
-    await tester.pumpAndSettle();
-    expect(find.text('Customize (4/4)'), findsOneWidget);
+    expect(find.text('Party Mix (3)'), findsOneWidget);
+    expect(coordinator.state.config.mode, GameMode.zoomOut);
 
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
@@ -122,8 +114,6 @@ void main() {
     await tester.tap(find.text('Host a game'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Zoom-Out'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Next: rounds'));
     await tester.pumpAndSettle();
     expect(find.text('How many rounds?'), findsOneWidget);
@@ -157,6 +147,13 @@ void main() {
       find.descendant(
         of: find.byType(ModePicker),
         matching: find.text('Classic'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ModePicker),
+        matching: find.text('Zoom-Out'),
       ),
     );
     await tester.pumpAndSettle();

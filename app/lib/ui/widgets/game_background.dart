@@ -215,16 +215,156 @@ class _PartyBackdropPainter extends CustomPainter {
         );
       }
     } else if (roomTheme == RoomThemeId.cyberNeon) {
-      final beamPaint = Paint()
+      final beam = Paint()
         ..color = skin.shapeA.withValues(alpha: 0.14)
         ..strokeWidth = 3;
       for (var x = -size.height * 0.4; x < size.width * 1.2; x += 72) {
         canvas.drawLine(
           Offset(x, size.height),
           Offset(x + size.height * 0.55, 0),
-          beamPaint,
+          beam,
         );
       }
+    } else if (roomTheme == RoomThemeId.pubKroeg) {
+      // Warm overhead string-light wire & softly glowing bulbs along top edge.
+      final wire = Path()
+        ..moveTo(0, 18)
+        ..quadraticBezierTo(size.width * 0.25, 42, size.width * 0.5, 22)
+        ..quadraticBezierTo(size.width * 0.75, 42, size.width, 18);
+      canvas.drawPath(
+        wire,
+        Paint()
+          ..color = skin.shapeA.withValues(alpha: 0.22)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6,
+      );
+      for (var i = 1; i <= 7; i++) {
+        final t = i / 8.0;
+        final x = size.width * t;
+        final arcY = t <= 0.5
+            ? 18 + (1 - math.pow(2 * t - 0.5, 2).toDouble() * 4).clamp(0.0, 1.0) * 18
+            : 18 + (1 - math.pow(2 * (t - 0.5) - 0.5, 2).toDouble() * 4).clamp(0.0, 1.0) * 18;
+        final bulb = Offset(x, arcY + 4);
+        canvas.drawCircle(
+          bulb,
+          14,
+          Paint()
+            ..shader = RadialGradient(
+              colors: <Color>[
+                const Color(0xFFFFD166).withValues(alpha: 0.28),
+                const Color(0xFFFFD166).withValues(alpha: 0),
+              ],
+            ).createShader(Rect.fromCircle(center: bulb, radius: 14)),
+        );
+        canvas.drawCircle(
+          bulb,
+          3.4,
+          Paint()..color = const Color(0xFFFFE599).withValues(alpha: 0.65),
+        );
+      }
+    } else if (roomTheme == RoomThemeId.winterChristmas) {
+      // Festive garland wire & hanging ornaments along top edge.
+      final garland = Path()
+        ..moveTo(0, 12)
+        ..quadraticBezierTo(size.width * 0.28, 40, size.width * 0.5, 16)
+        ..quadraticBezierTo(size.width * 0.72, 40, size.width, 12);
+      canvas.drawPath(
+        garland,
+        Paint()
+          ..color = const Color(0xFFF2C14E).withValues(alpha: 0.28)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.0,
+      );
+      for (var i = 1; i <= 5; i++) {
+        final t = i / 6.0;
+        final x = size.width * t;
+        final y = 26.0 + (i.isEven ? 12.0 : 4.0);
+        canvas.drawLine(
+          Offset(x, y - 14),
+          Offset(x, y - 6),
+          Paint()
+            ..color = const Color(0xFFF2C14E).withValues(alpha: 0.35)
+            ..strokeWidth = 1.2,
+        );
+        canvas.drawCircle(
+          Offset(x, y),
+          7,
+          Paint()
+            ..color = (i.isOdd
+                    ? const Color(0xFFD64545)
+                    : const Color(0xFFF2C14E))
+                .withValues(alpha: 0.38),
+        );
+      }
+    } else if (roomTheme == RoomThemeId.spookyHalloween) {
+      // Glowing crescent moon in top-right sky.
+      final moonCenter = Offset(size.width * 0.84, 58);
+      canvas.drawCircle(
+        moonCenter,
+        34,
+        Paint()
+          ..shader = RadialGradient(
+            colors: <Color>[
+              const Color(0xFFFFB703).withValues(alpha: 0.28),
+              const Color(0xFFFFB703).withValues(alpha: 0),
+            ],
+          ).createShader(Rect.fromCircle(center: moonCenter, radius: 34)),
+      );
+      canvas.saveLayer(rect, Paint());
+      canvas.drawCircle(
+        moonCenter,
+        16,
+        Paint()..color = const Color(0xFFFFE599).withValues(alpha: 0.55),
+      );
+      canvas.drawCircle(
+        moonCenter.translate(-6, -4),
+        14,
+        Paint()..blendMode = BlendMode.clear,
+      );
+      canvas.restore();
+    } else if (roomTheme == RoomThemeId.summerVibes) {
+      // Soft diagonal sunburst rays from top-left corner.
+      final sun = Offset(size.width * 0.14, 42);
+      canvas.drawCircle(
+        sun,
+        78,
+        Paint()
+          ..shader = RadialGradient(
+            colors: <Color>[
+              const Color(0xFFFFE66D).withValues(alpha: 0.50),
+              const Color(0xFFFFE66D).withValues(alpha: 0),
+            ],
+          ).createShader(Rect.fromCircle(center: sun, radius: 78)),
+      );
+      final wavePaint = Paint()
+        ..color = Colors.white.withValues(alpha: 0.22)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3;
+      for (var row = 0; row < 2; row++) {
+        final y = size.height * (0.82 + row * 0.06);
+        final wave = Path()..moveTo(0, y);
+        for (var x = 0.0; x <= size.width; x += 48) {
+          wave.quadraticBezierTo(x + 12, y - 10, x + 24, y);
+          wave.quadraticBezierTo(x + 36, y + 10, x + 48, y);
+        }
+        canvas.drawPath(wave, wavePaint);
+      }
+    } else if (roomTheme == RoomThemeId.retroPolaroid) {
+      // Subtle vintage viewfinder corner ticks.
+      final tick = Paint()
+        ..color = skin.shapeA.withValues(alpha: 0.20)
+        ..strokeWidth = 2.4
+        ..strokeCap = StrokeCap.square;
+      const m = 18.0;
+      const len = 18.0;
+      canvas.drawLine(const Offset(m, m), const Offset(m + len, m), tick);
+      canvas.drawLine(const Offset(m, m), const Offset(m, m + len), tick);
+      canvas.drawLine(Offset(size.width - m, m), Offset(size.width - m - len, m), tick);
+      canvas.drawLine(Offset(size.width - m, m), Offset(size.width - m, m + len), tick);
+      canvas.drawLine(Offset(m, size.height - m), Offset(m + len, size.height - m), tick);
+      canvas.drawLine(Offset(m, size.height - m), Offset(m, size.height - m - len), tick);
+      canvas.drawLine(Offset(size.width - m, size.height - m), Offset(size.width - m - len, size.height - m), tick);
+      canvas.drawLine(Offset(size.width - m, size.height - m), Offset(size.width - m, size.height - m - len), tick);
     }
 
     // Soft radial gradients produce the warm halo glow without expensive
@@ -301,6 +441,55 @@ class _PartyBackdropPainter extends CustomPainter {
             canvas.drawCircle(
               Offset.zero,
               3.5 * shape.scale,
+              Paint()..color = color,
+            );
+        }
+      } else if (roomTheme == RoomThemeId.winterChristmas) {
+        switch (shape.kind) {
+          case 0:
+          case 1:
+            _snowflake(canvas, Colors.white.withValues(alpha: 0.34), 8.5 * shape.scale);
+          case 2:
+            _star(canvas, color, 9.5 * shape.scale);
+          default:
+            canvas.drawCircle(
+              Offset.zero,
+              3.2 * shape.scale,
+              Paint()..color = Colors.white.withValues(alpha: 0.32),
+            );
+        }
+      } else if (roomTheme == RoomThemeId.spookyHalloween) {
+        switch (shape.kind) {
+          case 0:
+            _star(canvas, color, 10 * shape.scale);
+          case 1:
+            _batWing(canvas, color, 16 * shape.scale);
+          case 2:
+            _neonDiamond(canvas, color, 11 * shape.scale);
+          default:
+            canvas.drawCircle(
+              Offset.zero,
+              3.5 * shape.scale,
+              Paint()..color = color,
+            );
+        }
+      } else if (roomTheme == RoomThemeId.summerVibes) {
+        switch (shape.kind) {
+          case 0:
+            _star(canvas, color, 9.5 * shape.scale);
+          case 1:
+            canvas.drawCircle(
+              Offset.zero,
+              11 * shape.scale,
+              Paint()
+                ..color = color
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = 2.2,
+            );
+          default:
+            canvas.drawCircle(
+              Offset.zero,
+              4.2 * shape.scale,
               Paint()..color = color,
             );
         }
@@ -430,6 +619,30 @@ class _PartyBackdropPainter extends CustomPainter {
           stops: const <double>[0, 0.42, 1],
         ).createShader(rect),
     );
+  }
+
+  void _snowflake(Canvas canvas, Color color, double r) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 3; i++) {
+      final a = i * math.pi / 3;
+      final dx = math.cos(a) * r;
+      final dy = math.sin(a) * r;
+      canvas.drawLine(Offset(-dx, -dy), Offset(dx, dy), paint);
+    }
+  }
+
+  void _batWing(Canvas canvas, Color color, double size) {
+    final path = Path()
+      ..moveTo(-size, 0)
+      ..quadraticBezierTo(-size * 0.45, -size * 0.55, 0, -size * 0.08)
+      ..quadraticBezierTo(size * 0.45, -size * 0.55, size, 0)
+      ..quadraticBezierTo(size * 0.45, -size * 0.12, 0, size * 0.18)
+      ..quadraticBezierTo(-size * 0.45, -size * 0.12, -size, 0)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
   }
 
   void _arcadeCross(Canvas canvas, Color color, double size) {

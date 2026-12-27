@@ -9,7 +9,7 @@ void main() {
     expect(config.roundsK, 10);
     expect(config.roundSeconds, 8);
     expect(config.roundMs, 8000);
-    expect(config.activeMixedModes, MatchConfig.coreMixedModes);
+    expect(config.activeMixedModes, MatchConfig.defaultMixedModes);
     expect(config.copyWith(roundsK: 5).roundsK, 5);
     expect(config.copyWith(roundsK: 5).roundSeconds, 8);
     expect(MatchConfig.fromJson(config.toJson()).roundsK, 10);
@@ -74,13 +74,13 @@ void main() {
       mode: GameMode.mixedParty,
       enabledMixedModes: <GameMode>{GameMode.classic},
     );
-    expect(malformed.activeMixedModes, MatchConfig.coreMixedModes);
+    expect(malformed.activeMixedModes, MatchConfig.defaultMixedModes);
     expect(
       MatchConfig.fromJson(<String, dynamic>{
         'mode': 'mixedParty',
         'enabledMixedModes': <String>['classic'],
       }).activeMixedModes,
-      MatchConfig.coreMixedModes,
+      MatchConfig.defaultMixedModes,
     );
   });
 

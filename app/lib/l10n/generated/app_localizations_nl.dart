@@ -710,17 +710,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get masterOfMystery => 'Onraadbare foto';
 
   @override
-  String awardWrongGuesses(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count mensen fout',
-      one: '1 persoon fout',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String itWasPhotoOf(String name) {
     return 'Het was de foto van $name!';
   }
@@ -749,31 +738,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get smoothPlanter => 'Slimme smokkelaar';
 
   @override
-  String awardSeconds(String seconds) {
-    return '${seconds}s';
-  }
-
-  @override
-  String awardStreak(int count) {
-    return '${count}x';
-  }
-
-  @override
-  String awardPoints(int count) {
-    return '$count punten';
-  }
-
-  @override
-  String awardFrames(int count) {
-    return '$count schermafbeeldingen';
-  }
-
-  @override
-  String awardFooled(int count) {
-    return '$count erin getrapt';
-  }
-
-  @override
   String moreRounds(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -786,7 +750,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get swapBeforeTimer =>
-      'Wissel zoveel als je wilt voor de timer stopt.';
+      'Vernieuw als iets niet past en keur daarna goed.';
 
   @override
   String get pickingExtraPhotos => 'Extra foto\'s kiezen';
@@ -862,17 +826,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get placeFirst => '1e';
-
-  @override
-  String get placeSecond => '2e';
-
-  @override
-  String get placeThird => '3e';
-
-  @override
-  String placeNth(int place) {
-    return '${place}e';
-  }
 
   @override
   String get podium => 'Podium';
@@ -1350,9 +1303,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get youreIn => 'Je bent erbij';
 
   @override
-  String get swap => 'Wisselen';
-
-  @override
   String get revealing => 'Onthullen...';
 
   @override
@@ -1826,9 +1776,6 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get zoomWrongLocked => 'Fout! Je ligt eruit';
-
-  @override
   String zoomEagleEye(String name, String scale) {
     return 'Adelaarsoog: $name op $scale!';
   }
@@ -1914,11 +1861,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get crowdFavorite => 'Publieksfavoriet';
-
-  @override
-  String awardUpvotes(int count) {
-    return '$count duimpjes';
-  }
 
   @override
   String get sabotageBrushSize => 'Penseeldikte';
@@ -2232,11 +2174,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get datingDistance => '2 km';
 
   @override
-  String mixedPartyCountBlurb(int count) {
-    return '$count spellen door elkaar';
-  }
-
-  @override
   String customizeMixedModes(int selected, int total) {
     return 'Aanpassen ($selected/$total)';
   }
@@ -2295,9 +2232,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get firewallSelfHostAction => 'Gebruik eigen relay';
 
   @override
-  String get modeRecommendedBadge => 'AANRADER';
-
-  @override
   String get supportDevelopment => 'Steun WhoTook';
 
   @override
@@ -2305,4 +2239,118 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get sabotageTabDraw => 'Tekenen';
+
+  @override
+  String get leaveGameConfirmTitle => 'Spel verlaten?';
+
+  @override
+  String get leaveGameHostBody => 'Als host sluit je de kamer voor iedereen.';
+
+  @override
+  String get leaveGameGuestBody =>
+      'Je kunt later opnieuw meedoen via de uitnodiging.';
+
+  @override
+  String get tapToUnblockHint => 'Tik om weer te tonen / deblokkeren';
+
+  @override
+  String unblockInGameBody(Object name) {
+    return 'Foto\'s van $name weer tonen en de blokkering opheffen?';
+  }
+
+  @override
+  String get unblockPhotoBody => 'Deze foto weer tonen?';
+
+  @override
+  String get reportHonestPrivacyNote =>
+      'Blokkeren werkt meteen op jouw telefoon (en verwijdert de speler als je host bent). WhoTook bewaart geen foto\'s op een server; optionele tekstmeldingen gaan naar de maker.';
+
+  @override
+  String get modeQuickMixButton => 'Feestmix (3)';
+
+  @override
+  String get modeQuickMixBlurb =>
+      'Klassiek, Zoom-Out & Make It Meme · 2× finale';
+
+  @override
+  String mixedPartyActiveBlurb(Object count) {
+    return 'Feestmix · $count modi · 2× finale';
+  }
+
+  @override
+  String get roomThemeWinterChristmas => 'Winter';
+
+  @override
+  String get roomThemeWinterChristmasBlurb => 'Sneeuw & kerstlichtjes';
+
+  @override
+  String get roomThemeSpookyHalloween => 'Halloween';
+
+  @override
+  String get roomThemeSpookyHalloweenBlurb => 'Pompoen & maannacht';
+
+  @override
+  String get roomThemeSummerVibes => 'Zomer';
+
+  @override
+  String get roomThemeSummerVibesBlurb => 'Turkoois & zomerzon';
+
+  @override
+  String get roomThemeHostOnlyHint =>
+      'Alleen de host kan het kamerthema aanpassen.';
+
+  @override
+  String get connectionSheetTitle => 'Verbinding & gratis relay';
+
+  @override
+  String get connectionTurnWarning =>
+      'Je speelt via de gratis publieke TURN-relay (trager dan wifi). Voor onbeperkte snelheid: ga op dezelfde wifi of één hotspot.';
+
+  @override
+  String get connectionLocalFastNote =>
+      'Directe verbinding: snelst, scherpste foto\'s en geen daglimiet.';
+
+  @override
+  String get connectionAllowanceTitle => 'Gratis limieten';
+
+  @override
+  String get connectionWifiUnlimited => 'Zelfde wifi / hotspot: onbeperkt';
+
+  @override
+  String get connectionCustomTurnNote =>
+      'Eigen self-hosted TURN-server actief (geen gedeelde limiet).';
+
+  @override
+  String connectionTurnRemaining(Object limit, Object remaining) {
+    return 'Publieke online relay: nog $remaining van $limit potjes vandaag (reset 00:00 UTC).';
+  }
+
+  @override
+  String get connectionPlayersTitle => 'Spelers in deze kamer';
+
+  @override
+  String get airplaneHotspotTip =>
+      'Op het vliegtuig of vakantie? Zet één telefoon-hotspot aan (geen 4G/wifi nodig) en speel onbeperkt offline.';
+
+  @override
+  String get badgeWifi => 'Wifi';
+
+  @override
+  String get badgeP2p => 'P2P';
+
+  @override
+  String get badgeTurn => 'TURN';
+
+  @override
+  String get reviewPromptTitle => 'Vind je WhoTook leuk?';
+
+  @override
+  String get reviewPromptBody =>
+      'Een korte review helpt dit gratis spel enorm.';
+
+  @override
+  String get leaveReview => 'Review';
+
+  @override
+  String get notNow => 'Later';
 }
