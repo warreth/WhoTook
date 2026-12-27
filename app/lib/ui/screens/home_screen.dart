@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,7 +13,6 @@ import '../widgets/common.dart';
 import '../widgets/audio_toggle_buttons.dart';
 import '../widgets/game_background.dart';
 import 'join_screen.dart';
-import 'demo_screen.dart';
 import 'settings_screen.dart';
 import 'setup/mode_setup_screen.dart';
 
@@ -67,7 +65,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final l10n = context.l10n;
     final coordinator = ref.read(matchCoordinatorProvider);
     final state = ref.watch(matchStateProvider).value ?? coordinator.state;
-    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final wide = MediaQuery.sizeOf(context).width >= 680;
     final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     final actions = _HomeActions(
       state: state,
@@ -81,8 +79,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ).push(MaterialPageRoute<void>(builder: (_) => const ModeSetupScreen())),
       onJoin: () => Navigator.of(context)
           .push(MaterialPageRoute<void>(builder: (_) => const JoinScreen())),
-      onDemo: () => Navigator.of(context)
-          .push(MaterialPageRoute<void>(builder: (_) => const DemoScreen())),
     );
 
     return Scaffold(
@@ -93,7 +89,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         child: SafeArea(
           child: Center(
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: wide ? 1120 : 720),
+              constraints: BoxConstraints(maxWidth: wide ? 960 : 720),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.s20,
@@ -138,18 +134,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       child: LayoutBuilder(
                         builder: (context, constraints) {
                           if (wide) {
-                            return Row(
-                              children: <Widget>[
-                                const Expanded(flex: 3, child: _Hero()),
-                                const SizedBox(width: AppSpacing.s24),
-                                SizedBox(
-                                  width: 360,
-                                  child: Center(child: actions),
-                                ),
-                              ],
+                            return Center(
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: <Widget>[
+                                  Expanded(
+                                    flex: 5,
+                                    child: ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                        maxHeight: 540,
+                                      ),
+                                      child: const _Hero(),
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppSpacing.s24),
+                                  Expanded(
+                                    flex: 4,
+                                    child: SingleChildScrollView(child: actions),
+                                  ),
+                                ],
+                              ),
                             );
                           }
-                          if (constraints.maxHeight >= 700 && !largeText) {
+                          if (constraints.maxHeight >= 600 && !largeText) {
                             return Column(
                               children: <Widget>[
                                 const Expanded(child: _Hero()),
@@ -164,8 +171,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               children: <Widget>[
                                 SizedBox(
                                   height: largeText
-                                      ? (constraints.maxWidth < 360 ? 600 : 540)
-                                      : 380,
+                                      ? (constraints.maxWidth < 360 ? 520 : 460)
+                                      : 350,
                                   child: const _Hero(),
                                 ),
                                 actions,
@@ -196,7 +203,6 @@ class _HomeActions extends StatelessWidget {
     required this.onForgetRoom,
     required this.onHost,
     required this.onJoin,
-    required this.onDemo,
   });
 
   final MatchUiState state;
@@ -207,7 +213,6 @@ class _HomeActions extends StatelessWidget {
   final VoidCallback onForgetRoom;
   final VoidCallback onHost;
   final VoidCallback onJoin;
-  final VoidCallback onDemo;
 
   @override
   Widget build(BuildContext context) {
@@ -257,24 +262,11 @@ class _HomeActions extends StatelessWidget {
             onForget: onForgetRoom,
           ),
         ],
-        const SizedBox(height: AppSpacing.s8),
-        Center(
-          child: TextButton.icon(
-            onPressed: onDemo,
-            icon: const Icon(Icons.smart_toy_outlined, size: 17),
-            label: Text(l10n.tryDemo),
-            style: TextButton.styleFrom(
-              foregroundColor: colors.ink2,
-              minimumSize: const Size(0, 40),
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
-            ),
-          ),
-        ),
-        const SizedBox(height: 2),
+        const SizedBox(height: AppSpacing.s12),
         Text(
           l10n.homeFooter,
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 12, color: colors.ink3),
+          style: TextStyle(fontSize: 12, color: colors.ink2),
         ),
         if (showGuide) ...<Widget>[
           const SizedBox(height: AppSpacing.s16),
@@ -451,179 +443,210 @@ class _GuideRow extends StatelessWidget {
 class _Hero extends StatelessWidget {
   const _Hero();
 
-  static const List<String> _photos = <String>[
+  static const List<String> _polaroids = <String>[
+    'assets/samples/party-cat4.jpg',
     'assets/samples/party-dog.jpg',
-    'assets/samples/party-cat.jpg',
-    'assets/samples/party-hamster.jpg',
-    'assets/samples/party-pizza.jpg',
+    'assets/samples/party-dog2.jpg',
   ];
 
   @override
   Widget build(BuildContext context) {
-    const paper = Color(0xFFF7F4EE);
-    const muted = Color(0xFFC7BFB3);
+    final colors = WhoTookColors.of(context);
     final l10n = context.l10n;
-    return DecoratedBox(
+    final titleLines = l10n.heroTitle.split('\n');
+    final firstLine = titleLines.first;
+    final secondLine = titleLines.length > 1
+        ? titleLines.sublist(1).join(' ')
+        : '';
+
+    return Container(
       decoration: BoxDecoration(
+        color: colors.card,
         borderRadius: BorderRadius.circular(AppRadii.rModal),
-        boxShadow: const <BoxShadow>[
+        border: Border.all(color: colors.ink, width: 2.5),
+        boxShadow: <BoxShadow>[
           BoxShadow(
-            color: Color(0x241F1B16),
-            blurRadius: 28,
-            offset: Offset(0, 10),
+            color: colors.shadow,
+            offset: const Offset(0, 5),
+            blurRadius: 0,
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadii.rModal),
-        child: Stack(
-          fit: StackFit.expand,
-          children: <Widget>[
-            Transform.scale(
-              scale: 1.08,
-              child: ImageFiltered(
-                imageFilter: ui.ImageFilter.blur(sigmaX: 7, sigmaY: 7),
-                child: Image.asset(
-                  _photos.first,
-                  fit: BoxFit.cover,
-                  alignment: Alignment.topCenter,
-                ),
-              ),
-            ),
-            const ColoredBox(color: Color(0x591B1713)),
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: <Color>[Color(0x001B1713), Color(0xE61B1713)],
-                  stops: <double>[0.35, 0.9],
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.s20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  _HeroFact(label: l10n.heroFact),
-                  const Spacer(),
-                  Text(
-                    l10n.heroTitle,
-                    style: gameDisplay(
-                      size: 42,
-                      height: 0.98,
-                      color: paper,
-                      letterSpacing: -1.6,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxHeight < 370;
+          final tall = constraints.maxHeight >= 460;
+          final narrow = constraints.maxWidth < 310;
+          final cardWidth = compact || narrow
+              ? 96.0
+              : (tall ? 142.0 : 122.0);
+          final stageHeight = compact
+              ? 132.0
+              : (cardWidth * 1.38).clamp(150.0, 240.0);
+          final headlineSize = compact ? 30.0 : (narrow ? 32.0 : 38.0);
+          final spread = (constraints.maxWidth * (tall ? 0.27 : 0.25)).clamp(
+            58.0,
+            116.0,
+          );
+
+          return Padding(
+            padding: EdgeInsets.all(compact ? AppSpacing.s16 : AppSpacing.s20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.s12,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: GameModeSkin.classic.accent,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: GameModeSkin.classic.onAccent,
+                      width: 1.8,
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.s12),
-                  Text(
-                    l10n.heroSubtitle,
-                    style: TextStyle(fontSize: 14, height: 1.35, color: muted),
-                  ),
-                  const SizedBox(height: AppSpacing.s12),
-                  const _ContactStrip(),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _HeroFact extends StatelessWidget {
-  const _HeroFact({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.s8,
-        vertical: 5,
-      ),
-      decoration: BoxDecoration(
-        color: const Color(0x661B1713),
-        borderRadius: BorderRadius.circular(AppRadii.rSm),
-        border: Border.all(color: const Color(0x33F7F4EE)),
-      ),
-      child: Text(
-        label,
-        style: const TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w500,
-          color: Color(0xFFF7F4EE),
-        ),
-      ),
-    );
-  }
-}
-
-/// A tiny contact sheet with real sample frames, the game's visual motif.
-class _ContactStrip extends StatelessWidget {
-  const _ContactStrip();
-
-  @override
-  Widget build(BuildContext context) {
-    return ExcludeSemantics(
-      child: Row(
-        children: <Widget>[
-          for (var i = 0; i < _Hero._photos.length; i++) ...<Widget>[
-            if (i > 0) const SizedBox(width: AppSpacing.s8),
-            Expanded(
-              child: Transform.rotate(
-                angle: <double>[-0.02, 0.015, -0.01, 0.02][i],
-                child: AspectRatio(
-                  aspectRatio: 1.32,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(AppRadii.rSm),
-                      border: Border.all(
-                        color: i == 0
-                            ? const Color(0xFFE59437)
-                            : const Color(0x55F7F4EE),
-                        width: i == 0 ? 1.5 : 1,
-                      ),
-                      boxShadow: const <BoxShadow>[
-                        BoxShadow(
-                          color: Color(0x331B1713),
-                          blurRadius: 10,
-                          offset: Offset(0, 4),
-                        ),
-                      ],
+                  child: Text(
+                    l10n.heroFact,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: GameModeSkin.classic.onAccent,
                     ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(AppRadii.rSm - 1),
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: <Widget>[
-                          Image.asset(_Hero._photos[i], fit: BoxFit.cover),
-                          const CropFrameOverlay(
-                            color: Color(0x88F7F4EE),
-                            armLength: 7,
-                            strokeWidth: 1,
-                            inset: 5,
-                          ),
-                          Positioned(
-                            left: 5,
-                            top: 5,
-                            child: NumberTag(
-                              label: (i + 1).toString().padLeft(2, '0'),
+                  ),
+                ),
+                Expanded(
+                  child: Center(
+                    child: ExcludeSemantics(
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: stageHeight,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          clipBehavior: Clip.none,
+                          children: <Widget>[
+                            Transform.translate(
+                              offset: Offset(-spread, compact ? 4 : 8),
+                              child: Transform.rotate(
+                                angle: -0.14,
+                                child: _HeroPolaroid(
+                                  asset: _polaroids[0],
+                                  width: cardWidth * 0.88,
+                                ),
+                              ),
                             ),
-                          ),
-                        ],
+                            Transform.translate(
+                              offset: Offset(spread, compact ? 6 : 10),
+                              child: Transform.rotate(
+                                angle: 0.14,
+                                child: _HeroPolaroid(
+                                  asset: _polaroids[2],
+                                  width: cardWidth * 0.88,
+                                ),
+                              ),
+                            ),
+                            Transform.translate(
+                              offset: Offset(0, compact ? -4 : -6),
+                              child: Transform.rotate(
+                                angle: 0.03,
+                                child: _HeroPolaroid(
+                                  asset: _polaroids[1],
+                                  width: cardWidth * 1.02,
+                                  featured: true,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
+                const SizedBox(height: AppSpacing.s8),
+                Text(
+                  firstLine,
+                  style: gameDisplay(
+                    size: headlineSize,
+                    height: 0.98,
+                    color: colors.ink,
+                    letterSpacing: -1.2,
+                  ),
+                ),
+                if (secondLine.isNotEmpty)
+                  Text(
+                    secondLine,
+                    style: gameDisplay(
+                      size: headlineSize,
+                      height: 1.02,
+                      color: colors.accent,
+                      letterSpacing: -1.2,
+                    ),
+                  ),
+                const SizedBox(height: AppSpacing.s8),
+                Text(
+                  l10n.heroSubtitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: compact ? 12.5 : 14,
+                    height: 1.35,
+                    color: colors.ink2,
+                  ),
+                ),
+              ],
             ),
-          ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _HeroPolaroid extends StatelessWidget {
+  const _HeroPolaroid({
+    required this.asset,
+    required this.width,
+    this.featured = false,
+  });
+
+  final String asset;
+  final double width;
+  final bool featured;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = WhoTookColors.of(context);
+    return Container(
+      width: width,
+      padding: const EdgeInsets.fromLTRB(5, 5, 5, 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: const Color(0xFF1F1B16),
+          width: featured ? 2.5 : 2,
+        ),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: colors.shadow,
+            offset: Offset(0, featured ? 4 : 3),
+            blurRadius: 0,
+          ),
         ],
+      ),
+      child: AspectRatio(
+        aspectRatio: 1,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(3),
+          child: Image.asset(
+            asset,
+            fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
+          ),
+        ),
       ),
     );
   }

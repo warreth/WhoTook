@@ -22,7 +22,7 @@
   "hostAGameSubtitle": "Kies de modus, rondes en tempo",
   "joinAGame": "Doe mee met een spel",
   "joinAGameSubtitle": "Scan de QR-code van de host",
-  "homeFooter": "Foto's blijven bij de spelers.",
+  "homeFooter": "Gratis, open source & privé · Gemaakt in Europa",
   "lastRoom": "Vorige ruimte",
   "roomLabel": "Ruimte {roomId}",
   "forgetRoom": "Deze ruimte vergeten",
@@ -223,8 +223,6 @@
   "approve": "Goedkeuren",
   "reviewDemo": "Speldemo",
   "closeDemo": "Demo sluiten",
-  "tryDemo": "Demo proberen",
-  "tryDemoBody": "Speel het echte spel met drie bots en twaalf meegeleverde foto's.",
   "demoIntroTitle": "Een echt spel, zonder gedoe",
   "demoIntroBody": "Deze demo gebruikt dezelfde host, regels en schermen als een echte kamer. Drie bots doen mee met twaalf meegeleverde foto's. Je galerij, camera en netwerk worden niet gebruikt.",
   "demoIntroNotice": "Alles hier is gesimuleerd. Er verlaat niets je telefoon.",
@@ -730,5 +728,9 @@
   "creationShareFailed": "De afbeelding kon niet worden gedeeld.",
   "firewallGlobalQuotaTitle": "Online relaylimiet bereikt",
   "firewallGlobalQuotaBody": "De gratis gedeelde relay zit tijdelijk aan zijn limiet. Speel gratis en onbeperkt via dezelfde wifi of hotspot, of gebruik een eigen relay.",
-  "firewallSelfHostAction": "Gebruik eigen relay"
+  "firewallSelfHostAction": "Gebruik eigen relay",
+  "modeRecommendedBadge": "AANRADER",
+  "supportDevelopment": "Steun WhoTook",
+  "supportDevelopmentBody": "Sponsor via GitHub · 100% vrijblijvend",
+  "sabotageTabDraw": "Tekenen"
 }

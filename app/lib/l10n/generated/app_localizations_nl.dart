@@ -76,7 +76,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get joinAGameSubtitle => 'Scan de QR-code van de host';
 
   @override
-  String get homeFooter => 'Foto\'s blijven bij de spelers.';
+  String get homeFooter => 'Gratis, open source & privé · Gemaakt in Europa';
 
   @override
   String get lastRoom => 'Vorige ruimte';
@@ -803,13 +803,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get closeDemo => 'Demo sluiten';
-
-  @override
-  String get tryDemo => 'Demo proberen';
-
-  @override
-  String get tryDemoBody =>
-      'Speel het echte spel met drie bots en twaalf meegeleverde foto\'s.';
 
   @override
   String get demoIntroTitle => 'Een echt spel, zonder gedoe';
@@ -2300,4 +2293,16 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get firewallSelfHostAction => 'Gebruik eigen relay';
+
+  @override
+  String get modeRecommendedBadge => 'AANRADER';
+
+  @override
+  String get supportDevelopment => 'Steun WhoTook';
+
+  @override
+  String get supportDevelopmentBody => 'Sponsor via GitHub · 100% vrijblijvend';
+
+  @override
+  String get sabotageTabDraw => 'Tekenen';
 }

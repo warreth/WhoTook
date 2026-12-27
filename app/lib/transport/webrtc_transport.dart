@@ -268,6 +268,43 @@ class SignalingIceClient {
       }
       throw const TransportException('unauthorized', 'room token rejected');
     }
+    if (response.statusCode == 429) {
+      String reason = 'rate_limited';
+      DateTime? retryAtUtc;
+      int dailyLimit = 3;
+      int usedToday = 0;
+      try {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map<String, dynamic>) {
+          if (decoded['reason'] is String) {
+            reason = decoded['reason'] as String;
+          } else if (decoded['error'] is String) {
+            reason = decoded['error'] as String;
+          }
+          final retry = decoded['retryAtUtc'];
+          if (retry is String) retryAtUtc = DateTime.tryParse(retry);
+          if (decoded['dailyLimit'] is int) {
+            dailyLimit = decoded['dailyLimit'] as int;
+          }
+          if (decoded['usedToday'] is int) {
+            usedToday = decoded['usedToday'] as int;
+          }
+        }
+      } on FormatException {
+        // Fall back to default rate_limited STUN-only config.
+      }
+      return IceConfig(
+        turnAllowed: false,
+        reason: reason,
+        dailyLimit: dailyLimit,
+        usedToday: usedToday,
+        remainingToday: 0,
+        retryAtUtc: retryAtUtc,
+        iceServers: const <IceServerConfig>[
+          IceServerConfig(urls: <String>[kDefaultStunServer]),
+        ],
+      );
+    }
     if (response.statusCode != 200) {
       throw TransportException(
         'ice_config_failed',
@@ -389,6 +426,7 @@ abstract class _WebRtcTransportBase {
 
   void _onSignalingClosed() {
     _stopSignalingKeepalive();
+    _signaling = null;
     // Keep live P2P/TURN DataChannels intact if only the signaling WS drops.
     if (_channel?.state != RTCDataChannelState.RTCDataChannelOpen) {
       _fireDisconnected();
@@ -504,7 +542,7 @@ abstract class _WebRtcTransportBase {
         unawaited(_tryRestartIce(peer));
       }
       _disconnectGrace ??= Timer(
-        const Duration(seconds: 5),
+        const Duration(seconds: 8),
         _fireDisconnected,
       );
     }
@@ -1007,7 +1045,7 @@ class WebRtcHostPeer {
         _iceRestartAttempted = true;
         unawaited(_tryRestartIce(peer));
       }
-      _disconnectGrace ??= Timer(const Duration(seconds: 5), _notifyClosed);
+      _disconnectGrace ??= Timer(const Duration(seconds: 8), _notifyClosed);
     }
 
     void onRecovered() {

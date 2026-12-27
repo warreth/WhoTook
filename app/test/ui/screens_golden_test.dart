@@ -2096,35 +2096,35 @@ MatchUiState _sabotageState(Uint8List photo) {
         snapY: 48,
         strokes: const <SabotageStroke>[
           SabotageStroke(
-            colorIndex: 0,
-            width: 0.022,
+            colorIndex: 2,
+            width: 0.020,
             points: <Offset>[
-              Offset(0.18, 0.20),
-              Offset(0.26, 0.16),
-              Offset(0.35, 0.14),
+              Offset(0.76, 0.14),
+              Offset(0.67, 0.18),
+              Offset(0.58, 0.20),
             ],
           ),
           SabotageStroke(
-            colorIndex: 2,
-            width: 0.022,
+            colorIndex: 0,
+            width: 0.020,
             points: <Offset>[
-              Offset(0.32, 0.78),
-              Offset(0.50, 0.84),
-              Offset(0.68, 0.78),
+              Offset(0.28, 0.78),
+              Offset(0.50, 0.82),
+              Offset(0.72, 0.78),
             ],
           ),
         ],
         stickers: const <SabotageSticker>[
           SabotageSticker(
             kind: SabotageStickerKind.sunglasses,
-            x: 0.52,
-            y: 0.51,
-            scale: 0.95,
+            x: 0.45,
+            y: 0.30,
+            scale: 1.05,
           ),
           SabotageSticker(
             kind: SabotageStickerKind.partyHat,
-            x: 0.54,
-            y: 0.36,
+            x: 0.45,
+            y: 0.16,
             scale: 0.95,
           ),
         ],
@@ -2207,7 +2207,9 @@ MatchUiState _podiumState() => MatchUiState(
 
 Future<void> _precacheHomePhotos(WidgetTester tester) async {
   for (final name in <String>[
+    'party-cat4',
     'party-dog',
+    'party-dog2',
     'party-cat',
     'party-hamster',
     'party-pizza',

@@ -117,7 +117,7 @@ class PrepareScreen extends ConsumerWidget {
           child: Center(
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                maxWidth: layout.isTablet ? 560 : 840,
+                maxWidth: layout.isTablet ? 780 : 840,
               ),
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(
@@ -339,10 +339,8 @@ class PrepareScreen extends ConsumerWidget {
 
 int _photoColumns(double width, int count) {
   if (count <= 4) return 2;
-  // Three large frames on a phone fill the contact sheet; four small ones
-  // leave the dramatic empty band this screen used to have.
-  if (width < 520) return 3;
-  return 4;
+  if (count <= 9) return 3;
+  return width >= 600 ? 4 : 3;
 }
 
 class _PhotoTile extends StatelessWidget {

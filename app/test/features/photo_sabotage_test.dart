@@ -209,18 +209,21 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Tray starts open with emoji picks and custom text/emoji button.
+      // Switch from the default Draw tab to the Stickers tray.
+      await tester.tap(find.text('Stickers'));
+      await tester.pumpAndSettle();
+
+      // Curated props sit before emojis, with the custom Text / Emoji button.
       expect(find.text('Text / Emoji'), findsOneWidget);
-      expect(find.text('😂'), findsOneWidget);
+      expect(find.byType(SabotageStickerIcon), findsWidgets);
       expect(find.byType(ChoiceChip), findsNothing);
 
-      // Scroll the horizontal tray to reach Googly Eyes and drop it.
-      final trayFinder = find.byType(ListView).first;
-      await tester.drag(trayFinder, const Offset(-900, 0));
-      await tester.pumpAndSettle();
-      expect(find.byType(SabotageStickerIcon), findsWidgets);
-
-      await tester.tap(find.byTooltip('Eyes'));
+      final eyesFinder = find.byTooltip('Eyes');
+      if (eyesFinder.evaluate().isEmpty) {
+        await tester.drag(find.byType(ListView).first, const Offset(-300, 0));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(eyesFinder);
       await tester.pumpAndSettle();
 
       // Selection bar appears with resize and delete controls.

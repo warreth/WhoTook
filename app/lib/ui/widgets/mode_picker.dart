@@ -346,87 +346,93 @@ class ModePicker extends StatelessWidget {
           : null,
     );
 
-    if (fitViewport) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          heroCard,
-          const SizedBox(height: AppSpacing.s12),
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) => Align(
-                alignment: Alignment.topCenter,
-                child: SizedBox(
-                  height: math.min(constraints.maxHeight, 376.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      for (var row = 0; row < 2; row++) ...<Widget>[
-                        if (row > 0) const SizedBox(height: AppSpacing.s12),
-                        Expanded(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: <Widget>[
-                              Expanded(
-                                child: _ModeTile(
-                                  mode: individualGameModes[row * 2],
-                                  selected:
-                                      individualGameModes[row * 2] == mode,
-                                  compact: true,
-                                  onTap: () => _selectMode(
-                                    individualGameModes[row * 2],
+    return LayoutBuilder(
+      builder: (context, outerConstraints) {
+        if (fitViewport && outerConstraints.hasBoundedHeight) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              heroCard,
+              const SizedBox(height: AppSpacing.s12),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, constraints) => Align(
+                    alignment: Alignment.topCenter,
+                    child: SizedBox(
+                      height: math.min(constraints.maxHeight, 376.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          for (var row = 0; row < 2; row++) ...<Widget>[
+                            if (row > 0) const SizedBox(height: AppSpacing.s12),
+                            Expanded(
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: <Widget>[
+                                  Expanded(
+                                    child: _ModeTile(
+                                      mode: individualGameModes[row * 2],
+                                      selected:
+                                          individualGameModes[row * 2] == mode,
+                                      compact: true,
+                                      onTap: () => _selectMode(
+                                        individualGameModes[row * 2],
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              ),
-                              const SizedBox(width: AppSpacing.s12),
-                              Expanded(
-                                child: _ModeTile(
-                                  mode: individualGameModes[row * 2 + 1],
-                                  selected:
-                                      individualGameModes[row * 2 + 1] == mode,
-                                  compact: true,
-                                  onTap: () => _selectMode(
-                                    individualGameModes[row * 2 + 1],
+                                  const SizedBox(width: AppSpacing.s12),
+                                  Expanded(
+                                    child: _ModeTile(
+                                      mode: individualGameModes[row * 2 + 1],
+                                      selected:
+                                          individualGameModes[row * 2 + 1] ==
+                                          mode,
+                                      compact: true,
+                                      onTap: () => _selectMode(
+                                        individualGameModes[row * 2 + 1],
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                ],
                               ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ),
-        ],
-      );
-    }
+            ],
+          );
+        }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        heroCard,
-        const SizedBox(height: 10),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 10,
-          crossAxisSpacing: 10,
-          childAspectRatio: 1.44,
+        final narrowGrid = outerConstraints.maxWidth < 320;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            for (final value in individualGameModes)
-              _ModeTile(
-                mode: value,
-                selected: value == mode,
-                compact: true,
-                onTap: () => _selectMode(value),
-              ),
+            heroCard,
+            const SizedBox(height: 10),
+            GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: narrowGrid ? 1.12 : 1.44,
+              children: <Widget>[
+                for (final value in individualGameModes)
+                  _ModeTile(
+                    mode: value,
+                    selected: value == mode,
+                    compact: true,
+                    onTap: () => _selectMode(value),
+                  ),
+              ],
+            ),
           ],
-        ),
-      ],
+        );
+      },
     );
   }
 }
@@ -449,9 +455,16 @@ class _MixedPartyHeroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = WhoTookColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final l10n = context.l10n;
     final label = modeLabel(l10n, GameMode.mixedParty);
     final blurb = l10n.mixedPartyCountBlurb(activeCount);
+    final bg = selected
+        ? GamePalette.gold
+        : Color.alphaBlend(
+            GamePalette.gold.withValues(alpha: dark ? 0.16 : 0.28),
+            colors.card,
+          );
     final ink = selected ? GamePalette.onGold : colors.ink;
     final ink2 = selected ? GamePalette.onGoldMuted : colors.ink2;
 
@@ -467,60 +480,93 @@ class _MixedPartyHeroCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppRadii.rCard),
               boxShadow: <BoxShadow>[
                 BoxShadow(
-                  color: selected ? GamePalette.onGold : colors.shadow,
-                  offset: const Offset(0, 4),
+                  color: colors.shadow,
+                  offset: const Offset(0, 5),
                   blurRadius: 0,
                 ),
               ],
             ),
             child: Material(
-              color: selected ? GamePalette.gold : colors.card,
+              color: bg,
               clipBehavior: Clip.antiAlias,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppRadii.rCard),
-                side: BorderSide(color: ink, width: 2),
+                side: BorderSide(color: ink, width: 2.5),
               ),
               child: InkWell(
                 onTap: onTap,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.s12,
-                    vertical: 10,
+                    vertical: 14,
                   ),
                   child: Row(
                     children: <Widget>[
                       Container(
-                        width: 34,
-                        height: 34,
+                        width: 44,
+                        height: 44,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: selected ? GamePalette.onGold : colors.raised,
-                          borderRadius: BorderRadius.circular(AppRadii.rSm),
+                          color: selected
+                              ? GamePalette.onGold
+                              : GamePalette.gold,
+                          borderRadius: BorderRadius.circular(AppRadii.rControl),
+                          border: Border.all(
+                            color: GamePalette.onGold,
+                            width: 1.5,
+                          ),
                         ),
                         child: Icon(
-                          Icons.shuffle,
-                          size: 19,
-                          color: selected ? GamePalette.gold : colors.ink2,
+                          Icons.shuffle_rounded,
+                          size: 22,
+                          color: selected
+                              ? GamePalette.gold
+                              : GamePalette.onGold,
                         ),
                       ),
-                      const SizedBox(width: AppSpacing.s8),
+                      const SizedBox(width: AppSpacing.s12),
                       Expanded(
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            Text(
-                              label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.2,
-                                color: ink,
-                              ),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 2,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: <Widget>[
+                                Text(
+                                  label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: gameDisplay(
+                                    size: narrow ? 16 : 19,
+                                    color: ink,
+                                    letterSpacing: -0.3,
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: colors.accent,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    l10n.modeRecommendedBadge,
+                                    style: const TextStyle(
+                                      fontSize: 8.5,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.4,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 1),
+                            const SizedBox(height: 2),
                             FittedBox(
                               fit: BoxFit.scaleDown,
                               alignment: Alignment.centerLeft,

@@ -47,7 +47,7 @@ class SabotageScreen extends ConsumerWidget {
         mode: GameMode.photoSabotage,
         child: SafeArea(
           child: ScreenBody(
-            maxWidth: layout.isTablet ? 560 : 720,
+            maxWidth: layout.isTablet ? 700 : 720,
             child: Padding(
               padding: EdgeInsets.fromLTRB(
                 layout.pagePadding,
@@ -202,7 +202,7 @@ class _SabotageEditorState extends ConsumerState<_SabotageEditor> {
   SabotageStroke? _live;
   int _colorIndex = 0;
   int _widthIndex = 1;
-  bool _showStickers = true;
+  bool _showStickers = false;
   int? _selectedStickerIndex;
   int? _draggingStickerIndex;
   Offset _dragGrabDelta = Offset.zero;
@@ -628,12 +628,12 @@ class _SabotageEditorState extends ConsumerState<_SabotageEditor> {
               _colorIndex = index;
               _selectedStickerIndex = null;
             }),
-            onWidth: () => setState(() {
-              _widthIndex = (_widthIndex + 1) % _brushWidths.length;
+            onWidth: (index) => setState(() {
+              _widthIndex = index;
               _selectedStickerIndex = null;
             }),
-            onToggleStickers: () => setState(() {
-              _showStickers = !_showStickers;
+            onSelectTab: (stickers) => setState(() {
+              _showStickers = stickers;
             }),
             onCustomTextEmoji: () => unawaited(_openCustomTextOrEmojiDialog()),
             onAddEmoji: _addEmojiSticker,
@@ -780,7 +780,7 @@ class _Toolbar extends StatelessWidget {
     required this.partyEmojis,
     required this.onColor,
     required this.onWidth,
-    required this.onToggleStickers,
+    required this.onSelectTab,
     required this.onCustomTextEmoji,
     required this.onAddEmoji,
     required this.onAddSticker,
@@ -802,8 +802,8 @@ class _Toolbar extends StatelessWidget {
   final int swapsLeft;
   final List<String> partyEmojis;
   final ValueChanged<int> onColor;
-  final VoidCallback onWidth;
-  final VoidCallback onToggleStickers;
+  final ValueChanged<int> onWidth;
+  final ValueChanged<bool> onSelectTab;
   final VoidCallback onCustomTextEmoji;
   final ValueChanged<String> onAddEmoji;
   final ValueChanged<SabotageStickerKind> onAddSticker;
@@ -816,79 +816,37 @@ class _Toolbar extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = WhoTookColors.of(context);
     final l10n = context.l10n;
+    const curatedProps = <SabotageStickerKind>[
+      SabotageStickerKind.sunglasses,
+      SabotageStickerKind.partyHat,
+      SabotageStickerKind.crown,
+      SabotageStickerKind.mustache,
+      SabotageStickerKind.googlyEyes,
+      SabotageStickerKind.clownNose,
+      SabotageStickerKind.devilHorns,
+      SabotageStickerKind.censorBar,
+      SabotageStickerKind.heart,
+      SabotageStickerKind.halo,
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Row(
           children: <Widget>[
-            Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: <Widget>[
-                    for (var i = 0; i < sabotageColors.length; i++) ...<Widget>[
-                      if (i > 0) const SizedBox(width: 2),
-                      Semantics(
-                        button: true,
-                        selected: !stickerSelected && i == colorIndex,
-                        label: _colorLabel(l10n, i),
-                        child: Tooltip(
-                          message: _colorLabel(l10n, i),
-                          child: InkResponse(
-                            onTap: () => onColor(i),
-                            radius: 18,
-                            child: SizedBox(
-                              width: 34,
-                              height: 36,
-                              child: Center(
-                                child: AnimatedScale(
-                                  duration: const Duration(milliseconds: 120),
-                                  scale: !stickerSelected && i == colorIndex
-                                      ? 1.18
-                                      : 1,
-                                  child: Container(
-                                    width: 26,
-                                    height: 26,
-                                    decoration: BoxDecoration(
-                                      color: sabotageColors[i],
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: !stickerSelected && i == colorIndex
-                                            ? colors.accent
-                                            : colors.ink,
-                                        width: !stickerSelected && i == colorIndex
-                                            ? 3
-                                            : 2,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
+            _ModeTabPill(
+              icon: Icons.brush_rounded,
+              label: l10n.sabotageTabDraw,
+              selected: !showStickers,
+              onTap: () => onSelectTab(false),
             ),
-            const SizedBox(width: 4),
-            _ToolButton(
+            const SizedBox(width: 6),
+            _ModeTabPill(
               icon: Icons.emoji_emotions_outlined,
               label: l10n.sabotageStickers,
-              highlighted: showStickers || stickerSelected,
-              onTap: onToggleStickers,
+              selected: showStickers,
+              onTap: () => onSelectTab(true),
             ),
-            _ToolButton(
-              icon: switch (widthIndex) {
-                0 => Icons.lens_outlined,
-                1 => Icons.circle,
-                _ => Icons.adjust,
-              },
-              label: l10n.sabotageBrushSize,
-              onTap: onWidth,
-            ),
+            const Spacer(),
             _ToolButton(
               icon: Icons.undo,
               label: l10n.sabotageUndo,
@@ -901,8 +859,113 @@ class _Toolbar extends StatelessWidget {
             ),
           ],
         ),
-        if (showStickers) ...<Widget>[
-          const SizedBox(height: 5),
+        const SizedBox(height: 6),
+        if (!showStickers)
+          SizedBox(
+            height: 44,
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: <Widget>[
+                        for (var i = 0; i < sabotageColors.length; i++) ...<Widget>[
+                          if (i > 0) const SizedBox(width: 3),
+                          Semantics(
+                            button: true,
+                            selected: !stickerSelected && i == colorIndex,
+                            label: _colorLabel(l10n, i),
+                            child: Tooltip(
+                              message: _colorLabel(l10n, i),
+                              child: InkResponse(
+                                onTap: () => onColor(i),
+                                radius: 19,
+                                child: SizedBox(
+                                  width: 34,
+                                  height: 40,
+                                  child: Center(
+                                    child: AnimatedScale(
+                                      duration: const Duration(milliseconds: 120),
+                                      scale: !stickerSelected && i == colorIndex
+                                          ? 1.16
+                                          : 1,
+                                      child: Container(
+                                        width: 28,
+                                        height: 28,
+                                        decoration: BoxDecoration(
+                                          color: sabotageColors[i],
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: !stickerSelected && i == colorIndex
+                                                ? colors.accent
+                                                : colors.ink,
+                                            width: !stickerSelected && i == colorIndex
+                                                ? 3
+                                                : 2,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: colors.card,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: colors.hairline),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      for (var sizeIdx = 0; sizeIdx < 3; sizeIdx++)
+                        Semantics(
+                          button: true,
+                          selected: widthIndex == sizeIdx,
+                          label: l10n.sabotageBrushSize,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(999),
+                            onTap: () => onWidth(sizeIdx),
+                            child: Container(
+                              width: 28,
+                              height: 28,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: widthIndex == sizeIdx
+                                    ? colors.ink
+                                    : Colors.transparent,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Container(
+                                width: <double>[6, 10, 15][sizeIdx],
+                                height: <double>[6, 10, 15][sizeIdx],
+                                decoration: BoxDecoration(
+                                  color: widthIndex == sizeIdx
+                                      ? colors.bg
+                                      : colors.ink,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
           SizedBox(
             height: 44,
             child: ListView(
@@ -913,6 +976,15 @@ class _Toolbar extends StatelessWidget {
                   onTap: onCustomTextEmoji,
                 ),
                 const SizedBox(width: 6),
+                for (final kind in curatedProps) ...<Widget>[
+                  _StickerTrayButton(
+                    kind: kind,
+                    label: _stickerLabel(l10n, kind),
+                    highlighted: selectedSticker?.kind == kind,
+                    onTap: () => onAddSticker(kind),
+                  ),
+                  const SizedBox(width: 6),
+                ],
                 for (final emoji in partyEmojis) ...<Widget>[
                   _EmojiTrayButton(
                     emoji: emoji,
@@ -923,24 +995,10 @@ class _Toolbar extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                 ],
-                for (final kind in SabotageStickerKind.values.where(
-                  (k) =>
-                      k != SabotageStickerKind.emoji &&
-                      k != SabotageStickerKind.speechBubble,
-                )) ...<Widget>[
-                  _StickerTrayButton(
-                    kind: kind,
-                    label: _stickerLabel(l10n, kind),
-                    highlighted: selectedSticker?.kind == kind,
-                    onTap: () => onAddSticker(kind),
-                  ),
-                  const SizedBox(width: 6),
-                ],
               ],
             ),
           ),
-        ],
-        const SizedBox(height: 5),
+        const SizedBox(height: 6),
         Row(
           children: <Widget>[
             if (swapsLeft > 0) ...<Widget>[
@@ -1146,18 +1204,77 @@ String _sabotagePrompt(AppLocalizations l10n, int index) => switch (index % 8) {
   _ => l10n.sabotagePrompt8,
 };
 
+class _ModeTabPill extends StatelessWidget {
+  const _ModeTabPill({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = WhoTookColors.of(context);
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? colors.ink : colors.card,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(999),
+          child: Container(
+            height: 40,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: selected ? colors.ink : colors.hairline,
+                width: 2,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Icon(
+                  icon,
+                  size: 16,
+                  color: selected ? colors.bg : colors.ink,
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: selected ? colors.bg : colors.ink,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ToolButton extends StatelessWidget {
   const _ToolButton({
     required this.icon,
     required this.label,
     required this.onTap,
-    this.highlighted = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
-  final bool highlighted;
 
   @override
   Widget build(BuildContext context) {
@@ -1172,20 +1289,10 @@ class _ToolButton extends StatelessWidget {
         width: 30,
         height: 30,
         alignment: Alignment.center,
-        decoration: highlighted
-            ? BoxDecoration(
-                color: colors.ink,
-                borderRadius: BorderRadius.circular(AppRadii.rSm),
-              )
-            : null,
         child: Icon(
           icon,
           size: 20,
-          color: onTap == null
-              ? colors.ink3
-              : highlighted
-              ? colors.card
-              : colors.ink,
+          color: onTap == null ? colors.ink3 : colors.ink,
         ),
       ),
     );

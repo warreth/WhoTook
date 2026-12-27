@@ -301,6 +301,8 @@ void main() {
     );
     await tester.pumpWidget(_wrap(child: const SabotageScreen(), state: state));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Plakkers'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Tekst / Emoji'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Wie doet dit?!');

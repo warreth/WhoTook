@@ -233,7 +233,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeFooter.
   ///
   /// In en, this message translates to:
-  /// **'Same room, same Wi-Fi. Photos stay between players.'**
+  /// **'Free, open source & private · Made in Europe'**
   String get homeFooter;
 
   /// No description provided for @lastRoom.
@@ -1393,18 +1393,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close demo'**
   String get closeDemo;
-
-  /// No description provided for @tryDemo.
-  ///
-  /// In en, this message translates to:
-  /// **'Try the demo'**
-  String get tryDemo;
-
-  /// No description provided for @tryDemoBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Play the real game with three bots and twelve bundled photos.'**
-  String get tryDemoBody;
 
   /// No description provided for @demoIntroTitle.
   ///
@@ -4020,6 +4008,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Use self-hosted relay'**
   String get firewallSelfHostAction;
+
+  /// No description provided for @modeRecommendedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'RECOMMENDED'**
+  String get modeRecommendedBadge;
+
+  /// No description provided for @supportDevelopment.
+  ///
+  /// In en, this message translates to:
+  /// **'Support WhoTook'**
+  String get supportDevelopment;
+
+  /// No description provided for @supportDevelopmentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sponsor on GitHub · 100% optional'**
+  String get supportDevelopmentBody;
+
+  /// No description provided for @sabotageTabDraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw'**
+  String get sabotageTabDraw;
 }
 
 class _AppLocalizationsDelegate

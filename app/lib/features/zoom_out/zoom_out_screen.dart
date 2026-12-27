@@ -46,7 +46,7 @@ class _ZoomOutScreenState extends ConsumerState<ZoomOutScreen> {
         mode: GameMode.zoomOut,
         child: SafeArea(
           child: ScreenBody(
-            maxWidth: layout.isTablet ? 560 : 720,
+            maxWidth: layout.isTablet ? 740 : 720,
             child: Padding(
               padding: EdgeInsets.fromLTRB(
                 layout.pagePadding,

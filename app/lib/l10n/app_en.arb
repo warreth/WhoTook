@@ -22,7 +22,7 @@
   "hostAGameSubtitle": "Pick the mode, rounds and pace",
   "joinAGame": "Join a game",
   "joinAGameSubtitle": "Scan the host's QR code",
-  "homeFooter": "Same room, same Wi-Fi. Photos stay between players.",
+  "homeFooter": "Free, open source & private · Made in Europe",
   "lastRoom": "Last room",
   "roomLabel": "Room {roomId}",
   "@roomLabel": {
@@ -465,8 +465,6 @@
   "approve": "Approve",
   "reviewDemo": "Game demo",
   "closeDemo": "Close demo",
-  "tryDemo": "Try the demo",
-  "tryDemoBody": "Play the real game with three bots and twelve bundled photos.",
   "demoIntroTitle": "A real game, without the setup",
   "demoIntroBody": "This demo runs the same host, rules and screens as a live room. Three bots join with twelve bundled photos. Your gallery, camera and network are not used.",
   "demoIntroNotice": "Everything here is simulated. Nothing leaves this phone.",
@@ -1303,5 +1301,9 @@
   "creationShareFailed": "Could not share the image.",
   "firewallGlobalQuotaTitle": "Online relay limit reached",
   "firewallGlobalQuotaBody": "The free shared relay reached its capacity cap for now. Play unlimited for free on the same Wi-Fi or hotspot, or use a self-hosted relay.",
-  "firewallSelfHostAction": "Use self-hosted relay"
+  "firewallSelfHostAction": "Use self-hosted relay",
+  "modeRecommendedBadge": "RECOMMENDED",
+  "supportDevelopment": "Support WhoTook",
+  "supportDevelopmentBody": "Sponsor on GitHub · 100% optional",
+  "sabotageTabDraw": "Draw"
 }

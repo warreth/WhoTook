@@ -4,18 +4,25 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:whotook/core/distribution.dart';
 import 'package:whotook/core/models/models.dart';
 import 'package:whotook/core/storage/last_room_repository.dart';
 import 'package:whotook/core/storage/settings_repository.dart';
 import 'package:whotook/core/theme/whotook_theme.dart';
+import 'package:whotook/features/photo_sabotage/sabotage_screen.dart';
 import 'package:whotook/l10n/l10n.dart';
 import 'package:whotook/state/match_coordinator.dart';
 import 'package:whotook/state/providers.dart';
 import 'package:whotook/transport/game_transport.dart';
 import 'package:whotook/transport/hybrid_connector.dart';
+import 'package:whotook/transport/webrtc_transport.dart';
 import 'package:whotook/ui/match_root.dart';
+import 'package:whotook/ui/screens/home_screen.dart';
+import 'package:whotook/ui/screens/setup/mode_setup_screen.dart';
 import 'package:whotook/ui/widgets/firewall_prompt.dart';
 import 'package:whotook/ui/widgets/safety_controls.dart';
 
@@ -259,6 +266,136 @@ void main() {
       );
       expect(Uint8List(0), isEmpty);
     });
+
+    test('SignalingIceClient treats HTTP 429 as STUN-only rate_limited config',
+        () async {
+      final retryAt = '2026-12-28T00:00:00.000Z';
+      final client = SignalingIceClient(
+        signalingUrl: 'wss://signal.example.test',
+        httpClient: MockClient((request) async {
+          return http.Response(
+            '{"turnAllowed":false,"reason":"DAILY_TURN_LIMIT_REACHED",'
+            '"dailyLimit":3,"usedToday":3,"retryAtUtc":"$retryAt"}',
+            429,
+            headers: const <String, String>{'content-type': 'application/json'},
+          );
+        }),
+      );
+
+      final config = await client.fetch(roomId: 'room1', token: 'tok1');
+      expect(config.turnAllowed, isFalse);
+      expect(config.reason, 'DAILY_TURN_LIMIT_REACHED');
+      expect(config.dailyLimit, 3);
+      expect(config.usedToday, 3);
+      expect(config.retryAtUtc, DateTime.parse(retryAt));
+      expect(config.iceServers, hasLength(1));
+      expect(config.iceServers.first.urls, contains(kDefaultStunServer));
+    });
+
+    test('AppDistribution keeps Sponsors direct-only on iOS and Android store builds',
+        () {
+      expect(
+        resolveAppDistribution(
+          ffoss: false,
+          directFlag: false,
+          web: false,
+          platform: TargetPlatform.iOS,
+          receiptEnvironment: 'app_store',
+        ),
+        AppDistribution.store,
+      );
+      expect(
+        resolveAppDistribution(
+          ffoss: false,
+          directFlag: false,
+          web: false,
+          platform: TargetPlatform.android,
+        ),
+        AppDistribution.store,
+      );
+      expect(
+        resolveAppDistribution(
+          ffoss: true,
+          directFlag: false,
+          web: false,
+          platform: TargetPlatform.android,
+        ),
+        AppDistribution.direct,
+      );
+    });
+
+    testWidgets(
+      'HomeScreen, ModeSetupScreen, and SabotageScreen fit 320x568 with no demo button',
+      (tester) async {
+        final view = tester.view;
+        view.physicalSize = const Size(320, 568);
+        view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          view.resetPhysicalSize();
+          view.resetDevicePixelRatio();
+        });
+
+        final coordinator = _makeCoordinator('small');
+        addTearDown(coordinator.dispose);
+
+        Future<void> pumpScreen(Widget child, MatchUiState state) async {
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: [
+                appSettingsProvider.overrideWith(
+                  () => _FixedSettings(
+                    const AppSettings(
+                      nickname: 'Bram',
+                      onboardingCompleted: true,
+                    ),
+                  ),
+                ),
+                photoLibraryProvider.overrideWithValue(TestPhotoLibrary()),
+                matchCoordinatorProvider.overrideWithValue(coordinator),
+                matchStateProvider.overrideWith(
+                  (ref) => Stream<MatchUiState>.value(state),
+                ),
+              ],
+              child: MaterialApp(
+                locale: const Locale('en'),
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                theme: buildWhoTookTheme(Brightness.light),
+                home: child,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+        }
+
+        await pumpScreen(const HomeScreen(), const MatchUiState());
+        expect(find.text('Try the demo'), findsNothing);
+        expect(find.text('Probeer de demo'), findsNothing);
+        expect(tester.takeException(), isNull);
+
+        await pumpScreen(
+          const ModeSetupScreen(),
+          const MatchUiState(
+            isHosting: true,
+            config: MatchConfig(mode: GameMode.mixedParty),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+
+        await pumpScreen(
+          const SabotageScreen(),
+          const MatchUiState(
+            isHosting: true,
+            phase: RoundPhase.captionWriting,
+            activeMode: GameMode.photoSabotage,
+            currentRound: 1,
+            totalRounds: 5,
+            config: MatchConfig(mode: GameMode.photoSabotage),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }
 

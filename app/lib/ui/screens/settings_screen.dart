@@ -7,6 +7,7 @@ import 'package:photo_manager/photo_manager.dart';
 import '../../core/audio/game_audio_service.dart';
 import '../../core/avatars.dart';
 import '../../core/constants.dart';
+import '../../core/distribution.dart';
 import '../../core/links.dart';
 import '../../core/media/photo_service.dart';
 import '../../core/models/models.dart';
@@ -37,6 +38,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   String? _pendingName;
   List<AlbumSummary>? _albums;
   bool _albumError = false;
+  int _aboutTaps = 0;
 
   @override
   void initState() {
@@ -158,28 +160,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 onChanged: _onNameChanged,
                 onSubmitted: (value) => unawaited(_saveName(value)),
-              ),
-              const SizedBox(height: AppSpacing.s16),
-              SectionLabel(l10n.reviewDemo),
-              SurfaceCard(
-                padding: EdgeInsets.zero,
-                child: ListTile(
-                  minTileHeight: 60,
-                  leading: const Icon(Icons.smart_toy_outlined, size: 20),
-                  title: Text(
-                    l10n.tryDemo,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  subtitle: Text(
-                    l10n.tryDemoBody,
-                    style: TextStyle(fontSize: 12, color: colors.ink2),
-                  ),
-                  trailing: const Icon(Icons.chevron_right, size: 18),
-                  onTap: _openDemo,
-                ),
               ),
               const SizedBox(height: AppSpacing.s24),
               SectionLabel(l10n.avatar),
@@ -540,6 +520,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       onTap: () =>
                           unawaited(openExternal(context, kPrivacyUrl)),
                     ),
+                    if (isDirectBuild) ...<Widget>[
+                      Divider(height: 1, color: colors.hairline),
+                      ListTile(
+                        minTileHeight: 56,
+                        leading: Icon(
+                          Icons.favorite_outline,
+                          size: 20,
+                          color: colors.accent,
+                        ),
+                        title: Text(
+                          l10n.supportDevelopment,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: Text(
+                          l10n.supportDevelopmentBody,
+                          style: TextStyle(fontSize: 12, color: colors.ink2),
+                        ),
+                        trailing: const Icon(Icons.open_in_new, size: 16),
+                        onTap: () =>
+                            unawaited(openExternal(context, kSponsorsUrl)),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -556,9 +561,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ),
               const SizedBox(height: AppSpacing.s8),
-              Text(
-                l10n.trademark,
-                style: TextStyle(fontSize: 12, color: colors.ink3, height: 1.4),
+              GestureDetector(
+                onTap: () {
+                  _aboutTaps += 1;
+                  if (_aboutTaps >= 7) {
+                    _aboutTaps = 0;
+                    _openDemo();
+                  }
+                },
+                child: Text(
+                  l10n.trademark,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: colors.ink3,
+                    height: 1.4,
+                  ),
+                ),
               ),
             ],
           ),

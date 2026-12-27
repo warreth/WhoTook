@@ -140,7 +140,7 @@ class _MemeScreenState extends ConsumerState<MemeScreen> {
             mode: GameMode.makeItMeme,
             child: SafeArea(
               child: ScreenBody(
-                maxWidth: layout.isTablet ? 560 : 720,
+                maxWidth: layout.isTablet ? 700 : 720,
                 child: switch (state.phase) {
                   RoundPhase.captionVoting => _MemeVoting(
                     state: state,

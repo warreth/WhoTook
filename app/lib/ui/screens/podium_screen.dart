@@ -54,7 +54,7 @@ class PodiumScreen extends ConsumerWidget {
                 child: Center(
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
-                      maxWidth: layout.isTablet ? 560 : 720,
+                      maxWidth: layout.isTablet ? 740 : 720,
                     ),
                     child: ListView(
                       padding: EdgeInsets.fromLTRB(

@@ -2028,6 +2028,16 @@ class MatchCoordinator {
             ),
           );
           await _broadcastLobby();
+          if (_state.roomThemeId != kDefaultRoomThemeId) {
+            await _hostTransport?.sendToClient(
+              clientId,
+              WireMessage(
+                type: WireType.roomTheme,
+                seq: _nextSeq(),
+                payload: <String, dynamic>{'themeId': _state.roomThemeId},
+              ),
+            );
+          }
           await _hostTransport?.sendToClient(
             clientId,
             WireMessage(
@@ -2094,6 +2104,16 @@ class MatchCoordinator {
               },
             ),
           );
+          if (_state.roomThemeId != kDefaultRoomThemeId) {
+            await _hostTransport?.sendToClient(
+              clientId,
+              WireMessage(
+                type: WireType.roomTheme,
+                seq: _nextSeq(),
+                payload: <String, dynamic>{'themeId': _state.roomThemeId},
+              ),
+            );
+          }
           await _hostTransport?.sendToClient(
             clientId,
             WireMessage(
@@ -4820,6 +4840,10 @@ class MatchCoordinator {
       return;
     }
 
+    await _cancelClientSubs();
+    final previousClient = _clientTransport;
+    _clientTransport = null;
+    await previousClient?.close();
     _clientTransport = transport;
     _bindClient(transport);
     // Enter the room before the handshake so a refusal can reset this state
@@ -5361,6 +5385,7 @@ class MatchCoordinator {
           reconnecting: false,
           migratingHost: false,
           reconnectSecondsLeft: 0,
+          connectionMode: transport.mode,
           hostMigratedNotice: migratedHostName != null
               ? _l10n.hostMigratedNotice(migratedHostName)
               : _state.hostMigratedNotice,

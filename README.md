@@ -1,6 +1,6 @@
 # WhoTook
 
-A party game for your camera roll. One phone starts a room, everyone joins with a
+A free, open-source, private party game made in Europe for your camera roll. One phone starts a room, everyone joins with a
 QR code, and the table guesses photos, zooms out on clues, makes memes from each
 other's camera rolls, and sabotages photos. Choose an avatar, play in English or
 Nederlands, and rejoin your last room after a restart.
@@ -40,7 +40,7 @@ Nederlands, and rejoin your last room after a restart.
 3. **Guess, zoom out, meme or sabotage.** Classic asks who took it. Zoom-Out starts on one detail and zooms out. Make It Meme gives you a friend's photo, seven templates and five swaps every round. Foto-Sabotage hands you markers and stickers. If a connection drops, the phone reconnects to the same room and picks up the round.
 4. **Crown a winner.** The podium shows the top memes and sabotages, hands out awards and saves the best creations. Play five more rounds, head back to the lobby to change the game or add players, or skip a stuck round from the host menu.
 
-Two to twelve players. Completely free. No accounts, no ads, no analytics.
+Two to twelve players. Completely free, open source (AGPLv3), private, and made in Europe. No accounts, no ads, no analytics.
 
 ## Privacy
 
@@ -73,3 +73,6 @@ The code is [AGPLv3](LICENSE). The **WhoTook** name and the viewfinder logo are
 trademarks: forks are welcome, but a distributed fork needs its own name and
 icon. See [TRADEMARK.md](TRADEMARK.md). Issues and pull requests are welcome at
 [github.com/warreth/WhoTook](https://github.com/warreth/WhoTook).
+
+If you enjoy WhoTook and want to help keep the free public relay running, you can
+[support WhoTook on GitHub Sponsors](https://github.com/sponsors/warreth) (100% optional).
