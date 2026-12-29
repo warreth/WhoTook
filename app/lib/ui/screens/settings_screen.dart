@@ -11,7 +11,9 @@ import '../../core/distribution.dart';
 import '../../core/links.dart';
 import '../../core/media/photo_service.dart';
 import '../../core/models/models.dart';
+import '../../core/storage/profile_stats_service.dart';
 import '../../core/theme/whotook_theme.dart';
+import '../widgets/game_widgets.dart';
 import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
 import '../widgets/avatar_editor.dart';
@@ -177,6 +179,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ),
               const SizedBox(height: AppSpacing.s24),
+              const _ProfileStatsCard(),
+              const SizedBox(height: AppSpacing.s24),
               SectionLabel(l10n.theme),
               SurfaceCard(
                 padding: EdgeInsets.zero,
@@ -278,6 +282,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ),
                       subtitle: Text(
                         l10n.memeHapticsBody,
+                        style: TextStyle(fontSize: 12, color: colors.ink2),
+                      ),
+                    ),
+                    Divider(height: 1, color: colors.hairline),
+                    SwitchListTile(
+                      value: settings?.enhancedAnimations ?? true,
+                      onChanged: (value) => unawaited(
+                        _settings.apply(
+                          (current) =>
+                              current.copyWith(enhancedAnimations: value),
+                        ),
+                      ),
+                      title: Text(
+                        l10n.betterAnimations,
+                        style: const TextStyle(fontSize: 14),
+                      ),
+                      subtitle: Text(
+                        l10n.betterAnimationsBody,
                         style: TextStyle(fontSize: 12, color: colors.ink2),
                       ),
                     ),
@@ -581,6 +603,176 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _ProfileStatsCard extends StatefulWidget {
+  const _ProfileStatsCard();
+
+  @override
+  State<_ProfileStatsCard> createState() => _ProfileStatsCardState();
+}
+
+class _ProfileStatsCardState extends State<_ProfileStatsCard> {
+  ProfileStats? _stats;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    final loaded = await ProfileStatsService.instance.load();
+    if (!mounted) return;
+    setState(() => _stats = loaded);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = WhoTookColors.of(context);
+    final l10n = context.l10n;
+    final stats = _stats ?? const ProfileStats();
+    final fastest = stats.fastestGuessMs == null
+        ? '—'
+        : '${(stats.fastestGuessMs! / 1000).toStringAsFixed(1)}s';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        SectionLabel(l10n.profileStatsTitle),
+        SurfaceCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: _StatPill(
+                      label: l10n.statGames,
+                      value: '${stats.gamesPlayed}',
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.s8),
+                  Expanded(
+                    child: _StatPill(
+                      label: l10n.statWins,
+                      value: '${stats.wins}',
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.s8),
+                  Expanded(
+                    child: _StatPill(
+                      label: l10n.statFastest,
+                      value: fastest,
+                    ),
+                  ),
+                ],
+              ),
+              if (stats.bestScore > 0 || stats.longestStreak >= 2) ...<Widget>[
+                const SizedBox(height: AppSpacing.s8),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: _StatPill(
+                        label: l10n.statBestScore,
+                        value: '${stats.bestScore}',
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.s8),
+                    Expanded(
+                      child: _StatPill(
+                        label: l10n.longestStreak,
+                        value: l10n.awardStreak(stats.longestStreak),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+              if (stats.unlockedBadges.isNotEmpty) ...<Widget>[
+                const SizedBox(height: AppSpacing.s12),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: <Widget>[
+                    for (final badge in stats.unlockedBadges.toList()..sort())
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: GamePalette.gold.withValues(alpha: 0.25),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: GamePalette.goldInk,
+                            width: 1.2,
+                          ),
+                        ),
+                        child: Text(
+                          switch (badge) {
+                            'champion' => l10n.champion,
+                            'quickestDraw' => l10n.quickestDraw,
+                            'unstoppable' => l10n.longestStreak,
+                            'masterOfMystery' => l10n.masterOfMystery,
+                            'paparazzi' => l10n.paparazzi,
+                            'smoothPlanter' => l10n.smoothPlanter,
+                            'crowdFavorite' => l10n.crowdFavorite,
+                            _ => badge,
+                          },
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: colors.ink,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _StatPill extends StatelessWidget {
+  const _StatPill({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = WhoTookColors.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      decoration: BoxDecoration(
+        color: colors.raised,
+        borderRadius: BorderRadius.circular(AppRadii.rControl),
+      ),
+      child: Column(
+        children: <Widget>[
+          Text(
+            value,
+            style: TextStyle(
+              fontFamily: 'JetBrainsMono',
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: colors.ink,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 10.5, color: colors.ink2),
+          ),
+        ],
       ),
     );
   }

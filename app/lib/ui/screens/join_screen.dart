@@ -6,6 +6,8 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../core/theme/whotook_theme.dart';
 import '../../l10n/l10n.dart';
+import '../../state/match_coordinator.dart';
+import '../../state/providers.dart';
 import '../widgets/common.dart';
 import 'join_confirm_screen.dart';
 
@@ -44,9 +46,31 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
     });
     await _controller.stop();
     if (!mounted) return;
+    var resolved = trimmed;
+    final looksLikeCode =
+        !trimmed.contains('://') &&
+        !trimmed.contains('#') &&
+        RegExp(r'^[A-Za-z0-9]{4,8}$').hasMatch(trimmed);
+    if (looksLikeCode) {
+      final settings = ref.read(appSettingsProvider).value;
+      final found = await MatchCoordinator.resolveManualRoomCode(
+        trimmed,
+        signalingUrl: settings?.customSignalingUrl,
+      );
+      if (!mounted) return;
+      if (found == null) {
+        setState(() {
+          _busy = false;
+          _error = context.l10n.roomCodeNotFound;
+        });
+        await _controller.start();
+        return;
+      }
+      resolved = found;
+    }
     final joined = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
-        builder: (_) => JoinConfirmScreen(invite: trimmed),
+        builder: (_) => JoinConfirmScreen(invite: resolved),
       ),
     );
     if (!mounted) return;
@@ -134,9 +158,11 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
                   ],
                   TextField(
                     controller: _paste,
+                    textCapitalization: TextCapitalization.characters,
                     style: const TextStyle(fontSize: 14),
                     decoration: InputDecoration(
-                      labelText: context.l10n.pasteInvite,
+                      labelText: context.l10n.pasteInviteOrCode,
+                      hintText: context.l10n.pasteInviteOrCodeHint,
                       isDense: true,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(AppRadii.rControl),

@@ -947,6 +947,7 @@ class AppSettings {
     this.soundEnabled = true,
     this.musicEnabled = true,
     this.hapticsEnabled = true,
+    this.enhancedAnimations = true,
     this.customSignalingUrl,
     this.customTurnUrl,
     this.customTurnUsername,
@@ -968,6 +969,7 @@ class AppSettings {
   final bool soundEnabled;
   final bool musicEnabled;
   final bool hapticsEnabled;
+  final bool enhancedAnimations;
   final String? customSignalingUrl;
   final String? customTurnUrl;
   final String? customTurnUsername;
@@ -991,6 +993,7 @@ class AppSettings {
     bool? soundEnabled,
     bool? musicEnabled,
     bool? hapticsEnabled,
+    bool? enhancedAnimations,
     bool clearAvatarPhoto = false,
     String? customSignalingUrl,
     String? customTurnUrl,
@@ -1011,6 +1014,7 @@ class AppSettings {
     soundEnabled: soundEnabled ?? this.soundEnabled,
     musicEnabled: musicEnabled ?? this.musicEnabled,
     hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
+    enhancedAnimations: enhancedAnimations ?? this.enhancedAnimations,
     customSignalingUrl: clearCustomSignalingUrl
         ? null
         : (customSignalingUrl ?? this.customSignalingUrl),
@@ -1036,6 +1040,7 @@ class AppSettings {
     'soundEnabled': soundEnabled,
     'musicEnabled': musicEnabled,
     'hapticsEnabled': hapticsEnabled,
+    'enhancedAnimations': enhancedAnimations,
     'customSignalingUrl': customSignalingUrl,
     'customTurnUrl': customTurnUrl,
     'customTurnUsername': customTurnUsername,
@@ -1068,6 +1073,7 @@ class AppSettings {
     soundEnabled: (json['soundEnabled'] as bool?) ?? true,
     musicEnabled: (json['musicEnabled'] as bool?) ?? true,
     hapticsEnabled: (json['hapticsEnabled'] as bool?) ?? true,
+    enhancedAnimations: (json['enhancedAnimations'] as bool?) ?? true,
     customSignalingUrl: json['customSignalingUrl'] as String?,
     customTurnUrl: json['customTurnUrl'] as String?,
     customTurnUsername: json['customTurnUsername'] as String?,

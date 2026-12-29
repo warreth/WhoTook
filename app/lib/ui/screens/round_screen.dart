@@ -16,6 +16,7 @@ import '../widgets/common.dart';
 import '../widgets/game_background.dart';
 import '../widgets/game_widgets.dart';
 import '../widgets/host_controls.dart';
+import '../widgets/loading_tip_card.dart';
 import '../widgets/mode_picker.dart';
 import '../widgets/ranked_standings_card.dart';
 import '../widgets/safety_controls.dart';
@@ -317,6 +318,8 @@ class _CountdownView extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13, color: colors.ink2, height: 1.4),
               ),
+              const SizedBox(height: AppSpacing.s16),
+              const LoadingTipCard(),
             ],
           ),
         ),
@@ -415,11 +418,11 @@ class _Photo extends StatelessWidget {
       return const PhotoShimmer();
     }
     return ColoredBox(
-      color: colors.ink,
+      color: colors.raised,
       child: GamePhoto(
         bytes: data,
         photoId: photoId,
-        fit: isPanorama ? BoxFit.contain : BoxFit.cover,
+        fit: BoxFit.contain,
       ),
     );
   }

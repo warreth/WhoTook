@@ -11,6 +11,7 @@ import '../../l10n/l10n.dart';
 import '../../state/providers.dart';
 import '../widgets/avatar_editor.dart';
 import '../widgets/common.dart';
+import '../widgets/loading_tip_card.dart';
 
 /// The identity checkpoint between scanning and joining. It is also the place
 /// to change the name or avatar without opening Settings.
@@ -155,7 +156,9 @@ class _JoinConfirmScreenState extends ConsumerState<JoinConfirmScreen> {
                     icon: Icons.error_outline,
                   ),
                 ],
-                const SizedBox(height: AppSpacing.s24),
+                const SizedBox(height: AppSpacing.s16),
+                const LoadingTipCard(),
+                const SizedBox(height: AppSpacing.s16),
                 PrimaryButton(
                   label: _busy
                       ? context.l10n.joining

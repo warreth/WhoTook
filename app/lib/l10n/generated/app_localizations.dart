@@ -398,12 +398,6 @@ abstract class AppLocalizations {
   /// **'Connecting to the host'**
   String get connectingToHost;
 
-  /// No description provided for @pasteInvite.
-  ///
-  /// In en, this message translates to:
-  /// **'Or paste an invite link'**
-  String get pasteInvite;
-
   /// No description provided for @useThisLink.
   ///
   /// In en, this message translates to:
@@ -3970,20 +3964,14 @@ abstract class AppLocalizations {
   /// No description provided for @tapToUnblockHint.
   ///
   /// In en, this message translates to:
-  /// **'Tap to unhide or unblock'**
+  /// **'Tap to show temporarily'**
   String get tapToUnblockHint;
 
-  /// No description provided for @unblockInGameBody.
+  /// No description provided for @shownTemporarilyHint.
   ///
   /// In en, this message translates to:
-  /// **'Show photos from {name} again and remove them from your blocked list?'**
-  String unblockInGameBody(Object name);
-
-  /// No description provided for @unblockPhotoBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Show this photo again?'**
-  String get unblockPhotoBody;
+  /// **'Shown temporarily. Manage blocked players in the ⋮ menu.'**
+  String get shownTemporarilyHint;
 
   /// No description provided for @reportHonestPrivacyNote.
   ///
@@ -4051,29 +4039,11 @@ abstract class AppLocalizations {
   /// **'Only the host can change the room theme.'**
   String get roomThemeHostOnlyHint;
 
-  /// No description provided for @connectionSheetTitle.
+  /// No description provided for @relayGamesLeftShort.
   ///
   /// In en, this message translates to:
-  /// **'Connection & free relay'**
-  String get connectionSheetTitle;
-
-  /// No description provided for @connectionTurnWarning.
-  ///
-  /// In en, this message translates to:
-  /// **'Playing through the free public TURN relay (slower than Wi-Fi). For unlimited speed, join the same Wi-Fi or one phone\'s hotspot.'**
-  String get connectionTurnWarning;
-
-  /// No description provided for @connectionLocalFastNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Direct connection: lowest latency, best photo quality, and no daily limit.'**
-  String get connectionLocalFastNote;
-
-  /// No description provided for @connectionAllowanceTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Free limits'**
-  String get connectionAllowanceTitle;
+  /// **'online games left today · resets 00:00 UTC'**
+  String get relayGamesLeftShort;
 
   /// No description provided for @connectionWifiUnlimited.
   ///
@@ -4084,32 +4054,14 @@ abstract class AppLocalizations {
   /// No description provided for @connectionCustomTurnNote.
   ///
   /// In en, this message translates to:
-  /// **'Using your own self-hosted TURN server (no shared quota).'**
+  /// **'Using your own self-hosted relay server.'**
   String get connectionCustomTurnNote;
-
-  /// No description provided for @connectionTurnRemaining.
-  ///
-  /// In en, this message translates to:
-  /// **'Public online relay: {remaining} of {limit} games left today (resets 00:00 UTC).'**
-  String connectionTurnRemaining(Object limit, Object remaining);
-
-  /// No description provided for @connectionPlayersTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Players in this room'**
-  String get connectionPlayersTitle;
 
   /// No description provided for @airplaneHotspotTip.
   ///
   /// In en, this message translates to:
   /// **'Flying or on holiday? Turn on one phone\'s personal hotspot (no 4G/Wi-Fi needed) and play unlimited offline.'**
   String get airplaneHotspotTip;
-
-  /// No description provided for @badgeWifi.
-  ///
-  /// In en, this message translates to:
-  /// **'Wi-Fi'**
-  String get badgeWifi;
 
   /// No description provided for @badgeP2p.
   ///
@@ -4120,7 +4072,7 @@ abstract class AppLocalizations {
   /// No description provided for @badgeTurn.
   ///
   /// In en, this message translates to:
-  /// **'TURN'**
+  /// **'Relay'**
   String get badgeTurn;
 
   /// No description provided for @reviewPromptTitle.
@@ -4146,6 +4098,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not now'**
   String get notNow;
+
+  /// No description provided for @betterAnimations.
+  ///
+  /// In en, this message translates to:
+  /// **'Better animations'**
+  String get betterAnimations;
+
+  /// No description provided for @betterAnimationsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Falling snow, glowing lights & animated room themes.'**
+  String get betterAnimationsBody;
+
+  /// No description provided for @pasteInviteOrCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Room code or invite link'**
+  String get pasteInviteOrCode;
+
+  /// No description provided for @pasteInviteOrCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. K7M9P4 or https://...'**
+  String get pasteInviteOrCodeHint;
+
+  /// No description provided for @roomCodeNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Room code not found. Check the code or scan the QR.'**
+  String get roomCodeNotFound;
+
+  /// No description provided for @awardFooledCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} fooled'**
+  String awardFooledCount(Object count);
+
+  /// No description provided for @awardShotsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} shots'**
+  String awardShotsCount(Object count);
+
+  /// No description provided for @awardVotesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} votes'**
+  String awardVotesCount(Object count);
+
+  /// No description provided for @awardStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}× streak'**
+  String awardStreak(Object count);
+
+  /// No description provided for @profileStatsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your stats & badges'**
+  String get profileStatsTitle;
+
+  /// No description provided for @statGames.
+  ///
+  /// In en, this message translates to:
+  /// **'Games'**
+  String get statGames;
+
+  /// No description provided for @statWins.
+  ///
+  /// In en, this message translates to:
+  /// **'Wins'**
+  String get statWins;
+
+  /// No description provided for @statFastest.
+  ///
+  /// In en, this message translates to:
+  /// **'Fastest'**
+  String get statFastest;
+
+  /// No description provided for @statBestScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Best score'**
+  String get statBestScore;
+
+  /// No description provided for @tipAirplaneHotspot.
+  ///
+  /// In en, this message translates to:
+  /// **'Tip: On a plane or holiday? Turn on one phone\'s hotspot (no 4G/Wi-Fi needed) and play unlimited offline.'**
+  String get tipAirplaneHotspot;
+
+  /// No description provided for @tipSameWifiFast.
+  ///
+  /// In en, this message translates to:
+  /// **'Tip: Joining the same Wi-Fi is fastest and has zero daily limits.'**
+  String get tipSameWifiFast;
+
+  /// No description provided for @tipTapToZoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Did you know? Tap any photo during a round to inspect it full screen.'**
+  String get tipTapToZoom;
+
+  /// No description provided for @tipFinalRoundDouble.
+  ///
+  /// In en, this message translates to:
+  /// **'Did you know? In games of 5+ rounds, the final round pays double points.'**
+  String get tipFinalRoundDouble;
+
+  /// No description provided for @tipHoldToCompare.
+  ///
+  /// In en, this message translates to:
+  /// **'Tip: In Foto-Sabotage, press and hold the photo to compare with the original.'**
+  String get tipHoldToCompare;
+
+  /// No description provided for @tipSeasonalThemes.
+  ///
+  /// In en, this message translates to:
+  /// **'Did you know? Themes change automatically for Winter, Halloween and Summer. The host can switch anytime.'**
+  String get tipSeasonalThemes;
+
+  /// No description provided for @tipSoundboardShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Tip: Everyone in the room shares a 3-second cooldown on the live soundboard.'**
+  String get tipSoundboardShared;
+
+  /// No description provided for @tipPrivatePhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Did you know? Photos shrink on your phone, strip location data, and never sit on a server.'**
+  String get tipPrivatePhotos;
+
+  /// No description provided for @tipExtraAnimations.
+  ///
+  /// In en, this message translates to:
+  /// **'Tip: You can toggle falling snow and extra theme animations in Settings.'**
+  String get tipExtraAnimations;
 }
 
 class _AppLocalizationsDelegate

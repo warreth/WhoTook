@@ -12,26 +12,24 @@ const int kRelayPhotoQuality = 60;
 const int kRelayUploadDimension = 900;
 const int kRelayUploadQuality = 68;
 
-/// One random index from each equal slice of the full library range. The result
-/// covers the oldest and newest photos instead of only the recent camera roll.
+/// One random index from each equal slice of the full library range. Uses a
+/// random cyclic offset on larger libraries so repeated rerolls don't hit the
+/// same slice edges, and shuffles directly when the library is small.
 @visibleForTesting
 List<int> stratifiedSampleIndices(int total, int count, Random random) {
   if (total <= 0 || count <= 0) return const <int>[];
   final take = min(total, count);
-  final seen = <int>{};
+  if (total <= take * 4) {
+    final pool = List<int>.generate(total, (i) => i);
+    pool.shuffle(random);
+    return pool.take(take).toList(growable: false);
+  }
   final indices = <int>[];
   for (var i = 0; i < take; i++) {
     final start = (total * i) ~/ take;
     final end = (total * (i + 1)) ~/ take;
     final span = max(1, end - start);
-    var index = start + random.nextInt(span);
-    if (index >= total) index = total - 1;
-    // Slices are disjoint when total >= count; scanning forward keeps the
-    // smaller-than-count case unique too.
-    while (!seen.add(index) && seen.length < total) {
-      index = (index + 1) % total;
-    }
-    indices.add(index);
+    indices.add(start + random.nextInt(span));
   }
   return indices;
 }

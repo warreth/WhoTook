@@ -717,7 +717,7 @@ void main() {
           .map((p) => p.id)
           .where((id) => id != ownerId)
           .toList();
-      engine.submitGuess(ownerId, ownerId, 100);
+      engine.submitGuess(ownerId, rest[0], 100);
       engine.submitGuess(rest[0], rest[1], 300);
       engine.submitGuess(rest[1], rest[0], 300);
       reveal = engine.finishRound();
@@ -908,7 +908,7 @@ void main() {
       final deadline = engine.extendGame(extraRounds: 5);
       expect(engine.phase, RoundPhase.extendPrompt);
       expect(engine.roundsK, 8);
-      expect(deadline - clock.now.millisecondsSinceEpoch, 10000);
+      expect(deadline - clock.now.millisecondsSinceEpoch, 15000);
     });
 
     test(
@@ -971,7 +971,7 @@ void main() {
         reason: 'window still open',
       );
 
-      clock.advance(9999);
+      clock.advance(14999);
       engine.handleExtensionTimeout();
       expect(engine.phase, RoundPhase.extendPrompt);
 
@@ -1444,8 +1444,9 @@ void main() {
       final engine = readyEngine(players: 3, roundsK: 2);
       engine.startGame();
       final entry = engine.startRound();
-      engine.submitGuess(entry.ownerId, entry.ownerId, 200);
-      // Both opponents time out with empty guesses.
+      final other = engine.players.firstWhere((p) => p.id != entry.ownerId).id;
+      engine.submitGuess(entry.ownerId, other, 200);
+      // Owner bluffs wrong and both opponents time out with empty guesses.
       final reveal = engine.finishRound();
       expect(reveal.nobodyGuessed, isTrue);
       expect(reveal.everyoneGuessed, isFalse);

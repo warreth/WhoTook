@@ -169,9 +169,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get connectingToHost => 'Verbinden met de host';
 
   @override
-  String get pasteInvite => 'Of plak een uitnodigingslink';
-
-  @override
   String get useThisLink => 'Deze link gebruiken';
 
   @override
@@ -2251,15 +2248,11 @@ class AppLocalizationsNl extends AppLocalizations {
       'Je kunt later opnieuw meedoen via de uitnodiging.';
 
   @override
-  String get tapToUnblockHint => 'Tik om weer te tonen / deblokkeren';
+  String get tapToUnblockHint => 'Tik om tijdelijk te tonen';
 
   @override
-  String unblockInGameBody(Object name) {
-    return 'Foto\'s van $name weer tonen en de blokkering opheffen?';
-  }
-
-  @override
-  String get unblockPhotoBody => 'Deze foto weer tonen?';
+  String get shownTemporarilyHint =>
+      'Tijdelijk getoond. Deblokkeren kan via het ⋮-menu.';
 
   @override
   String get reportHonestPrivacyNote =>
@@ -2300,46 +2293,25 @@ class AppLocalizationsNl extends AppLocalizations {
       'Alleen de host kan het kamerthema aanpassen.';
 
   @override
-  String get connectionSheetTitle => 'Verbinding & gratis relay';
-
-  @override
-  String get connectionTurnWarning =>
-      'Je speelt via de gratis publieke TURN-relay (trager dan wifi). Voor onbeperkte snelheid: ga op dezelfde wifi of één hotspot.';
-
-  @override
-  String get connectionLocalFastNote =>
-      'Directe verbinding: snelst, scherpste foto\'s en geen daglimiet.';
-
-  @override
-  String get connectionAllowanceTitle => 'Gratis limieten';
+  String get relayGamesLeftShort =>
+      'online potjes over vandaag · reset 00:00 UTC';
 
   @override
   String get connectionWifiUnlimited => 'Zelfde wifi / hotspot: onbeperkt';
 
   @override
   String get connectionCustomTurnNote =>
-      'Eigen self-hosted TURN-server actief (geen gedeelde limiet).';
-
-  @override
-  String connectionTurnRemaining(Object limit, Object remaining) {
-    return 'Publieke online relay: nog $remaining van $limit potjes vandaag (reset 00:00 UTC).';
-  }
-
-  @override
-  String get connectionPlayersTitle => 'Spelers in deze kamer';
+      'Eigen self-hosted relay-server actief.';
 
   @override
   String get airplaneHotspotTip =>
       'Op het vliegtuig of vakantie? Zet één telefoon-hotspot aan (geen 4G/wifi nodig) en speel onbeperkt offline.';
 
   @override
-  String get badgeWifi => 'Wifi';
-
-  @override
   String get badgeP2p => 'P2P';
 
   @override
-  String get badgeTurn => 'TURN';
+  String get badgeTurn => 'Relay';
 
   @override
   String get reviewPromptTitle => 'Vind je WhoTook leuk?';
@@ -2353,4 +2325,92 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get notNow => 'Later';
+
+  @override
+  String get betterAnimations => 'Extra animaties';
+
+  @override
+  String get betterAnimationsBody =>
+      'Vallende sneeuw, lichtjes en levende kamerthema\'s.';
+
+  @override
+  String get pasteInviteOrCode => 'Kamercode of uitnodigingslink';
+
+  @override
+  String get pasteInviteOrCodeHint => 'bv. K7M9P4 of https://...';
+
+  @override
+  String get roomCodeNotFound =>
+      'Kamercode niet gevonden. Check de code of scan de QR.';
+
+  @override
+  String awardFooledCount(Object count) {
+    return '$count misleid';
+  }
+
+  @override
+  String awardShotsCount(Object count) {
+    return '$count foto\'s';
+  }
+
+  @override
+  String awardVotesCount(Object count) {
+    return '$count stemmen';
+  }
+
+  @override
+  String awardStreak(Object count) {
+    return '$count× reeks';
+  }
+
+  @override
+  String get profileStatsTitle => 'Jouw stats & badges';
+
+  @override
+  String get statGames => 'Potjes';
+
+  @override
+  String get statWins => 'Winst';
+
+  @override
+  String get statFastest => 'Snelst';
+
+  @override
+  String get statBestScore => 'Topscore';
+
+  @override
+  String get tipAirplaneHotspot =>
+      'Tip: Op het vliegtuig of vakantie? Zet één hotspot aan (geen 4G/wifi nodig) en speel onbeperkt offline.';
+
+  @override
+  String get tipSameWifiFast =>
+      'Tip: Op dezelfde wifi speel je het snelst en helemaal zonder daglimiet.';
+
+  @override
+  String get tipTapToZoom =>
+      'Wist je dat? Tik tijdens een ronde op een foto om hem groot te bekijken.';
+
+  @override
+  String get tipFinalRoundDouble =>
+      'Wist je dat? Bij potjes vanaf 5 rondes telt de laatste ronde dubbel.';
+
+  @override
+  String get tipHoldToCompare =>
+      'Tip: Houd bij Foto-Sabotage de foto ingedrukt om het origineel te zien.';
+
+  @override
+  String get tipSeasonalThemes =>
+      'Wist je dat? Thema\'s veranderen vanzelf met Winter, Halloween en Zomer. De host kan altijd wisselen.';
+
+  @override
+  String get tipSoundboardShared =>
+      'Tip: Het hele groepje deelt één pauze van 3 seconden op het soundboard.';
+
+  @override
+  String get tipPrivatePhotos =>
+      'Wist je dat? Foto\'s verkleinen op je telefoon, verliezen locatiedata en staan nooit op een server.';
+
+  @override
+  String get tipExtraAnimations =>
+      'Tip: Vallende sneeuw en extra animaties kun je aan- of uitzetten bij Instellingen.';
 }

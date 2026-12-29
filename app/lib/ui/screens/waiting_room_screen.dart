@@ -12,6 +12,7 @@ import '../widgets/common.dart';
 import '../widgets/game_background.dart';
 import '../widgets/game_widgets.dart';
 import '../widgets/host_controls.dart';
+import '../widgets/loading_tip_card.dart';
 import '../widgets/mode_picker.dart';
 import '../widgets/safety_controls.dart';
 
@@ -198,7 +199,9 @@ class WaitingRoomScreen extends ConsumerWidget {
                           ),
                         ),
                       ],
-                      const SizedBox(height: AppSpacing.s20),
+                      const SizedBox(height: AppSpacing.s16),
+                      const LoadingTipCard(),
+                      const SizedBox(height: AppSpacing.s16),
                       SecondaryButton(
                         label: l10n.leaveRoom,
                         icon: Icons.logout,

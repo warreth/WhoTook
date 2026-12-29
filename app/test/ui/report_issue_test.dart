@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:whotook/core/diagnostics/bug_report_service.dart';
 import 'package:whotook/core/theme/whotook_theme.dart';
 import 'package:whotook/l10n/l10n.dart';
 import 'package:whotook/ui/widgets/idle_report_overlay.dart';
@@ -34,6 +35,9 @@ void main() {
   testWidgets('a long idle screen reveals a compact report button', (
     tester,
   ) async {
+    BugReportService.instance.clearForTest();
+    addTearDown(BugReportService.instance.clearForTest);
+
     await tester.pumpWidget(
       _app(
         IdleReportOverlay(
@@ -46,6 +50,20 @@ void main() {
     );
 
     expect(find.text('Report this issue'), findsNothing);
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.text('Report this issue'), findsNothing);
+
+    BugReportService.instance.record('ERROR', 'test stall');
+    await tester.pumpWidget(
+      _app(
+        IdleReportOverlay(
+          resetToken: 'lobby-err',
+          threshold: const Duration(seconds: 2),
+          screenLabel: 'Lobby',
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
     await tester.pump(const Duration(seconds: 3));
     expect(find.text('Report this issue'), findsOneWidget);
 

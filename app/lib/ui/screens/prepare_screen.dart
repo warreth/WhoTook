@@ -17,6 +17,7 @@ import '../widgets/common.dart';
 import '../widgets/game_background.dart';
 import '../widgets/game_widgets.dart';
 import '../widgets/host_controls.dart';
+import '../widgets/loading_tip_card.dart';
 import '../widgets/photo_precache.dart';
 import '../widgets/waiting_on_pill.dart';
 import 'settings_screen.dart';
@@ -180,7 +181,9 @@ class PrepareScreen extends ConsumerWidget {
                       icon: Icons.cloud_sync_outlined,
                     ),
                   ],
-                  const SizedBox(height: AppSpacing.s16),
+                  const SizedBox(height: AppSpacing.s12),
+                  const LoadingTipCard(),
+                  const SizedBox(height: AppSpacing.s12),
                   if (state.candidates.isNotEmpty &&
                       state.photosNeeded > 0 &&
                       state.candidates.length < state.photosNeeded) ...<Widget>[

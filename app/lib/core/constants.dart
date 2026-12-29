@@ -13,8 +13,8 @@ const String kPrivacyUrl = '$kSiteUrl/privacy';
 
 /// Keep these in step with pubspec `version:` and the Android versionCode on
 /// every release. They are what the room compares between phones.
-const String kAppVersion = '1.15.0';
-const int kAppBuildNumber = 24;
+const String kAppVersion = '1.16.0';
+const int kAppBuildNumber = 25;
 
 const String kAndroidStoreUrl =
     'https://play.google.com/store/apps/details?id=party.whotook.app';

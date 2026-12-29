@@ -73,32 +73,39 @@ class SoundEffectEvent {
   );
 }
 
-/// Per-player 3 second anti-spam gate. The host enforces it for remote events
-/// and each phone enforces it before sending.
+/// Shared room-wide 3 second anti-spam gate. Every phone locks the soundboard
+/// for the same cooldown window after any player triggers a clip.
 class SoundboardGate {
   SoundboardGate({
     this.cooldown = const Duration(seconds: 3),
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 
+  static const String globalKey = 'room';
+
   final Duration cooldown;
   final DateTime Function() _clock;
   final Map<String, DateTime> _lastPlayed = <String, DateTime>{};
 
-  bool canPlay(String playerId) {
-    final last = _lastPlayed[playerId];
+  bool canPlay([String key = globalKey]) {
+    final last = _lastPlayed[key];
     if (last == null) return true;
     return _clock().difference(last) >= cooldown;
   }
 
-  bool tryPlay(String playerId) {
-    if (!canPlay(playerId)) return false;
-    _lastPlayed[playerId] = _clock();
+  bool tryPlay([String key = globalKey]) {
+    if (!canPlay(key)) return false;
+    _lastPlayed[key] = _clock();
     return true;
   }
 
-  Duration remaining(String playerId) {
-    final last = _lastPlayed[playerId];
+  /// Records a remote sound trigger so this phone shares the room cooldown.
+  void record([String key = globalKey, DateTime? at]) {
+    _lastPlayed[key] = at ?? _clock();
+  }
+
+  Duration remaining([String key = globalKey]) {
+    final last = _lastPlayed[key];
     if (last == null) return Duration.zero;
     final elapsed = _clock().difference(last);
     if (elapsed >= cooldown) return Duration.zero;

@@ -107,6 +107,17 @@ class BugReportService {
     _screen = '${size.width.round()}x${size.height.round()}';
   }
 
+  bool get hasLoggedIssues => _events.any(
+    (e) =>
+      e.tag == 'FLUTTER' ||
+      e.tag == 'ERROR' ||
+      e.tag.endsWith('/ERROR') ||
+      e.tag.contains('WARN'),
+  );
+
+  @visibleForTesting
+  void clearForTest() => _events.clear();
+
   /// A short, redacted line for one subsystem. Never include a receipt,
   /// purchase token, room secret or photo name here.
   void record(String tag, String message, {StackTrace? stack}) {

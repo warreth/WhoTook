@@ -70,7 +70,7 @@ class HostGameEngine {
   static const int memeMehPoints = 0;
   static const int memeDownPoints = -50;
   static const int memeWinnerBonus = 50;
-  static const int extendWindowMs = 10000;
+  static const int extendWindowMs = 15000;
   static const int defaultExtraRounds = 5;
   static const int defaultExtraPhotos = 3;
 
@@ -119,6 +119,7 @@ class HostGameEngine {
   int _currentRound = 0;
   int _roundStartedAtMs = 0;
   int _extendDeadlineMs = 0;
+  int _lastExtraRounds = 0;
   bool _plantedThisGame = false;
   int _plantedFooledCount = 0;
   String? _plantedOwnerId;
@@ -1441,7 +1442,9 @@ class HostGameEngine {
     final opponentGuesses = guesses.where((g) => !g.isOwnPhoto).toList();
     final ownerGuess = guesses.where((g) => g.isOwnPhoto).firstOrNull;
     final correctOpponents = opponentGuesses.where((g) => g.isCorrect).length;
-    final nobodyGuessed = opponentGuesses.isNotEmpty && correctOpponents == 0;
+    final anyCorrect =
+        correctOpponents > 0 || (ownerGuess != null && ownerGuess.isCorrect);
+    final nobodyGuessed = guesses.isNotEmpty && !anyCorrect;
     final everyoneGuessed =
         opponentGuesses.length >= 2 &&
         correctOpponents == opponentGuesses.length &&
@@ -1512,11 +1515,22 @@ class HostGameEngine {
       );
     }
     _pendingExtension.clear();
+    _lastExtraRounds = extraRounds;
     _roundsK += extraRounds;
     _photosNeeded = max(_photosNeeded, extraPhotos);
     _extendDeadlineMs = _clock().millisecondsSinceEpoch + extendWindowMs;
     _phase = RoundPhase.extendPrompt;
     return _extendDeadlineMs;
+  }
+
+  /// Cancels an accidental extension and returns the match cleanly to Podium.
+  void cancelExtension() {
+    if (_phase != RoundPhase.extendPrompt) return;
+    _pendingExtension.clear();
+    _roundsK = max(_currentRound, _roundsK - _lastExtraRounds);
+    _lastExtraRounds = 0;
+    _extendDeadlineMs = 0;
+    _phase = RoundPhase.podium;
   }
 
   /// Player approved their extra photos. Anything not approved by the deadline

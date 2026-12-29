@@ -564,17 +564,20 @@ class _ZoomReveal extends ConsumerWidget {
                         child: Stack(
                           fit: StackFit.expand,
                           children: <Widget>[
-                            Image.memory(
-                              bytes,
-                              fit: BoxFit.cover,
-                              gaplessPlayback: true,
-                              errorBuilder: (_, _, _) => ColoredBox(
-                                color: colors.raised,
-                                child: Center(
-                                  child: Icon(
-                                    Icons.broken_image_outlined,
-                                    size: 36,
-                                    color: colors.ink3,
+                            ColoredBox(
+                              color: colors.raised,
+                              child: Image.memory(
+                                bytes,
+                                fit: BoxFit.contain,
+                                gaplessPlayback: true,
+                                errorBuilder: (_, _, _) => ColoredBox(
+                                  color: colors.raised,
+                                  child: Center(
+                                    child: Icon(
+                                      Icons.broken_image_outlined,
+                                      size: 36,
+                                      color: colors.ink3,
+                                    ),
                                   ),
                                 ),
                               ),

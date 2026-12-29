@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/diagnostics/bug_report_service.dart';
 import 'report_issue_button.dart';
 
 /// Shows a small report button after the player has not touched the screen
@@ -66,9 +67,13 @@ class _IdleReportOverlayState extends State<IdleReportOverlay> {
         _visible = false;
       }
     }
-    if (!widget.enabled) return;
+    if (!widget.enabled || !BugReportService.instance.hasLoggedIssues) return;
     _timer = Timer(widget.threshold, () {
-      if (!mounted || !widget.enabled) return;
+      if (!mounted ||
+          !widget.enabled ||
+          !BugReportService.instance.hasLoggedIssues) {
+        return;
+      }
       setState(() => _visible = true);
     });
   }
@@ -96,10 +101,10 @@ class _IdleReportOverlayState extends State<IdleReportOverlay> {
         fit: StackFit.expand,
         children: <Widget>[
           widget.child,
-          if (_visible)
+          if (_visible && BugReportService.instance.hasLoggedIssues)
             Positioned(
               right: 12,
-              bottom: 12,
+              bottom: 96,
               child: SafeArea(
                 top: false,
                 left: false,

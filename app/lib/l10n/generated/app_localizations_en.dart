@@ -169,9 +169,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get connectingToHost => 'Connecting to the host';
 
   @override
-  String get pasteInvite => 'Or paste an invite link';
-
-  @override
   String get useThisLink => 'Use this link';
 
   @override
@@ -2244,15 +2241,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'You can rejoin later using the room invite.';
 
   @override
-  String get tapToUnblockHint => 'Tap to unhide or unblock';
+  String get tapToUnblockHint => 'Tap to show temporarily';
 
   @override
-  String unblockInGameBody(Object name) {
-    return 'Show photos from $name again and remove them from your blocked list?';
-  }
-
-  @override
-  String get unblockPhotoBody => 'Show this photo again?';
+  String get shownTemporarilyHint =>
+      'Shown temporarily. Manage blocked players in the ⋮ menu.';
 
   @override
   String get reportHonestPrivacyNote =>
@@ -2293,46 +2286,25 @@ class AppLocalizationsEn extends AppLocalizations {
       'Only the host can change the room theme.';
 
   @override
-  String get connectionSheetTitle => 'Connection & free relay';
-
-  @override
-  String get connectionTurnWarning =>
-      'Playing through the free public TURN relay (slower than Wi-Fi). For unlimited speed, join the same Wi-Fi or one phone\'s hotspot.';
-
-  @override
-  String get connectionLocalFastNote =>
-      'Direct connection: lowest latency, best photo quality, and no daily limit.';
-
-  @override
-  String get connectionAllowanceTitle => 'Free limits';
+  String get relayGamesLeftShort =>
+      'online games left today · resets 00:00 UTC';
 
   @override
   String get connectionWifiUnlimited => 'Same Wi-Fi / hotspot: unlimited';
 
   @override
   String get connectionCustomTurnNote =>
-      'Using your own self-hosted TURN server (no shared quota).';
-
-  @override
-  String connectionTurnRemaining(Object limit, Object remaining) {
-    return 'Public online relay: $remaining of $limit games left today (resets 00:00 UTC).';
-  }
-
-  @override
-  String get connectionPlayersTitle => 'Players in this room';
+      'Using your own self-hosted relay server.';
 
   @override
   String get airplaneHotspotTip =>
       'Flying or on holiday? Turn on one phone\'s personal hotspot (no 4G/Wi-Fi needed) and play unlimited offline.';
 
   @override
-  String get badgeWifi => 'Wi-Fi';
-
-  @override
   String get badgeP2p => 'P2P';
 
   @override
-  String get badgeTurn => 'TURN';
+  String get badgeTurn => 'Relay';
 
   @override
   String get reviewPromptTitle => 'Enjoying WhoTook?';
@@ -2345,4 +2317,92 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notNow => 'Not now';
+
+  @override
+  String get betterAnimations => 'Better animations';
+
+  @override
+  String get betterAnimationsBody =>
+      'Falling snow, glowing lights & animated room themes.';
+
+  @override
+  String get pasteInviteOrCode => 'Room code or invite link';
+
+  @override
+  String get pasteInviteOrCodeHint => 'e.g. K7M9P4 or https://...';
+
+  @override
+  String get roomCodeNotFound =>
+      'Room code not found. Check the code or scan the QR.';
+
+  @override
+  String awardFooledCount(Object count) {
+    return '$count fooled';
+  }
+
+  @override
+  String awardShotsCount(Object count) {
+    return '$count shots';
+  }
+
+  @override
+  String awardVotesCount(Object count) {
+    return '$count votes';
+  }
+
+  @override
+  String awardStreak(Object count) {
+    return '$count× streak';
+  }
+
+  @override
+  String get profileStatsTitle => 'Your stats & badges';
+
+  @override
+  String get statGames => 'Games';
+
+  @override
+  String get statWins => 'Wins';
+
+  @override
+  String get statFastest => 'Fastest';
+
+  @override
+  String get statBestScore => 'Best score';
+
+  @override
+  String get tipAirplaneHotspot =>
+      'Tip: On a plane or holiday? Turn on one phone\'s hotspot (no 4G/Wi-Fi needed) and play unlimited offline.';
+
+  @override
+  String get tipSameWifiFast =>
+      'Tip: Joining the same Wi-Fi is fastest and has zero daily limits.';
+
+  @override
+  String get tipTapToZoom =>
+      'Did you know? Tap any photo during a round to inspect it full screen.';
+
+  @override
+  String get tipFinalRoundDouble =>
+      'Did you know? In games of 5+ rounds, the final round pays double points.';
+
+  @override
+  String get tipHoldToCompare =>
+      'Tip: In Foto-Sabotage, press and hold the photo to compare with the original.';
+
+  @override
+  String get tipSeasonalThemes =>
+      'Did you know? Themes change automatically for Winter, Halloween and Summer. The host can switch anytime.';
+
+  @override
+  String get tipSoundboardShared =>
+      'Tip: Everyone in the room shares a 3-second cooldown on the live soundboard.';
+
+  @override
+  String get tipPrivatePhotos =>
+      'Did you know? Photos shrink on your phone, strip location data, and never sit on a server.';
+
+  @override
+  String get tipExtraAnimations =>
+      'Tip: You can toggle falling snow and extra theme animations in Settings.';
 }

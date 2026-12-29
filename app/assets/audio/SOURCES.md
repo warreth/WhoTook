@@ -1,13 +1,12 @@
 # Soundboard Audio Sources
 
-All six soundboard clips are verified CC0 1.0 or Public Domain recordings,
-converted to mono 44.1 kHz 16-bit PCM WAV and loudness-normalized (-16 LUFS).
+All six soundboard clips are verified **CC0 / Public Domain** recordings, trimmed and loudness-normalized (`44.1 kHz`, mono, 16-bit PCM WAV, target `-11` to `-12 LUFS`, `-1.0 dB` true peak) for clear playback on phone and laptop speakers.
 
-| File | License | Source |
+| File | Source | License |
 | --- | --- | --- |
-| `soundboard_airhorn.wav` | CC0 1.0 (Freesound #547020 DJ Airhorn) | https://freesound.org/s/547020/ |
-| `soundboard_sad_trombone.wav` | CC0 1.0 (Freesound #362206 horn_fail_wahwah_1.wav) | https://freesound.org/s/362206/ |
-| `soundboard_crickets.wav` | CC0 1.0 (Freesound #510765 crickets_2.wav) | https://freesound.org/s/510765/ |
-| `soundboard_vine_boom.wav` | CC0 1.0 (Freesound #269099 Boom.wav) | https://freesound.org/s/269099/ |
-| `soundboard_drumroll.wav` | CC0 1.0 (Wikimedia Commons File:Drum_Roll_Intro.ogg) | https://commons.wikimedia.org/wiki/File:Drum_Roll_Intro.ogg |
-| `soundboard_laugh_track.wav` | Public Domain (Wikimedia Commons File:Laughter.ogg) | https://commons.wikimedia.org/wiki/File:Laughter.ogg |
+| `soundboard_vine_boom.wav` | Freesound `#255111` — *Cinematic_Boom_Rhapsodize.wav* by `rhapsodize` (mid-bass EQ boosted for speaker audibility, 1.70s) | CC0 1.0 |
+| `soundboard_airhorn.wav` | Freesound `#414208` — *Airhorn* by `jacksonacademyashmore` (sequenced into classic triple-blast DJ airhorn, 1.84s) | CC0 1.0 |
+| `soundboard_laugh_track.wav` | Freesound `#231258` — *Audience laughing* by `Soundeffects4You` (peak 2.50s burst starting at 68.25s) | CC0 1.0 |
+| `soundboard_drumroll.wav` | Freesound `#667762` — *mapex snare roll 105BPM.wav* by `laffik` + Freesound `#45103` — *splash.wav* by `Matias.Reccius` (2.65s) | CC0 1.0 |
+| `soundboard_crickets.wav` | Freesound `#753271` — *Single Cricket Chirping, Close Perspective 01* (high-pass + 3.6 kHz clarity EQ, 2.40s) | CC0 1.0 |
+| `soundboard_sad_trombone.wav` | Freesound `#362206` — *Sad Trombone* (normalized to match the set, 2.75s) | CC0 1.0 |

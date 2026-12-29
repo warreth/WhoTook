@@ -92,8 +92,9 @@ class BlockedContentPlaceholder extends StatelessWidget {
   }
 }
 
-/// Opens a quick 1-tap confirmation dialog to unhide a photo and optionally
-/// unblock its owner directly from an active round or reveal screen.
+/// Temporarily reveals a hidden photo for this round/session without removing
+/// the player from the blocked list. Permanent unblocking lives in the 3-dot
+/// menu ("Blocked players") and Settings.
 Future<void> confirmInGameUnblock(
   BuildContext context, {
   String? playerName,
@@ -101,45 +102,15 @@ Future<void> confirmInGameUnblock(
 }) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final l10n = context.l10n;
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: Text(l10n.unblockPlayer),
-      content: Text(
-        playerName != null && playerName.isNotEmpty
-            ? l10n.unblockInGameBody(playerName)
-            : l10n.unblockPhotoBody,
-      ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: Text(l10n.cancel),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: Text(l10n.unblockPlayer),
-        ),
-      ],
-    ),
-  );
-  if (confirmed != true) return;
   final coordinator = container.read(matchCoordinatorProvider);
   if (photoId != null && photoId.isNotEmpty) {
-    coordinator.unhidePhoto(photoId);
+    coordinator.showPhotoTemporarily(photoId);
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(content: Text(l10n.shownTemporarilyHint)),
+    );
+    return;
   }
-  if (playerName != null && playerName.isNotEmpty) {
-    coordinator.unblockPlayer(name: playerName);
-    final normalized = normalizeBlockedName(playerName);
-    try {
-      await container.read(appSettingsProvider.notifier).apply((current) {
-        final next = Set<String>.of(current.blockedPlayerNames)
-          ..remove(normalized);
-        return current.copyWith(blockedPlayerNames: next);
-      });
-    } on Object {
-      // Standalone test harnesses may omit controller persistence.
-    }
-  }
+  await showBlockedPlayersSheet(context);
 }
 
 Future<void> showReportBlockSheet(

@@ -11,6 +11,7 @@ import '../../core/distribution.dart';
 import '../../core/constants.dart';
 import '../../core/links.dart';
 import '../../core/models/models.dart';
+import '../../core/storage/profile_stats_service.dart';
 import '../../core/storage/review_prompt_service.dart';
 import '../../core/theme/game_skin.dart';
 import '../../core/theme/responsive_game_layout.dart';
@@ -194,7 +195,7 @@ class PodiumScreen extends ConsumerWidget {
                           _AwardCardsSection(awards: displayAwards),
                         ],
                         const SizedBox(height: AppSpacing.s12),
-                        const _ReviewPromptCard(),
+                        _ReviewPromptCard(state: state),
                       ],
                     ),
                   ),
@@ -398,14 +399,16 @@ class _AwardCardsSection extends StatelessWidget {
       children: <Widget>[
         SectionLabel(l10n.matchAwards),
         const SizedBox(height: 4),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            for (var i = 0; i < awards.length; i++) ...<Widget>[
-              if (i > 0) const SizedBox(width: AppSpacing.s8),
-              Expanded(child: _AwardBadgeCard(award: awards[i])),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              for (var i = 0; i < awards.length; i++) ...<Widget>[
+                if (i > 0) const SizedBox(width: AppSpacing.s8),
+                Expanded(child: _AwardBadgeCard(award: awards[i])),
+              ],
             ],
-          ],
+          ),
         ),
         if (colors.bg.a < 0) const SizedBox.shrink(),
       ],
@@ -440,6 +443,17 @@ class _AwardBadgeCard extends StatelessWidget {
         Icons.thumb_up_alt_outlined,
       ),
     };
+    final awardValue = award.value ?? 0;
+    final statText = switch (award.kind) {
+      MatchAwardKind.champion => l10n.points(awardValue),
+      MatchAwardKind.quickestDraw =>
+        '${(awardValue / 1000).toStringAsFixed(1)}s',
+      MatchAwardKind.unstoppable => l10n.awardStreak(awardValue),
+      MatchAwardKind.masterOfMystery => l10n.awardFooledCount(awardValue),
+      MatchAwardKind.paparazzi => l10n.awardShotsCount(awardValue),
+      MatchAwardKind.smoothPlanter => l10n.awardFooledCount(awardValue),
+      MatchAwardKind.crowdFavorite => l10n.awardVotesCount(awardValue),
+    };
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
@@ -471,11 +485,12 @@ class _AwardBadgeCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             label,
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 10.5,
+              height: 1.15,
               fontWeight: FontWeight.w700,
               color: colors.ink2,
             ),
@@ -492,6 +507,29 @@ class _AwardBadgeCard extends StatelessWidget {
               color: colors.ink,
             ),
           ),
+          const SizedBox(height: 4),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
+              color: colors.raised,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: colors.hairline),
+            ),
+            child: Text(
+              statText,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: tabularFigures(
+                TextStyle(
+                  fontFamily: 'JetBrainsMono',
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w700,
+                  color: colors.ink,
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -499,7 +537,9 @@ class _AwardBadgeCard extends StatelessWidget {
 }
 
 class _ReviewPromptCard extends ConsumerStatefulWidget {
-  const _ReviewPromptCard();
+  const _ReviewPromptCard({required this.state});
+
+  final MatchUiState state;
 
   @override
   ConsumerState<_ReviewPromptCard> createState() => _ReviewPromptCardState();
@@ -517,6 +557,42 @@ class _ReviewPromptCardState extends ConsumerState<_ReviewPromptCard> {
   Future<void> _check() async {
     final demo = ref.read(demoModeProvider);
     if (!demo) {
+      final state = widget.state;
+      final localId = state.localPlayerId;
+      final localPlayer = localId == null
+          ? null
+          : state.players.where((p) => p.id == localId).firstOrNull;
+      final won =
+          state.leaderboard.isNotEmpty &&
+          localId != null &&
+          state.leaderboard.first.id == localId;
+      final earned = <String>[
+        for (final award in state.awards)
+          if (localId != null && award.playerId == localId) award.kind.name,
+      ];
+      final quickAward = state.awards
+          .where(
+            (a) =>
+                a.kind == MatchAwardKind.quickestDraw &&
+                localId != null &&
+                a.playerId == localId,
+          )
+          .firstOrNull;
+      final crowdWin = state.awards.any(
+        (a) =>
+            a.kind == MatchAwardKind.crowdFavorite &&
+            localId != null &&
+            a.playerId == localId,
+      );
+      await ProfileStatsService.instance.recordMatch(
+        won: won,
+        score: localPlayer?.score ?? 0,
+        fastestGuessMs: quickAward?.value,
+        longestStreak: localPlayer?.longestStreak ?? 0,
+        fooled: localPlayer?.wrongGuessCount ?? 0,
+        crowdFavorite: crowdWin,
+        earnedBadges: earned,
+      );
       await ReviewPromptService.instance.recordCompletedMatch();
     }
     final show = await ReviewPromptService.instance.shouldShowPrompt(

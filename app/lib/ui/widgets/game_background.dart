@@ -3,15 +3,17 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/models/models.dart';
 import '../../core/theme/room_theme.dart';
 import '../../core/theme/game_skin.dart';
 import '../../core/theme/whotook_theme.dart';
+import '../../state/providers.dart';
 
-/// Full-screen party backdrop. A mode colour, a handful of slowly drifting
-/// props, and a paper wash that keeps every word readable. The motion runs
-/// once (about 16 seconds); reduced-motion users get the final frame.
+/// Full-screen party backdrop. A mode colour, theme-specific animated effects,
+/// and a paper wash that keeps every word readable. Players can toggle
+/// "Better animations" in Settings; reduced-motion users always get calm frames.
 class GameBackdrop extends StatefulWidget {
   const GameBackdrop({
     super.key,
@@ -36,7 +38,7 @@ class _GameBackdropState extends State<GameBackdrop>
     with SingleTickerProviderStateMixin {
   late final AnimationController _drift = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 18),
+    duration: const Duration(seconds: 12),
   );
 
   bool get _inWidgetTest =>
@@ -66,6 +68,26 @@ class _GameBackdropState extends State<GameBackdrop>
 
   @override
   Widget build(BuildContext context) {
+    var hasScope = false;
+    try {
+      ProviderScope.containerOf(context, listen: false);
+      hasScope = true;
+    } on StateError {
+      hasScope = false;
+    }
+    if (!hasScope) {
+      return _buildBackdrop(context, true);
+    }
+    return Consumer(
+      builder: (context, ref, _) {
+        final enhanced =
+            ref.watch(appSettingsProvider).value?.enhancedAnimations ?? true;
+        return _buildBackdrop(context, enhanced);
+      },
+    );
+  }
+
+  Widget _buildBackdrop(BuildContext context, bool enhanced) {
     final skin = GameModeSkin.forMode(widget.mode, lobby: widget.lobby);
     final palette = WhoTookColors.of(context);
     final roomTheme = RoomThemeId.fromWire(palette.roomThemeWireId);
@@ -82,7 +104,15 @@ class _GameBackdropState extends State<GameBackdrop>
             shapeB: roomTheme.shapeB!,
           );
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final reduce =
+        !enhanced || (MediaQuery.maybeOf(context)?.disableAnimations ?? false);
+    if (!_inWidgetTest) {
+      if (reduce && _drift.isAnimating) {
+        _drift.stop();
+      } else if (!reduce && !_drift.isAnimating) {
+        _drift.repeat();
+      }
+    }
     final theme = Theme.of(context);
     final themed = widget.accent && roomTheme.isClassic
         ? theme.copyWith(
@@ -108,6 +138,7 @@ class _GameBackdropState extends State<GameBackdrop>
                   themeBg: palette.bg,
                   dark: dark,
                   progress: progress,
+                  enhanced: enhanced && !reduce,
                   paper: widget.paper,
                 ),
               );
@@ -147,6 +178,7 @@ class _PartyBackdropPainter extends CustomPainter {
     required this.themeBg,
     required this.dark,
     required this.progress,
+    required this.enhanced,
     required this.paper,
   });
 
@@ -155,6 +187,7 @@ class _PartyBackdropPainter extends CustomPainter {
   final Color themeBg;
   final bool dark;
   final double progress;
+  final bool enhanced;
   final bool paper;
 
   static const int _shapeCount = 22;
@@ -397,20 +430,42 @@ class _PartyBackdropPainter extends CustomPainter {
     );
 
     for (final shape in _shapes) {
-      final drift = math.sin(progress * math.pi + shape.phase);
-      final rise = math.cos(progress * math.pi * 0.8 + shape.phase);
+      final isSnowTheme = roomTheme == RoomThemeId.winterChristmas;
+      final isPubTheme = roomTheme == RoomThemeId.pubKroeg;
+      final isHalloween = roomTheme == RoomThemeId.spookyHalloween;
+      final isSummer = roomTheme == RoomThemeId.summerVibes;
+      final drift = math.sin(progress * math.pi * 2 + shape.phase);
+      final rise = math.cos(progress * math.pi * 2 + shape.phase);
+      final fallTravel = isSnowTheme
+          ? (shape.y + progress * (0.65 + (shape.scale * 0.35))) % 1.0
+          : (isPubTheme
+                ? (shape.y - progress * (0.45 + (shape.scale * 0.25)) + 2.0) %
+                      1.0
+                : (isHalloween && shape.kind == 1
+                      ? shape.y * 0.45
+                      : (shape.y + progress * (enhanced ? 0.32 : 0.04)) % 1.0));
+      final horizTravel = isHalloween && shape.kind == 1
+          ? (shape.x + progress) % 1.0
+          : shape.x;
       final centre = Offset(
-        (shape.x * size.width + drift * 18) % (size.width + 60) - 30,
-        (shape.y * size.height + rise * 22 + progress * 26) %
+        (horizTravel * size.width + drift * (isSnowTheme ? 22 : 16)) %
+                (size.width + 60) -
+            30,
+        (fallTravel * (size.height + 60) + (isSnowTheme ? 0 : rise * 14)) %
                 (size.height + 60) -
             30,
       );
       final color = (shape.even ? skin.shapeA : skin.shapeB).withValues(
-        alpha: hasRoomTheme ? (dark ? 0.20 : 0.26) : (dark ? 0.10 : 0.22),
+        alpha: hasRoomTheme
+            ? (dark ? 0.24 : 0.28)
+            : (dark ? 0.14 : (isSummer ? 0.28 : 0.24)),
       );
       canvas.save();
       canvas.translate(centre.dx, centre.dy);
-      canvas.rotate(shape.baseAngle + progress * 0.12);
+      canvas.rotate(
+        shape.baseAngle +
+            (isSnowTheme || enhanced ? progress * math.pi * (shape.even ? 0.5 : -0.5) : 0.0),
+      );
       if (roomTheme == RoomThemeId.midnightArcade) {
         switch (shape.kind) {
           case 0:
@@ -448,14 +503,19 @@ class _PartyBackdropPainter extends CustomPainter {
         switch (shape.kind) {
           case 0:
           case 1:
-            _snowflake(canvas, Colors.white.withValues(alpha: 0.34), 8.5 * shape.scale);
+            _snowflake(
+              canvas,
+              Colors.white.withValues(alpha: enhanced ? 0.52 : 0.34),
+              (enhanced ? 10.0 : 8.5) * shape.scale,
+            );
           case 2:
-            _star(canvas, color, 9.5 * shape.scale);
+            _star(canvas, color, 10.0 * shape.scale);
           default:
             canvas.drawCircle(
               Offset.zero,
-              3.2 * shape.scale,
-              Paint()..color = Colors.white.withValues(alpha: 0.32),
+              (enhanced ? 4.2 : 3.2) * shape.scale,
+              Paint()
+                ..color = Colors.white.withValues(alpha: enhanced ? 0.48 : 0.32),
             );
         }
       } else if (roomTheme == RoomThemeId.spookyHalloween) {

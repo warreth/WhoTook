@@ -5,6 +5,7 @@ import 'dart:ui' show Locale;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
 import 'package:photo_manager/photo_manager.dart' show PermissionState;
 import 'package:wakelock_plus/wakelock_plus.dart';
 
@@ -273,6 +274,7 @@ class MatchUiState {
     this.blockedPlayerIds = const <String>{},
     this.blockedPlayerNames = const <String>{},
     this.hiddenPhotoIds = const <String>{},
+    this.temporarilyShownPhotoIds = const <String>{},
     this.playerConnections = const <String, ConnectionMode>{},
   });
 
@@ -384,6 +386,7 @@ class MatchUiState {
   final Set<String> blockedPlayerIds;
   final Set<String> blockedPlayerNames;
   final Set<String> hiddenPhotoIds;
+  final Set<String> temporarilyShownPhotoIds;
 
   /// Best-known transport mode per player id for lobby transparency badges.
   final Map<String, ConnectionMode> playerConnections;
@@ -409,10 +412,16 @@ class MatchUiState {
     return false;
   }
 
+  bool isTemporarilyShown(String? photoId) =>
+      photoId != null &&
+      photoId.isNotEmpty &&
+      temporarilyShownPhotoIds.contains(photoId);
+
   bool isPhotoHidden(String? photoId) =>
       photoId != null &&
       photoId.isNotEmpty &&
-      hiddenPhotoIds.contains(photoId);
+      hiddenPhotoIds.contains(photoId) &&
+      !temporarilyShownPhotoIds.contains(photoId);
 
   bool isCardBlocked(MemeCard card) =>
       isPhotoHidden(card.id) ||
@@ -521,6 +530,7 @@ class MatchUiState {
     Set<String>? blockedPlayerIds,
     Set<String>? blockedPlayerNames,
     Set<String>? hiddenPhotoIds,
+    Set<String>? temporarilyShownPhotoIds,
     Map<String, ConnectionMode>? playerConnections,
     bool clearFirewallError = false,
     bool clearTurnLimitNotice = false,
@@ -671,6 +681,8 @@ class MatchUiState {
     blockedPlayerIds: blockedPlayerIds ?? this.blockedPlayerIds,
     blockedPlayerNames: blockedPlayerNames ?? this.blockedPlayerNames,
     hiddenPhotoIds: hiddenPhotoIds ?? this.hiddenPhotoIds,
+    temporarilyShownPhotoIds:
+        temporarilyShownPhotoIds ?? this.temporarilyShownPhotoIds,
     playerConnections: playerConnections ?? this.playerConnections,
   );
 }
@@ -895,8 +907,8 @@ class MatchCoordinator {
   int _extensionGeneration = 0;
   bool _disposed = false;
   bool _roundFinishing = false;
-  final SoundboardGate _localSoundGate = SoundboardGate();
-  final SoundboardGate _remoteSoundGate = SoundboardGate();
+  final SoundboardGate _roomSoundGate = SoundboardGate();
+  final Set<String> _recentlySeenAssetIds = <String>{};
 
   Stream<MatchUiState> get states => _states.stream;
 
@@ -1001,6 +1013,15 @@ class MatchCoordinator {
     if (trimmed.isEmpty) return;
     final hidden = Set<String>.of(_state.hiddenPhotoIds)..add(trimmed);
     _emit(_state.copyWith(hiddenPhotoIds: hidden));
+  }
+
+  /// Temporarily reveals a hidden photo for this session without modifying the
+  /// permanent blocked-players list (managed in the 3-dot menu / Settings).
+  void showPhotoTemporarily(String photoId) {
+    final trimmed = photoId.trim();
+    if (trimmed.isEmpty) return;
+    final shown = Set<String>.of(_state.temporarilyShownPhotoIds)..add(trimmed);
+    _emit(_state.copyWith(temporarilyShownPhotoIds: shown));
   }
 
   /// Unhides a previously hidden photo or meme card on this device.
@@ -1111,7 +1132,8 @@ class MatchCoordinator {
   }
 
   Future<void> hostMatch({MatchConfig config = const MatchConfig()}) async {
-    final roomId = _randomToken(8);
+    _recentlySeenAssetIds.clear();
+    final roomId = _randomRoomCode(6);
     final secret = _randomToken(24);
     await _openHostRoom(
       roomId: roomId,
@@ -1301,6 +1323,7 @@ class MatchCoordinator {
     final inviteUrl = encodeInviteUrl(invite, baseUrl: kInviteBaseUrl);
     _pendingInviteUrl = inviteUrl;
     _pendingRoomId = roomId;
+    unawaited(_registerRoomCode(roomId, secret, inviteUrl));
 
     _emit(
       _state.copyWith(
@@ -2428,7 +2451,7 @@ class MatchCoordinator {
           payload,
           atMs: DateTime.now().millisecondsSinceEpoch,
         );
-        if (!_remoteSoundGate.tryPlay(playerId)) return;
+        if (!_roomSoundGate.tryPlay(SoundboardGate.globalKey)) return;
         final event = SoundEffectEvent(
           playerId: playerId,
           playerName: engine.player(playerId)?.name ?? incoming.playerName,
@@ -2789,7 +2812,7 @@ class MatchCoordinator {
 
   /// Shows the between-round countdown, or starts the round at once when the
   /// countdown is disabled (tests and offline rehearsals).
-  Future<void> _enterRoundCountdown() async {
+  Future<void> _enterRoundCountdown({Duration? overrideDuration}) async {
     final engine = _engine;
     if (engine == null) return;
     _stopVaultWatchdog();
@@ -2801,7 +2824,7 @@ class MatchCoordinator {
     _roundTimer?.cancel();
     final nextRound = engine.currentRound + 1;
     final total = engine.totalRounds;
-    final ms = countdownDuration.inMilliseconds;
+    final ms = (overrideDuration ?? countdownDuration).inMilliseconds;
     final isFinalDouble = total >= 5 && nextRound == total;
 
     final nextMode = engine.deck.length > engine.currentRound
@@ -4223,12 +4246,32 @@ class MatchCoordinator {
     if (engine == null) return;
     final count = engine.photosNeeded;
     final excluded = <String>{..._settingsValue.excludedAlbumIds};
-    final picked = await _photos.sampleCandidates(
+    final currentIds = _state.candidates.map((c) => c.localAssetId).toSet();
+    _recentlySeenAssetIds.addAll(currentIds);
+    var picked = await _photos.sampleCandidates(
       excludedAlbumIds: excluded,
       count: count,
-      excludeAssetIds: _state.candidates.map((c) => c.localAssetId).toSet(),
+      excludeAssetIds: _recentlySeenAssetIds,
       requireDate: _needsPhotoDates,
     );
+    if (picked.length < count &&
+        _recentlySeenAssetIds.length > currentIds.length) {
+      // Library exhausted: cycle cleanly while keeping the current set out.
+      _recentlySeenAssetIds
+        ..clear()
+        ..addAll(currentIds);
+      final topUp = await _photos.sampleCandidates(
+        excludedAlbumIds: excluded,
+        count: count - picked.length,
+        excludeAssetIds: <String>{
+          ...currentIds,
+          ...picked.map((p) => p.assetId),
+        },
+        requireDate: _needsPhotoDates,
+      );
+      picked = <PickedPhoto>[...picked, ...topUp];
+    }
+    _recentlySeenAssetIds.addAll(picked.map((p) => p.assetId));
     final candidates = <PhotoCandidate>[
       for (var i = 0; i < picked.length; i++)
         PhotoCandidate(
@@ -4564,6 +4607,16 @@ class MatchCoordinator {
     await _maybeCommitExtension();
   }
 
+  /// Cancels an accidental "5 more rounds" extension and returns everyone to Podium.
+  Future<void> cancelExtend() async {
+    final engine = _engine;
+    if (engine == null) return;
+    _extendTicker?.cancel();
+    _extendTicker = null;
+    engine.cancelExtension();
+    await endMatch();
+  }
+
   Future<void> _maybeCommitExtension() async {
     final engine = _engine;
     if (engine == null) return;
@@ -4588,7 +4641,13 @@ class MatchCoordinator {
         localReady: false,
       ),
     );
-    await _enterRoundCountdown();
+    final extendCountdown = countdownDuration > const Duration(seconds: 5)
+        ? countdownDuration
+        : const Duration(seconds: 5);
+    await _enterRoundCountdown(
+      overrideDuration:
+          countdownDuration <= Duration.zero ? null : extendCountdown,
+    );
   }
 
   void _engineExtend(List<PhotoCandidate> photos, String playerId) {
@@ -5769,7 +5828,7 @@ class MatchCoordinator {
           atMs: DateTime.now().millisecondsSinceEpoch,
         );
         if (event.playerId == (_state.localPlayerId ?? '')) return;
-        if (!_remoteSoundGate.tryPlay(event.playerId)) return;
+        _roomSoundGate.record(SoundboardGate.globalKey);
         unawaited(SoundboardService.instance.play(event.sound));
         _emit(_state.copyWith(lastSoundEffect: event));
       case WireType.lobbyState:
@@ -6389,8 +6448,46 @@ class MatchCoordinator {
   }
 
   Future<void> clientRerollAll() async {
-    final drawn = await _drawClientCandidates(_state.photosNeeded);
-    if (drawn.isEmpty) return;
+    final currentIds = _state.candidates.map((c) => c.localAssetId).toSet();
+    _recentlySeenAssetIds.addAll(currentIds);
+    final count = _state.photosNeeded;
+    var picked = await _photos.sampleCandidates(
+      excludedAlbumIds: _settingsValue.excludedAlbumIds,
+      count: count,
+      excludeAssetIds: _recentlySeenAssetIds,
+      requireDate: _needsPhotoDates,
+    );
+    if (picked.length < count &&
+        _recentlySeenAssetIds.length > currentIds.length) {
+      _recentlySeenAssetIds
+        ..clear()
+        ..addAll(currentIds);
+      final topUp = await _photos.sampleCandidates(
+        excludedAlbumIds: _settingsValue.excludedAlbumIds,
+        count: count - picked.length,
+        excludeAssetIds: <String>{
+          ...currentIds,
+          ...picked.map((p) => p.assetId),
+        },
+        requireDate: _needsPhotoDates,
+      );
+      picked = <PickedPhoto>[...picked, ...topUp];
+    }
+    if (picked.isEmpty) return;
+    _recentlySeenAssetIds.addAll(picked.map((p) => p.assetId));
+    final localId = _state.localPlayerId ?? 'pending';
+    final drawn = <PhotoCandidate>[
+      for (var i = 0; i < picked.length; i++)
+        PhotoCandidate(
+          photoId: '$localId-$i-${picked[i].assetId}',
+          localAssetId: picked[i].assetId,
+          ownerId: localId,
+          bytes: picked[i].bytes,
+          isPanorama: picked[i].isPanorama,
+          capturedYear: picked[i].capturedAt?.year,
+          capturedMonth: picked[i].capturedAt?.month,
+        ),
+    ];
     unawaited(GameAudioService.instance.swap());
     _emit(_state.copyWith(candidates: drawn));
   }
@@ -6726,7 +6823,7 @@ class MatchCoordinator {
     final playerId = _state.isHosting
         ? 'host'
         : (_state.localPlayerId ?? 'local');
-    if (!_localSoundGate.tryPlay(playerId)) return;
+    if (!_roomSoundGate.tryPlay(SoundboardGate.globalKey)) return;
     final event = SoundEffectEvent(
       playerId: playerId,
       playerName: _displayName,
@@ -6770,6 +6867,87 @@ class MatchCoordinator {
   }
 
   int _nextSeq() => ++_seq;
+
+  String _randomRoomCode(int length) {
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    final source = random ?? Random.secure();
+    return List<String>.generate(
+      length,
+      (_) => alphabet[source.nextInt(alphabet.length)],
+    ).join();
+  }
+
+  Future<void> _registerRoomCode(
+    String roomId,
+    String secret,
+    String inviteUrl,
+  ) async {
+    if (!includeOnlineTransport || kIsWeb) return;
+    final rawSig = _settingsValue.customSignalingUrl?.trim();
+    final sig = (rawSig != null && rawSig.isNotEmpty)
+        ? rawSig
+        : kDefaultSignalingUrl;
+    final uri = Uri.tryParse(sig);
+    if (uri == null || !uri.hasAuthority) return;
+    final httpScheme = uri.scheme == 'wss'
+        ? 'https'
+        : (uri.scheme == 'ws' ? 'http' : uri.scheme);
+    final endpoint = uri.replace(
+      scheme: httpScheme,
+      path: '/api/v1/code',
+      query: null,
+    );
+    try {
+      await http
+          .post(
+            endpoint,
+            headers: const <String, String>{'Content-Type': 'application/json'},
+            body: jsonEncode(<String, String>{
+              'roomId': roomId,
+              'token': secret,
+              'inviteUrl': inviteUrl,
+            }),
+          )
+          .timeout(const Duration(seconds: 5));
+    } on Object {
+      // Offline LAN rooms work fine without server registration.
+    }
+  }
+
+  /// Resolves a short manual room code via the signaling server into the full
+  /// invite URL. Returns null when not found or offline.
+  static Future<String?> resolveManualRoomCode(
+    String rawCode, {
+    String? signalingUrl,
+  }) async {
+    final code = rawCode.trim().toUpperCase();
+    if (!RegExp(r'^[A-Z0-9]{4,8}$').hasMatch(code)) return null;
+    final sig = (signalingUrl != null && signalingUrl.trim().isNotEmpty)
+        ? signalingUrl.trim()
+        : kDefaultSignalingUrl;
+    final uri = Uri.tryParse(sig);
+    if (uri == null || !uri.hasAuthority) return null;
+    final httpScheme = uri.scheme == 'wss'
+        ? 'https'
+        : (uri.scheme == 'ws' ? 'http' : uri.scheme);
+    final endpoint = uri.replace(
+      scheme: httpScheme,
+      path: '/api/v1/code/$code',
+      query: null,
+    );
+    try {
+      final response = await http
+          .get(endpoint)
+          .timeout(const Duration(seconds: 5));
+      if (response.statusCode != 200) return null;
+      final body = jsonDecode(response.body);
+      if (body is! Map<String, dynamic>) return null;
+      final inviteUrl = body['inviteUrl'];
+      return inviteUrl is String && inviteUrl.isNotEmpty ? inviteUrl : null;
+    } on Object {
+      return null;
+    }
+  }
 
   String _randomToken(int length) {
     const alphabet =
@@ -6869,8 +7047,7 @@ class MatchCoordinator {
     _playerTokens.clear();
     _blockedPlayers.clear();
     _avatarPhotos.clear();
-    _localSoundGate.clear();
-    _remoteSoundGate.clear();
+    _roomSoundGate.clear();
     if (shouldForgetRoom) {
       await _lastRooms.forget();
     }

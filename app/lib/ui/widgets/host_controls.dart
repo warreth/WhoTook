@@ -91,6 +91,8 @@ class HostControlsButton extends ConsumerWidget {
                     blockableOthers,
                   ),
                 );
+              } else if (value == 'blocked_players') {
+                unawaited(showBlockedPlayersSheet(context));
               } else if (value == 'leave') {
                 unawaited(_confirmLeave(context, coordinator, state));
               }
@@ -116,6 +118,10 @@ class HostControlsButton extends ConsumerWidget {
                   value: 'block',
                   child: Text(context.l10n.blockAPlayer),
                 ),
+              PopupMenuItem<String>(
+                value: 'blocked_players',
+                child: Text(context.l10n.blockedPlayersTitle),
+              ),
               if (canLeave) ...<PopupMenuEntry<String>>[
                 const PopupMenuDivider(),
                 PopupMenuItem<String>(

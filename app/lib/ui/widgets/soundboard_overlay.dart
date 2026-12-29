@@ -59,11 +59,22 @@ class _SoundboardPillState extends ConsumerState<SoundboardPill> {
     super.dispose();
   }
 
+  Duration _roomRemaining(MatchUiState? state) {
+    final local = _gate.remaining(SoundboardGate.globalKey);
+    final lastAtMs = state?.lastSoundEffect?.atMs;
+    if (lastAtMs == null) return local;
+    final elapsedMs = DateTime.now().millisecondsSinceEpoch - lastAtMs;
+    final remoteMs = (3000 - elapsedMs).clamp(0, 3000);
+    final remote = Duration(milliseconds: remoteMs);
+    return local > remote ? local : remote;
+  }
+
   void _startTicker() {
     if (_ticker != null) return;
     _ticker = Timer.periodic(const Duration(milliseconds: 200), (_) {
       if (!mounted) return;
-      if (_gate.remaining('self') == Duration.zero) {
+      final state = ref.read(matchStateProvider).value;
+      if (_roomRemaining(state) == Duration.zero) {
         _ticker?.cancel();
         _ticker = null;
       }
@@ -72,7 +83,13 @@ class _SoundboardPillState extends ConsumerState<SoundboardPill> {
   }
 
   void _play(PartySound sound) {
-    if (!_gate.tryPlay('self')) return;
+    final state = ref.read(matchStateProvider).value;
+    if (_roomRemaining(state) > Duration.zero) {
+      _startTicker();
+      setState(() {});
+      return;
+    }
+    if (!_gate.tryPlay(SoundboardGate.globalKey)) return;
     ref.read(matchCoordinatorProvider).playSoundEffect(sound);
     _startTicker();
     setState(() {});
@@ -85,7 +102,12 @@ class _SoundboardPillState extends ConsumerState<SoundboardPill> {
       return const SizedBox.shrink();
     }
     final l10n = context.l10n;
-    final remaining = _gate.remaining('self');
+    final remaining = _roomRemaining(state);
+    if (remaining > Duration.zero && _ticker == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _startTicker();
+      });
+    }
     final waiting = remaining > Duration.zero;
     final compact =
         state.phase != RoundPhase.lobby && state.phase != RoundPhase.podium;
@@ -499,11 +521,22 @@ class _SoundboardLobbySheetState extends ConsumerState<SoundboardLobbySheet> {
     super.dispose();
   }
 
+  Duration _roomRemaining(MatchUiState? state) {
+    final local = _gate.remaining(SoundboardGate.globalKey);
+    final lastAtMs = state?.lastSoundEffect?.atMs;
+    if (lastAtMs == null) return local;
+    final elapsedMs = DateTime.now().millisecondsSinceEpoch - lastAtMs;
+    final remoteMs = (3000 - elapsedMs).clamp(0, 3000);
+    final remote = Duration(milliseconds: remoteMs);
+    return local > remote ? local : remote;
+  }
+
   void _startTicker() {
     if (_ticker != null) return;
     _ticker = Timer.periodic(const Duration(milliseconds: 200), (_) {
       if (!mounted) return;
-      if (_gate.remaining('self') == Duration.zero) {
+      final state = ref.read(matchStateProvider).value;
+      if (_roomRemaining(state) == Duration.zero) {
         _ticker?.cancel();
         _ticker = null;
       }
@@ -512,7 +545,13 @@ class _SoundboardLobbySheetState extends ConsumerState<SoundboardLobbySheet> {
   }
 
   void _playLive(PartySound sound) {
-    if (!_gate.tryPlay('self')) return;
+    final state = ref.read(matchStateProvider).value;
+    if (_roomRemaining(state) > Duration.zero) {
+      _startTicker();
+      setState(() {});
+      return;
+    }
+    if (!_gate.tryPlay(SoundboardGate.globalKey)) return;
     ref.read(matchCoordinatorProvider).playSoundEffect(sound);
     _startTicker();
     setState(() {});
@@ -522,7 +561,13 @@ class _SoundboardLobbySheetState extends ConsumerState<SoundboardLobbySheet> {
   Widget build(BuildContext context) {
     final colors = WhoTookColors.of(context);
     final l10n = context.l10n;
-    final remaining = _gate.remaining('self');
+    final state = ref.watch(matchStateProvider).value;
+    final remaining = _roomRemaining(state);
+    if (remaining > Duration.zero && _ticker == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _startTicker();
+      });
+    }
     final waiting = remaining > Duration.zero;
     final shadow = Theme.of(context).brightness == Brightness.dark
         ? Colors.black

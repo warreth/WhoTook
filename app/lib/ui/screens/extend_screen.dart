@@ -44,6 +44,19 @@ class ExtendScreen extends ConsumerWidget {
           children: <Widget>[
             Row(
               children: <Widget>[
+                if (isHost) ...<Widget>[
+                  IconButton(
+                    tooltip: l10n.back,
+                    constraints: const BoxConstraints(
+                      minWidth: 40,
+                      minHeight: 40,
+                    ),
+                    padding: EdgeInsets.zero,
+                    onPressed: () => unawaited(coordinator.cancelExtend()),
+                    icon: Icon(Icons.arrow_back_rounded, color: colors.ink),
+                  ),
+                  const SizedBox(width: AppSpacing.s4),
+                ],
                 Expanded(
                   child: Text(
                     l10n.moreRounds(5),
