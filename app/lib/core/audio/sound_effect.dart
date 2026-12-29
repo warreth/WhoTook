@@ -73,11 +73,11 @@ class SoundEffectEvent {
   );
 }
 
-/// Shared room-wide 3 second anti-spam gate. Every phone locks the soundboard
+/// Shared room-wide 5 second anti-spam gate. Every phone locks the soundboard
 /// for the same cooldown window after any player triggers a clip.
 class SoundboardGate {
   SoundboardGate({
-    this.cooldown = const Duration(seconds: 3),
+    this.cooldown = const Duration(seconds: 5),
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 

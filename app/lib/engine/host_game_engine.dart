@@ -221,7 +221,11 @@ class HostGameEngine {
     final list = List<Player>.of(_players.values);
     list.sort((a, b) {
       final byScore = b.score.compareTo(a.score);
-      return byScore != 0 ? byScore : a.id.compareTo(b.id);
+      if (byScore != 0) return byScore;
+      final byTie = (b.correctCount * 1000 + b.longestStreak).compareTo(
+        a.correctCount * 1000 + a.longestStreak,
+      );
+      return byTie != 0 ? byTie : a.id.compareTo(b.id);
     });
     return List<Player>.unmodifiable(list);
   }
@@ -278,7 +282,8 @@ class HostGameEngine {
       totalCorrectMs: source.totalCorrectMs,
       mysteryPointsEarned: source.mysteryPointsEarned,
       screenshotCount: source.screenshotCount,
-      plantUsed: source.plantUsed,
+      wrongGuessCount: source.wrongGuessCount,
+      plantUsed: false,
     );
     _players[id] = player;
     return player;
@@ -802,10 +807,20 @@ class HostGameEngine {
     if (_phase != RoundPhase.preparing) {
       throw const EngineException('wrong_phase', 'not preparing');
     }
+    final priorReady = <String, bool>{
+      for (final player in _players.values) player.id: player.ready,
+    };
     for (final player in _players.values) {
       player.ready = true;
     }
-    startGame();
+    try {
+      startGame();
+    } catch (_) {
+      for (final player in _players.values) {
+        player.ready = priorReady[player.id] ?? false;
+      }
+      rethrow;
+    }
   }
 
   void startGame() {
@@ -1499,11 +1514,12 @@ class HostGameEngine {
     _phase = RoundPhase.countdown;
   }
 
-  /// Opens the 10 second approve/reroll window. Returns the deadline in
-  /// milliseconds since epoch.
+  /// Opens the approve/reroll window. Returns the deadline in milliseconds
+  /// since epoch.
   int extendGame({
     int extraRounds = defaultExtraRounds,
     int extraPhotos = defaultExtraPhotos,
+    int? windowMs,
   }) {
     if (_phase != RoundPhase.podium) {
       throw const EngineException('wrong_phase', 'match is not finished');
@@ -1515,10 +1531,14 @@ class HostGameEngine {
       );
     }
     _pendingExtension.clear();
+    for (final player in _players.values) {
+      player.ready = false;
+    }
     _lastExtraRounds = extraRounds;
     _roundsK += extraRounds;
     _photosNeeded = max(_photosNeeded, extraPhotos);
-    _extendDeadlineMs = _clock().millisecondsSinceEpoch + extendWindowMs;
+    _extendDeadlineMs =
+        _clock().millisecondsSinceEpoch + (windowMs ?? extendWindowMs);
     _phase = RoundPhase.extendPrompt;
     return _extendDeadlineMs;
   }
@@ -1527,6 +1547,9 @@ class HostGameEngine {
   void cancelExtension() {
     if (_phase != RoundPhase.extendPrompt) return;
     _pendingExtension.clear();
+    for (final player in _players.values) {
+      player.ready = false;
+    }
     _roundsK = max(_currentRound, _roundsK - _lastExtraRounds);
     _lastExtraRounds = 0;
     _extendDeadlineMs = 0;
@@ -1554,7 +1577,9 @@ class HostGameEngine {
     }
     _pendingExtension[playerId] = List<PhotoCandidate>.of(photos);
     player.ready = true;
-    if (_players.values.where((p) => p.connected).every((p) => p.ready)) {
+    if (_players.values
+        .where((p) => p.connected)
+        .every((p) => _pendingExtension.containsKey(p.id))) {
       commitExtension();
     }
   }

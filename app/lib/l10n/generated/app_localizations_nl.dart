@@ -2404,7 +2404,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tipSoundboardShared =>
-      'Tip: Het hele groepje deelt één pauze van 3 seconden op het soundboard.';
+      'Tip: Het hele groepje deelt één pauze van 5 seconden op het soundboard.';
 
   @override
   String get tipPrivatePhotos =>

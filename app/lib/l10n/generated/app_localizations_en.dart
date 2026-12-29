@@ -2396,7 +2396,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tipSoundboardShared =>
-      'Tip: Everyone in the room shares a 3-second cooldown on the live soundboard.';
+      'Tip: Everyone in the room shares a 5-second cooldown on the live soundboard.';
 
   @override
   String get tipPrivatePhotos =>

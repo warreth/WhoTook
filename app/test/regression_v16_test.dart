@@ -1,8 +1,11 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:whotook/core/audio/sound_effect.dart';
 import 'package:whotook/core/diagnostics/bug_report_service.dart';
+import 'package:whotook/core/media/photo_service.dart';
 import 'package:whotook/core/models/models.dart';
 import 'package:whotook/core/storage/profile_stats_service.dart';
 import 'package:whotook/engine/host_game_engine.dart';
@@ -36,27 +39,25 @@ HostGameEngine _readyEngine({int players = 3, int roundsK = 2}) {
 }
 
 void main() {
-  test('SoundboardGate enforces one room-wide 3s cooldown including remote triggers', () {
+  test('SoundboardGate enforces one room-wide 5s cooldown including remote triggers', () {
     var now = DateTime.utc(2026, 1, 1, 12, 0, 0);
-    final gate = SoundboardGate(
-      cooldown: const Duration(seconds: 3),
-      clock: () => now,
-    );
+    final gate = SoundboardGate(clock: () => now);
 
+    expect(gate.cooldown, const Duration(seconds: 5));
     expect(gate.canPlay(), isTrue);
     expect(gate.tryPlay(), isTrue);
     expect(gate.canPlay(), isFalse);
-    expect(gate.remaining(), const Duration(seconds: 3));
+    expect(gate.remaining(), const Duration(seconds: 5));
 
-    now = now.add(const Duration(seconds: 3));
+    now = now.add(const Duration(seconds: 5));
     expect(gate.canPlay(), isTrue);
 
     gate.record();
     expect(gate.canPlay(), isFalse);
     expect(gate.tryPlay(), isFalse);
+    now = now.add(const Duration(seconds: 3));
+    expect(gate.remaining(), const Duration(seconds: 2));
     now = now.add(const Duration(seconds: 2));
-    expect(gate.remaining(), const Duration(seconds: 1));
-    now = now.add(const Duration(seconds: 1));
     expect(gate.canPlay(), isTrue);
   });
 
@@ -152,5 +153,127 @@ void main() {
     );
     expect(shown.isPhotoHidden('photo-1'), isFalse);
     expect(shown.hiddenPhotoIds, contains('photo-1'));
+  });
+
+  test('temporary unhide overrides blocked MemeCard/MemeEntry and hidePhoto clears it', () {
+    const card = MemeCard(
+      id: 'card-1',
+      photoId: 'photo-9',
+      photoBase64: '',
+      template: MemeTemplate.classic,
+      topText: 'top',
+      bottomText: 'bottom',
+      snapY: 48,
+      authorId: 'p-blocked',
+      authorName: 'Bad',
+      photoOwnerId: 'p-ok',
+      photoOwnerName: 'Ok',
+    );
+    const entry = MemeEntry(
+      id: 'card-1',
+      authorId: 'p-blocked',
+      authorName: 'Bad',
+      photoId: 'photo-9',
+      photoOwnerId: 'p-ok',
+      photoOwnerName: 'Ok',
+      template: MemeTemplate.classic,
+      topText: 'top',
+      bottomText: 'bottom',
+      snapY: 48,
+      upVotes: 1,
+      mehVotes: 0,
+      downVotes: 0,
+      points: 100,
+    );
+    final blocked = const MatchUiState().copyWith(
+      blockedPlayerIds: const <String>{'p-blocked'},
+    );
+    expect(blocked.isCardBlocked(card), isTrue);
+    expect(blocked.isEntryBlocked(entry), isTrue);
+
+    final tempShown = blocked.copyWith(
+      temporarilyShownPhotoIds: const <String>{'card-1'},
+    );
+    expect(tempShown.isCardBlocked(card), isFalse);
+    expect(tempShown.isEntryBlocked(entry), isFalse);
+
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    final coordinator = MatchCoordinator(
+      photos: DevicePhotoLibraryService(),
+      platformServices: false,
+      includeOnlineTransport: false,
+    );
+    coordinator.showPhotoTemporarily('photo-9', cardId: 'card-1');
+    expect(coordinator.state.isTemporarilyShown('photo-9'), isTrue);
+    expect(coordinator.state.isTemporarilyShown('card-1'), isTrue);
+    coordinator.hidePhoto('photo-9');
+    expect(coordinator.state.isTemporarilyShown('photo-9'), isFalse);
+    expect(coordinator.state.isPhotoHidden('photo-9'), isTrue);
+    coordinator.dispose();
+  });
+
+  test('second extendGame after cancelExtension does not auto-commit on first submit', () {
+    final engine = _readyEngine(players: 3, roundsK: 2);
+    engine.startGame();
+    while (engine.phase == RoundPhase.countdown) {
+      final entry = engine.startRound();
+      for (final player in engine.players) {
+        engine.submitGuess(player.id, entry.ownerId, 1000);
+      }
+      engine.finishRound();
+      engine.advanceAfterReveal();
+    }
+    expect(engine.phase, RoundPhase.podium);
+
+    engine.extendGame(extraRounds: 2, extraPhotos: 2, windowMs: 15000);
+    engine.submitExtensionPhotos('p0', _photos('p0', 2).map((p) => p.copyWith(photoId: 'ext1-${p.photoId}')).toList());
+    expect(engine.phase, RoundPhase.extendPrompt);
+    engine.cancelExtension();
+    expect(engine.phase, RoundPhase.podium);
+    expect(engine.player('p0')!.ready, isFalse);
+
+    engine.extendGame(extraRounds: 2, extraPhotos: 2, windowMs: 15000);
+    engine.submitExtensionPhotos('p0', _photos('p0', 2).map((p) => p.copyWith(photoId: 'ext2-${p.photoId}')).toList());
+    expect(engine.phase, RoundPhase.extendPrompt);
+    engine.submitExtensionPhotos('p1', _photos('p1', 2).map((p) => p.copyWith(photoId: 'ext2-${p.photoId}')).toList());
+    expect(engine.phase, RoundPhase.extendPrompt);
+    engine.submitExtensionPhotos('p2', _photos('p2', 2).map((p) => p.copyWith(photoId: 'ext2-${p.photoId}')).toList());
+    expect(engine.phase, RoundPhase.countdown);
+  });
+
+  test('forceStartGame rolls back ready flags if startGame throws', () {
+    final engine = HostGameEngine(
+      config: MatchConfig(roundsK: 2, roundSeconds: 8),
+      random: Random(11),
+    );
+    engine.addPlayer(id: 'p0', name: 'Host', isHost: true);
+    engine.startPrepare();
+    expect(engine.player('p0')!.ready, isFalse);
+
+    expect(() => engine.forceStartGame(), throwsA(isA<EngineException>()));
+    expect(engine.phase, RoundPhase.preparing);
+    expect(engine.player('p0')!.ready, isFalse);
+  });
+
+  test('leaderboard tie-breaker matches buildPodiumAwards champion selection', () {
+    final engine = _readyEngine(players: 2, roundsK: 2);
+    final p0 = engine.player('p0')!
+      ..score = 300
+      ..correctCount = 1
+      ..longestStreak = 1;
+    final p1 = engine.player('p1')!
+      ..score = 300
+      ..correctCount = 2
+      ..longestStreak = 2;
+
+    final champion = engine
+        .buildPodiumAwards()
+        .firstWhere((a) => a.kind == MatchAwardKind.champion);
+    expect(champion.playerId, 'p1');
+    expect(engine.leaderboard.first.id, 'p1');
+
+    final uiState = MatchUiState(players: <Player>[p0, p1]);
+    expect(uiState.leaderboard.first.id, 'p1');
   });
 }

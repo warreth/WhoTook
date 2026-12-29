@@ -521,7 +521,8 @@ class _ZoomReveal extends ConsumerWidget {
         state.activePhotoBytes ?? PhotoMemoryCache.instance.bytesFor(photoId);
     final photoHidden =
         state.isPhotoHidden(photoId) ||
-        state.isPlayerBlocked(reveal.ownerId, owner?.name);
+        (!state.isTemporarilyShown(photoId) &&
+            state.isPlayerBlocked(reveal.ownerId, owner?.name));
     return ListView(
       padding: const EdgeInsets.only(bottom: AppSpacing.s16),
       children: <Widget>[

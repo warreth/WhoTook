@@ -37,6 +37,7 @@ class GameAudioService {
   ];
 
   final Map<String, AudioPlayer> _sfxPlayers = <String, AudioPlayer>{};
+  AudioPlayer? _webSfxPlayer;
   bool _initialized = false;
   Future<void>? _initializing;
 
@@ -103,34 +104,58 @@ class GameAudioService {
     return _initializing ??= _initialize();
   }
 
+  Future<AudioPlayer> _ensureWebSfxPlayer() async {
+    final existing = _webSfxPlayer;
+    if (existing != null) return existing;
+    final player = AudioPlayer(playerId: 'whotook-sfx-web');
+    await player.setPlayerMode(PlayerMode.mediaPlayer);
+    await player.setReleaseMode(ReleaseMode.stop);
+    _webSfxPlayer = player;
+    return player;
+  }
+
   Future<void> _initialize() async {
     try {
       // Configure AVAudioSession once globally on iOS. Re-applying per player
       // mid-match can cut audio out or steal focus.
       await AudioPlayer.global.setAudioContext(gameMusicContext());
       if (!_isTest) {
-        for (final asset in _sfxAssets) {
-          final player = AudioPlayer(playerId: 'whotook-sfx-$asset');
-          if (_isAndroid) {
-            await player.setAudioContext(gameSfxContext());
+        if (!kIsWeb) {
+          for (final asset in _sfxAssets) {
+            try {
+              final player = AudioPlayer(playerId: 'whotook-sfx-$asset');
+              if (_isAndroid) {
+                await player.setAudioContext(gameSfxContext());
+              }
+              await player.setPlayerMode(PlayerMode.lowLatency);
+              await player.setReleaseMode(ReleaseMode.stop);
+              await player.setSource(AssetSource('audio/$asset.wav'));
+              _sfxPlayers[asset] = player;
+            } on Object {
+              // Isolate per-asset failures so SoundboardService still initializes.
+            }
           }
-          await player.setPlayerMode(PlayerMode.lowLatency);
-          await player.setReleaseMode(ReleaseMode.stop);
-          await player.setSource(AssetSource('audio/$asset.wav'));
-          _sfxPlayers[asset] = player;
         }
-        _music = AudioPlayer(playerId: 'whotook-music');
-        await _music!.setReleaseMode(ReleaseMode.loop);
-        if (_isAndroid) {
-          await _music!.setAudioContext(gameMusicContext());
+        try {
+          _music = AudioPlayer(playerId: 'whotook-music');
+          await _music!.setReleaseMode(ReleaseMode.loop);
+          if (_isAndroid) {
+            await _music!.setAudioContext(gameMusicContext());
+          }
+          await _music!.setPlayerMode(PlayerMode.mediaPlayer);
+        } on Object {
+          _music = null;
         }
-        await _music!.setPlayerMode(PlayerMode.mediaPlayer);
-        _panic = AudioPlayer(playerId: 'whotook-panic');
-        await _panic!.setReleaseMode(ReleaseMode.loop);
-        if (_isAndroid) {
-          await _panic!.setAudioContext(gameSfxContext());
+        try {
+          _panic = AudioPlayer(playerId: 'whotook-panic');
+          await _panic!.setReleaseMode(ReleaseMode.loop);
+          if (_isAndroid) {
+            await _panic!.setAudioContext(gameSfxContext());
+          }
+          await _panic!.setPlayerMode(PlayerMode.mediaPlayer);
+        } on Object {
+          _panic = null;
         }
-        await _panic!.setPlayerMode(PlayerMode.mediaPlayer);
         await AudioPlayer.global.ensureInitialized();
         await SoundboardService.instance.initialize();
       }
@@ -147,6 +172,16 @@ class GameAudioService {
   Future<void> _play(String asset, {double volume = 1}) async {
     if (!_enabled || _isTest) return;
     await initialize();
+    if (kIsWeb) {
+      try {
+        final player = await _ensureWebSfxPlayer();
+        await player.stop();
+        await player.play(AssetSource('audio/$asset.wav'), volume: volume);
+      } on Object {
+        // A missing platform plugin must never break a match.
+      }
+      return;
+    }
     final player = _sfxPlayers[asset];
     if (player == null) return;
     try {
@@ -462,6 +497,8 @@ class GameAudioService {
       await player.dispose();
     }
     _sfxPlayers.clear();
+    await _webSfxPlayer?.dispose();
+    _webSfxPlayer = null;
     await _panic?.dispose();
     _panic = null;
     await _music?.dispose();

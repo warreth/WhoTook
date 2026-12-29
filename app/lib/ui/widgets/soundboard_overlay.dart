@@ -64,7 +64,7 @@ class _SoundboardPillState extends ConsumerState<SoundboardPill> {
     final lastAtMs = state?.lastSoundEffect?.atMs;
     if (lastAtMs == null) return local;
     final elapsedMs = DateTime.now().millisecondsSinceEpoch - lastAtMs;
-    final remoteMs = (3000 - elapsedMs).clamp(0, 3000);
+    final remoteMs = (5000 - elapsedMs).clamp(0, 5000);
     final remote = Duration(milliseconds: remoteMs);
     return local > remote ? local : remote;
   }
@@ -257,7 +257,7 @@ class _SoundboardPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = WhoTookColors.of(context);
     final waiting = remaining > Duration.zero;
-    final progress = (remaining.inMilliseconds / 3000).clamp(0.0, 1.0);
+    final progress = (remaining.inMilliseconds / 5000).clamp(0.0, 1.0);
     return ConstrainedBox(
       constraints: BoxConstraints(
         maxWidth: 316,
@@ -526,7 +526,7 @@ class _SoundboardLobbySheetState extends ConsumerState<SoundboardLobbySheet> {
     final lastAtMs = state?.lastSoundEffect?.atMs;
     if (lastAtMs == null) return local;
     final elapsedMs = DateTime.now().millisecondsSinceEpoch - lastAtMs;
-    final remoteMs = (3000 - elapsedMs).clamp(0, 3000);
+    final remoteMs = (5000 - elapsedMs).clamp(0, 5000);
     final remote = Duration(milliseconds: remoteMs);
     return local > remote ? local : remote;
   }

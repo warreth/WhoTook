@@ -42,6 +42,8 @@ class _MemeScreenState extends ConsumerState<MemeScreen> {
   int? _autoSubmittedRound;
   int _reactionTrigger = 0;
   MemeVote? _reactionKind;
+  bool _sending = false;
+  bool _suppressTextListener = false;
   final Set<String> _requestedPhotos = <String>{};
 
   @override
@@ -52,6 +54,7 @@ class _MemeScreenState extends ConsumerState<MemeScreen> {
   }
 
   void _onTextChanged() {
+    if (_suppressTextListener) return;
     if (mounted) setState(() {});
   }
 
@@ -68,9 +71,15 @@ class _MemeScreenState extends ConsumerState<MemeScreen> {
     if (_round == round) return;
     _round = round;
     _template = MemeTemplate.classic;
-    _top.clear();
-    _bottom.clear();
+    _suppressTextListener = true;
+    try {
+      _top.clear();
+      _bottom.clear();
+    } finally {
+      _suppressTextListener = false;
+    }
     _snapY = 48;
+    _sending = false;
     _requestedPhotos.clear();
   }
 
@@ -80,20 +89,23 @@ class _MemeScreenState extends ConsumerState<MemeScreen> {
     final coordinator = ref.read(matchCoordinatorProvider);
     final state = ref.watch(matchStateProvider).value ?? coordinator.state;
     _resetForRound(state.currentRound);
+    final hasBottom = _templateHasBottom(_template);
     if (state.phase == RoundPhase.captionWriting &&
         state.activeMode == GameMode.makeItMeme &&
         !state.memeSubmitted &&
+        !_sending &&
         state.remainingMs > 0 &&
         state.remainingMs <= 1500 &&
-        (_top.text.trim().isNotEmpty || _bottom.text.trim().isNotEmpty) &&
+        (_top.text.trim().isNotEmpty ||
+            (hasBottom && _bottom.text.trim().isNotEmpty)) &&
         _autoSubmittedRound != state.currentRound) {
       _autoSubmittedRound = state.currentRound;
       final template = _template;
       final top = _top.text;
-      final bottom = _bottom.text;
+      final bottom = hasBottom ? _bottom.text : '';
       final snapY = _snapY;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
+        if (!mounted || state.memeSubmitted) return;
         unawaited(
           state.isHosting
               ? coordinator.submitMeme(
@@ -199,27 +211,37 @@ class _MemeScreenState extends ConsumerState<MemeScreen> {
   }
 
   Future<void> _submit(MatchCoordinator coordinator, MatchUiState state) async {
+    if (_sending || state.memeSubmitted) return;
+    final hasBottom = _templateHasBottom(_template);
     final top = _top.text.trim();
-    final bottom = _bottom.text.trim();
+    final bottom = hasBottom ? _bottom.text.trim() : '';
     if (top.isEmpty && bottom.isEmpty) {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(context.l10n.memeWriteSomething)));
       return;
     }
-    await (state.isHosting
-        ? coordinator.submitMeme(
-            template: _template,
-            topText: top,
-            bottomText: bottom,
-            snapY: _snapY,
-          )
-        : coordinator.clientSubmitMeme(
-            template: _template,
-            topText: top,
-            bottomText: bottom,
-            snapY: _snapY,
-          ));
+    _sending = true;
+    _autoSubmittedRound = state.currentRound;
+    try {
+      await (state.isHosting
+          ? coordinator.submitMeme(
+              template: _template,
+              topText: top,
+              bottomText: bottom,
+              snapY: _snapY,
+            )
+          : coordinator.clientSubmitMeme(
+              template: _template,
+              topText: top,
+              bottomText: bottom,
+              snapY: _snapY,
+            ));
+    } finally {
+      if (mounted && !coordinator.state.memeSubmitted) {
+        _sending = false;
+      }
+    }
   }
 
   Future<void> _saveMeme(BuildContext context) async {
@@ -334,10 +356,11 @@ class _MemeEditor extends StatelessWidget {
               : fitCanvas;
           final canvasWidget =
               state.isPhotoHidden(assignment.photoId) ||
-                  state.isPlayerBlocked(
-                    assignment.ownerId,
-                    assignment.ownerName,
-                  )
+                  (!state.isTemporarilyShown(assignment.photoId) &&
+                      state.isPlayerBlocked(
+                        assignment.ownerId,
+                        assignment.ownerName,
+                      ))
               ? Center(
                   child: BlockedContentPlaceholder(
                     compact: true,
@@ -562,7 +585,11 @@ class _MemeEditor extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.s12),
           if (state.isPhotoHidden(assignment.photoId) ||
-              state.isPlayerBlocked(assignment.ownerId, assignment.ownerName))
+              (!state.isTemporarilyShown(assignment.photoId) &&
+                  state.isPlayerBlocked(
+                    assignment.ownerId,
+                    assignment.ownerName,
+                  )))
             BlockedContentPlaceholder(
               onUnblock: () => unawaited(
                 confirmInGameUnblock(
@@ -846,6 +873,7 @@ class _MemeVoting extends StatelessWidget {
                             context,
                             playerName: card.authorName,
                             photoId: card.photoId,
+                            cardId: card.id,
                           ),
                         ),
                       ),
@@ -1088,6 +1116,7 @@ class _MemeVoting extends StatelessWidget {
                 context,
                 playerName: card.authorName,
                 photoId: card.photoId,
+                cardId: card.id,
               ),
             ),
           )
@@ -1758,6 +1787,7 @@ class _MemeReveal extends StatelessWidget {
                 context,
                 playerName: winner.authorName,
                 photoId: winner.photoId,
+                cardId: winner.id,
               ),
             ),
           )
@@ -1986,6 +2016,11 @@ class _MemeResultRow extends StatelessWidget {
   String l10nPoints(BuildContext context, int points) =>
       '${points >= 0 ? '+' : ''}$points';
 }
+
+bool _templateHasBottom(MemeTemplate template) => switch (template) {
+  MemeTemplate.breaking || MemeTemplate.live || MemeTemplate.snap => false,
+  _ => true,
+};
 
 (String, String?) memeFieldLabels(
   AppLocalizations l10n,

@@ -63,6 +63,7 @@ const int sabotageMaxPayloadBytes = 16000;
 /// Normalizes and simplifies every local stroke before it is submitted.
 List<SabotageStroke> simplifySabotageStrokes(
   List<SabotageStroke> strokes, {
+  List<SabotageSticker> stickers = const <SabotageSticker>[],
   int maxStrokes = 40,
   int maxPoints = 64,
 }) {
@@ -86,16 +87,20 @@ List<SabotageStroke> simplifySabotageStrokes(
       ),
     );
   }
-  return _fitSabotagePayload(result);
+  return _fitSabotagePayload(result, stickers: stickers);
 }
 
 /// Trims the drawing until its real UTF-8 JSON fits the payload budget.
 /// Strokes are dropped from the oldest end first, then the longest stroke is
 /// halved, so the most recent marks survive.
-List<SabotageStroke> _fitSabotagePayload(List<SabotageStroke> strokes) {
+List<SabotageStroke> _fitSabotagePayload(
+  List<SabotageStroke> strokes, {
+  List<SabotageSticker> stickers = const <SabotageSticker>[],
+}) {
   final current = List<SabotageStroke>.of(strokes);
   while (current.isNotEmpty &&
-      sabotagePayloadBytes(current) > sabotageMaxPayloadBytes) {
+      sabotagePayloadBytes(current, stickers: stickers) >
+          sabotageMaxPayloadBytes) {
     if (current.length > 6) {
       current.removeAt(0);
       continue;

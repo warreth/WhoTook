@@ -118,7 +118,7 @@ class SabotageScreen extends ConsumerWidget {
       );
     }
     return _SabotageEditor(
-      key: ValueKey<String>('sabotage-${assignment.photoId}'),
+      key: ValueKey<String>('sabotage-${state.currentRound}-${assignment.photoId}'),
       state: state,
       assignment: assignment,
       onSwap: () => unawaited(
@@ -450,7 +450,10 @@ class _SabotageEditorState extends ConsumerState<_SabotageEditor> {
 
   void _send({bool automatic = false}) {
     if (_sending || widget.state.memeSubmitted) return;
-    final simplified = simplifySabotageStrokes(_visibleStrokes);
+    final simplified = simplifySabotageStrokes(
+      _visibleStrokes,
+      stickers: _stickers,
+    );
     final stickers = List<SabotageSticker>.of(_stickers);
     if (simplified.isEmpty && stickers.isEmpty) {
       if (!automatic && mounted) {
@@ -484,7 +487,7 @@ class _SabotageEditorState extends ConsumerState<_SabotageEditor> {
         !_sending &&
         state.remainingMs > 0 &&
         state.remainingMs <= 1500 &&
-        (_strokes.isNotEmpty || _stickers.isNotEmpty) &&
+        (_visibleStrokes.isNotEmpty || _stickers.isNotEmpty) &&
         _autoSubmittedRound != state.currentRound) {
       _autoSubmittedRound = state.currentRound;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -564,10 +567,13 @@ class _SabotageEditorState extends ConsumerState<_SabotageEditor> {
                     aspectRatio: 4 / 5,
                     child:
                         state.isPhotoHidden(widget.assignment.photoId) ||
-                            state.isPlayerBlocked(
-                              widget.assignment.ownerId,
-                              widget.assignment.ownerName,
-                            )
+                            (!state.isTemporarilyShown(
+                                  widget.assignment.photoId,
+                                ) &&
+                                state.isPlayerBlocked(
+                                  widget.assignment.ownerId,
+                                  widget.assignment.ownerName,
+                                ))
                         ? BlockedContentPlaceholder(
                             compact: true,
                             onUnblock: () => unawaited(
@@ -1319,6 +1325,7 @@ class _SabotageVoting extends ConsumerStatefulWidget {
 
 class _SabotageVotingState extends ConsumerState<_SabotageVoting> {
   bool _comparing = false;
+  final Set<String> _requestedPhotoIds = <String>{};
 
   @override
   Widget build(BuildContext context) {
@@ -1343,7 +1350,17 @@ class _SabotageVotingState extends ConsumerState<_SabotageVoting> {
     final eligible = state.memeFocusEligible > 0
         ? state.memeFocusEligible
         : cards.where((item) => !item.isOwn).length;
-    final bytes = PhotoMemoryCache.instance.bytesFor(card.photoId);
+    final bytes =
+        PhotoMemoryCache.instance.bytesFor(card.photoId) ??
+        _decode(card.photoBase64);
+    if (bytes == null &&
+        card.photoId.isNotEmpty &&
+        _requestedPhotoIds.add(card.photoId)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ref.read(matchCoordinatorProvider).requestPhoto(card.photoId);
+      });
+    }
     final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     return Stack(
       children: <Widget>[
@@ -1378,6 +1395,7 @@ class _SabotageVotingState extends ConsumerState<_SabotageVoting> {
                               context,
                               playerName: card.authorName,
                               photoId: card.photoId,
+                              cardId: card.id,
                             ),
                           ),
                         )
@@ -1597,6 +1615,7 @@ class _SabotageRevealState extends ConsumerState<_SabotageReveal> {
   final GlobalKey _exportKey = GlobalKey();
   bool _comparing = false;
   bool _saving = false;
+  final Set<String> _requestedPhotoIds = <String>{};
 
   Future<void> _saveSabotage() async {
     if (_saving) return;
@@ -1653,6 +1672,15 @@ class _SabotageRevealState extends ConsumerState<_SabotageReveal> {
       );
     }
     final winner = reveal.entries.first;
+    final winnerBytes = PhotoMemoryCache.instance.bytesFor(winner.photoId);
+    if (winnerBytes == null &&
+        winner.photoId.isNotEmpty &&
+        _requestedPhotoIds.add(winner.photoId)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ref.read(matchCoordinatorProvider).requestPhoto(winner.photoId);
+      });
+    }
     final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     return ListView(
       padding: const EdgeInsets.only(bottom: AppSpacing.s16),
@@ -1716,6 +1744,7 @@ class _SabotageRevealState extends ConsumerState<_SabotageReveal> {
                               context,
                               playerName: winner.authorName,
                               photoId: winner.photoId,
+                              cardId: winner.id,
                             ),
                           ),
                         )
@@ -1733,9 +1762,7 @@ class _SabotageRevealState extends ConsumerState<_SabotageReveal> {
                                 : const Duration(milliseconds: 900),
                             builder: (context, progress, _) => SabotageArt(
                               photoId: winner.photoId,
-                              photoBytes: PhotoMemoryCache.instance.bytesFor(
-                                winner.photoId,
-                              ),
+                              photoBytes: winnerBytes,
                               strokes: _comparing
                                   ? const <SabotageStroke>[]
                                   : winner.strokes,

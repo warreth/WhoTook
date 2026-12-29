@@ -423,17 +423,25 @@ class MatchUiState {
       hiddenPhotoIds.contains(photoId) &&
       !temporarilyShownPhotoIds.contains(photoId);
 
-  bool isCardBlocked(MemeCard card) =>
-      isPhotoHidden(card.id) ||
-      isPhotoHidden(card.photoId) ||
-      isPlayerBlocked(card.authorId, card.authorName) ||
-      isPlayerBlocked(card.photoOwnerId, card.photoOwnerName);
+  bool isCardBlocked(MemeCard card) {
+    if (isTemporarilyShown(card.id) || isTemporarilyShown(card.photoId)) {
+      return false;
+    }
+    return isPhotoHidden(card.id) ||
+        isPhotoHidden(card.photoId) ||
+        isPlayerBlocked(card.authorId, card.authorName) ||
+        isPlayerBlocked(card.photoOwnerId, card.photoOwnerName);
+  }
 
-  bool isEntryBlocked(MemeEntry entry) =>
-      isPhotoHidden(entry.id) ||
-      isPhotoHidden(entry.photoId) ||
-      isPlayerBlocked(entry.authorId, entry.authorName) ||
-      isPlayerBlocked(entry.photoOwnerId, entry.photoOwnerName);
+  bool isEntryBlocked(MemeEntry entry) {
+    if (isTemporarilyShown(entry.id) || isTemporarilyShown(entry.photoId)) {
+      return false;
+    }
+    return isPhotoHidden(entry.id) ||
+        isPhotoHidden(entry.photoId) ||
+        isPlayerBlocked(entry.authorId, entry.authorName) ||
+        isPlayerBlocked(entry.photoOwnerId, entry.photoOwnerName);
+  }
 
   String? safeAvatarPhoto(String? playerId, [String? name]) =>
       isPlayerBlocked(playerId, name) ? null : avatarPhotos[playerId];
@@ -445,7 +453,14 @@ class MatchUiState {
 
   List<Player> get leaderboard {
     final sorted = List<Player>.of(players)
-      ..sort((a, b) => b.score.compareTo(a.score));
+      ..sort((a, b) {
+        final byScore = b.score.compareTo(a.score);
+        if (byScore != 0) return byScore;
+        final byTie = (b.correctCount * 1000 + b.longestStreak).compareTo(
+          a.correctCount * 1000 + a.longestStreak,
+        );
+        return byTie != 0 ? byTie : a.id.compareTo(b.id);
+      });
     return sorted;
   }
 
@@ -539,6 +554,7 @@ class MatchUiState {
     bool clearError = false,
     bool clearLoading = false,
     bool clearGuess = false,
+    bool clearReveal = false,
     bool clearRoundInput = false,
     bool clearHostMigratedNotice = false,
   }) => MatchUiState(
@@ -578,7 +594,7 @@ class MatchUiState {
         : (lockedGuessScale ?? this.lockedGuessScale),
     zoomAnchorX: zoomAnchorX ?? this.zoomAnchorX,
     zoomAnchorY: zoomAnchorY ?? this.zoomAnchorY,
-    lastReveal: lastReveal ?? this.lastReveal,
+    lastReveal: clearReveal ? null : (lastReveal ?? this.lastReveal),
     awards: awards ?? this.awards,
     screenshotAlerts: screenshotAlerts ?? this.screenshotAlerts,
     extensionSecondsLeft: extensionSecondsLeft ?? this.extensionSecondsLeft,
@@ -725,7 +741,7 @@ class MatchCoordinator {
     this.memeTallyDuration = const Duration(milliseconds: 2500),
     Duration? sabotageDuration,
     this.emptyMemeAdvanceDuration = const Duration(milliseconds: 2500),
-    this.extendWindow = const Duration(seconds: 10),
+    this.extendWindow = const Duration(seconds: 15),
   }) : _settings = settings ?? SettingsRepository(),
        _lastRooms = lastRooms ?? LastRoomRepository(),
        _connector =
@@ -865,6 +881,7 @@ class MatchCoordinator {
   bool _startingMatch = false;
   bool _vaultPreloaded = false;
   bool _markingReady = false;
+  bool _approvingExtension = false;
   Timer? _extendTicker;
   Timer? _captionRevealTimer;
   Timer? _memeTallyTimer;
@@ -1012,15 +1029,25 @@ class MatchCoordinator {
     final trimmed = photoId.trim();
     if (trimmed.isEmpty) return;
     final hidden = Set<String>.of(_state.hiddenPhotoIds)..add(trimmed);
-    _emit(_state.copyWith(hiddenPhotoIds: hidden));
+    final shown = Set<String>.of(_state.temporarilyShownPhotoIds)
+      ..remove(trimmed);
+    _emit(
+      _state.copyWith(
+        hiddenPhotoIds: hidden,
+        temporarilyShownPhotoIds: shown,
+      ),
+    );
   }
 
   /// Temporarily reveals a hidden photo for this session without modifying the
   /// permanent blocked-players list (managed in the 3-dot menu / Settings).
-  void showPhotoTemporarily(String photoId) {
+  void showPhotoTemporarily(String photoId, {String? cardId}) {
     final trimmed = photoId.trim();
-    if (trimmed.isEmpty) return;
-    final shown = Set<String>.of(_state.temporarilyShownPhotoIds)..add(trimmed);
+    final trimmedCard = cardId?.trim() ?? '';
+    if (trimmed.isEmpty && trimmedCard.isEmpty) return;
+    final shown = Set<String>.of(_state.temporarilyShownPhotoIds);
+    if (trimmed.isNotEmpty) shown.add(trimmed);
+    if (trimmedCard.isNotEmpty) shown.add(trimmedCard);
     _emit(_state.copyWith(temporarilyShownPhotoIds: shown));
   }
 
@@ -1681,7 +1708,11 @@ class MatchCoordinator {
     final candidates = _remotePhotos[playerId] ?? const <PhotoCandidate>[];
     for (final candidate in candidates) {
       if (sentChunkIds.add(candidate.photoId)) {
-        await _sendPhotoChunks(clientId, candidate.photoId, candidate.bytes);
+        await _sendPhotoChunks(
+          clientId,
+          candidate.photoId,
+          candidate.bytes ?? _photoBytesFor(candidate.photoId),
+        );
       }
     }
     final assignment = engine.memeAssignmentFor(playerId);
@@ -1737,6 +1768,15 @@ class MatchCoordinator {
       'plantEligible': engine.isPlanter(playerId),
       'plantUsed': player.plantUsed,
       'lockedGuessOwnerId': guess?.guessedOwnerId,
+      'lockedGuessScale':
+          (guess != null &&
+              _state.activeMode == GameMode.zoomOut &&
+              _state.phaseDurationMs > 0)
+          ? (1 + 5 * (1 - guess.elapsedMs / _state.phaseDurationMs)).clamp(
+              1.0,
+              6.0,
+            )
+          : null,
       'memeAssignment': assignment?.toJson(),
       'memePhotoBase64': engine.memeAssignmentPhoto(playerId)?.bytes == null
           ? null
@@ -2264,7 +2304,13 @@ class MatchCoordinator {
         final photos = <PhotoCandidate>[];
         for (final entry in (payload['photos'] as List<dynamic>? ?? const [])) {
           if (entry is Map<String, dynamic>) {
-            photos.add(PhotoCandidate.fromJson(entry));
+            final parsed = PhotoCandidate.fromJson(entry);
+            final hydrated =
+                _assembledHostBytes['$playerId:${parsed.photoId}'] ??
+                _photoBytesFor(parsed.photoId);
+            photos.add(
+              hydrated == null ? parsed : parsed.copyWith(bytes: hydrated),
+            );
           }
         }
         _remotePhotos[playerId] = photos;
@@ -4509,10 +4555,12 @@ class MatchCoordinator {
     }
     _vaultPreloaded = false;
     _markingReady = false;
+    _approvingExtension = false;
     _sentPhotoIdsByClient.clear();
     final deadline = engine.extendGame(
       extraRounds: extraRounds,
       extraPhotos: extraPhotos,
+      windowMs: extendWindow.inMilliseconds,
     );
     final seconds = extendWindow.inSeconds;
     _emit(
@@ -4764,8 +4812,25 @@ class MatchCoordinator {
     _assemblers.clear();
     _vaultPreloaded = false;
     _markingReady = false;
+    _approvingExtension = false;
     PhotoMemoryCache.instance.clear();
+    _roundTimer?.cancel();
+    _roundTimer = null;
+    _countdownTicker?.cancel();
+    _countdownTicker = null;
+    _revealAutoTimer?.cancel();
+    _revealAutoTimer = null;
+    _captionRevealTimer?.cancel();
+    _captionRevealTimer = null;
+    _extendTicker?.cancel();
+    _extendTicker = null;
+    _vaultWatchdog?.cancel();
+    _vaultWatchdog = null;
+    _memesEmptyAdvanceTimer?.cancel();
+    _memesEmptyAdvanceTimer = null;
     _memeTallyTimer?.cancel();
+    _memeTallyTimer = null;
+    _roomSoundGate.clear();
     _memeFocusOrder = <String>[];
     _memeFocusIndex = 0;
     _memeTallying = false;
@@ -5139,16 +5204,18 @@ class MatchCoordinator {
       ),
     );
     var ticks = 0;
+    final deadline = DateTime.now().add(
+      Duration(seconds: reconnectWindowSeconds),
+    );
     _reconnectTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (_disposed || _leaving || !_state.reconnecting) {
         timer.cancel();
         _reconnectTimer = null;
         return;
       }
-      if (_reconnectInFlight) {
-        return;
-      }
-      final left = _state.reconnectSecondsLeft - 1;
+      final left = (deadline.difference(DateTime.now()).inMilliseconds / 1000)
+          .ceil()
+          .clamp(0, reconnectWindowSeconds);
       if (left <= 0) {
         timer.cancel();
         _reconnectTimer = null;
@@ -5173,7 +5240,7 @@ class MatchCoordinator {
       }
       ticks += 1;
       _emit(_state.copyWith(reconnectSecondsLeft: left));
-      if (ticks <= 2 || ticks % 2 == 0) {
+      if (!_reconnectInFlight && (ticks <= 2 || ticks % 2 == 0)) {
         unawaited(_attemptReconnect());
       }
     });
@@ -5369,6 +5436,8 @@ class MatchCoordinator {
       ),
     );
     await _broadcastLobby();
+    unawaited(_registerRoomCode(oldInvite.roomId, oldInvite.secret, nextInviteUrl));
+    unawaited(_persistHostLastRoom());
   }
 
   Future<void> _followMigratedHost(String newHostName) async {
@@ -5390,14 +5459,19 @@ class MatchCoordinator {
         _attemptReconnect(discoverLan: true, migratedHostName: newHostName),
       );
       _reconnectTimer?.cancel();
+      final deadline = DateTime.now().add(
+        Duration(seconds: migrationRetrySeconds),
+      );
       _reconnectTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
         if (_disposed || _leaving || !_state.reconnecting) {
           timer.cancel();
           _reconnectTimer = null;
           return;
         }
-        if (_reconnectInFlight) return;
-        final left = _state.reconnectSecondsLeft - 1;
+        final left =
+            (deadline.difference(DateTime.now()).inMilliseconds / 1000)
+                .ceil()
+                .clamp(0, migrationRetrySeconds);
         if (left <= 0) {
           timer.cancel();
           _reconnectTimer = null;
@@ -5405,9 +5479,11 @@ class MatchCoordinator {
           return;
         }
         _emit(_state.copyWith(reconnectSecondsLeft: left));
-        unawaited(
-          _attemptReconnect(discoverLan: true, migratedHostName: newHostName),
-        );
+        if (!_reconnectInFlight) {
+          unawaited(
+            _attemptReconnect(discoverLan: true, migratedHostName: newHostName),
+          );
+        }
       });
     });
   }
@@ -5685,6 +5761,16 @@ class MatchCoordinator {
         final isActiveMember =
             _state.localPlayerId != null &&
             players.any((player) => player.id == _state.localPlayerId);
+        final syncedRemainingMs = payload['remainingMs'] as int? ?? 0;
+        final syncedDurationMs = payload['phaseDurationMs'] as int? ?? 0;
+        if (phase == RoundPhase.guessing) {
+          final nowMs = DateTime.now().millisecondsSinceEpoch;
+          final elapsed = (syncedDurationMs - syncedRemainingMs).clamp(
+            0,
+            syncedDurationMs > 0 ? syncedDurationMs : 0,
+          );
+          _roundStartMs = nowMs - elapsed;
+        }
         _stopClientPhaseTicker();
         _assemblers.clear();
         _emit(
@@ -5705,8 +5791,8 @@ class MatchCoordinator {
                 payload['currentRound'] as int? ?? _state.currentRound,
             totalRounds: payload['totalRounds'] as int? ?? _state.totalRounds,
             isFinalDoubleRound: payload['isFinalDoubleRound'] as bool? ?? false,
-            remainingMs: payload['remainingMs'] as int? ?? 0,
-            phaseDurationMs: payload['phaseDurationMs'] as int? ?? 0,
+            remainingMs: syncedRemainingMs,
+            phaseDurationMs: syncedDurationMs,
             activeMode: activeMode,
             activePhotoBytes: activeBytes,
             activePhotoId: activePhotoId,
@@ -5722,6 +5808,7 @@ class MatchCoordinator {
             plantEligible: payload['plantEligible'] as bool? ?? false,
             plantUsed: payload['plantUsed'] as bool? ?? false,
             lockedGuessOwnerId: payload['lockedGuessOwnerId'] as String?,
+            lockedGuessScale: (payload['lockedGuessScale'] as num?)?.toDouble(),
             memeAssignment: memeAssignment,
             memePhotoBase64: payload['memePhotoBase64'] as String?,
             memeSwapsLeft: payload['memeSwapsLeft'] as int? ?? 5,
@@ -5890,7 +5977,6 @@ class MatchCoordinator {
                 ? MatchConfig.fromJson(config)
                 : _state.config,
             phase: parsedPhase,
-            plantUnlocked: plantUnlocked,
             avatarPhotos: avatarPhotos,
             playerConnections: parsedConnections.isNotEmpty
                 ? Map<String, ConnectionMode>.unmodifiable(parsedConnections)
@@ -5905,6 +5991,16 @@ class MatchCoordinator {
                 .wireId,
             currentRound: returningToLobby ? 0 : _state.currentRound,
             totalRounds: returningToLobby ? 0 : _state.totalRounds,
+            isFinalDoubleRound: returningToLobby
+                ? false
+                : _state.isFinalDoubleRound,
+            hostDeciding: returningToLobby ? false : _state.hostDeciding,
+            plantUsed: returningToLobby ? false : _state.plantUsed,
+            plantEligible: returningToLobby ? false : _state.plantEligible,
+            plantUnlocked: returningToLobby ? false : plantUnlocked,
+            screenshotAlerts: returningToLobby
+                ? const <ScreenshotBanner>[]
+                : _state.screenshotAlerts,
             localReady: returningToLobby ? false : _state.localReady,
             candidates: returningToLobby
                 ? const <PhotoCandidate>[]
@@ -5931,6 +6027,7 @@ class MatchCoordinator {
                 ? const <MemeCard>[]
                 : _state.memeRevealCards,
             clearGuess: returningToLobby,
+            clearReveal: returningToLobby,
             clearRoundInput: returningToLobby,
             clearMemeFocus: returningToLobby,
           ),
@@ -5944,6 +6041,12 @@ class MatchCoordinator {
             candidates: const <PhotoCandidate>[],
             localReady: false,
             waitingForMatch: false,
+            plantUsed: false,
+            plantEligible: false,
+            plantUnlocked: false,
+            hostDeciding: false,
+            isFinalDoubleRound: false,
+            clearReveal: true,
           ),
         );
         final permission = await _photos.requestPermission();
@@ -6110,7 +6213,7 @@ class MatchCoordinator {
         _emit(
           _state.copyWith(
             lastGuessCorrect: payload['correct'] as bool? ?? false,
-            lockedGuessScale: _currentZoomScale,
+            lockedGuessScale: _state.lockedGuessScale ?? _currentZoomScale,
           ),
         );
       case WireType.roundShow:
@@ -6590,18 +6693,21 @@ class MatchCoordinator {
     final transport = _clientTransport;
     if (transport == null) return;
     _markingReady = true;
+    final snapshot = List<PhotoCandidate>.of(_state.candidates);
+    final wasReady = _state.localReady;
+    _emit(_state.copyWith(localReady: true));
     try {
       await transport.send(
         WireMessage(
           type: WireType.submitPhotoMeta,
           seq: _nextSeq(),
           payload: <String, dynamic>{
-            'photos': _state.candidates.map((c) => c.toJson()).toList(),
+            'photos': snapshot.map((c) => c.toJson()).toList(),
           },
         ),
       );
       var chunkIndex = 0;
-      for (final candidate in _state.candidates) {
+      for (final candidate in snapshot) {
         if (_disposed || _leaving) return;
         final bytes = candidate.bytes;
         if (bytes == null) continue;
@@ -6627,11 +6733,15 @@ class MatchCoordinator {
           }
         }
       }
-      _emit(_state.copyWith(localReady: true));
       await transport.send(
         WireMessage(type: WireType.playerReady, seq: _nextSeq()),
       );
       _startClientReadyRetry();
+    } catch (_) {
+      if (!_disposed && !_leaving && !wasReady) {
+        _emit(_state.copyWith(localReady: false));
+      }
+      rethrow;
     } finally {
       _markingReady = false;
     }
@@ -6725,43 +6835,60 @@ class MatchCoordinator {
         },
       ),
     );
-    _emit(_state.copyWith(lockedGuessOwnerId: guessedOwnerId));
+    _emit(
+      _state.copyWith(
+        lockedGuessOwnerId: guessedOwnerId,
+        lockedGuessScale: _currentZoomScale,
+      ),
+    );
   }
 
   Future<void> clientApproveExtension() async {
+    if (_approvingExtension || _state.extensionApproved) return;
     final transport = _clientTransport;
     if (transport == null) return;
-    for (final candidate in _state.extensionCandidates) {
-      final bytes = candidate.bytes;
-      if (bytes == null || bytes.isEmpty) continue;
-      PhotoMemoryCache.instance.put(candidate.photoId, bytes);
-      final payload = transport.usesRelay
-          ? await _compressPhoto(
-              bytes,
-              maxDimension: kRelayUploadDimension,
-              quality: kRelayUploadQuality,
-            )
-          : bytes;
-      for (final chunk in PhotoChunker.split(candidate.photoId, payload)) {
-        await transport.send(
-          WireMessage(
-            type: WireType.photoChunk,
-            seq: _nextSeq(),
-            payload: chunk.toJson(),
-          ),
-        );
-      }
-    }
-    await transport.send(
-      WireMessage(
-        type: WireType.extendSubmit,
-        seq: _nextSeq(),
-        payload: <String, dynamic>{
-          'photos': _state.extensionCandidates.map((c) => c.toJson()).toList(),
-        },
-      ),
-    );
+    _approvingExtension = true;
+    final snapshot = List<PhotoCandidate>.of(_state.extensionCandidates);
     _emit(_state.copyWith(extensionApproved: true));
+    try {
+      for (final candidate in snapshot) {
+        final bytes = candidate.bytes;
+        if (bytes == null || bytes.isEmpty) continue;
+        PhotoMemoryCache.instance.put(candidate.photoId, bytes);
+        final payload = transport.usesRelay
+            ? await _compressPhoto(
+                bytes,
+                maxDimension: kRelayUploadDimension,
+                quality: kRelayUploadQuality,
+              )
+            : bytes;
+        for (final chunk in PhotoChunker.split(candidate.photoId, payload)) {
+          await transport.send(
+            WireMessage(
+              type: WireType.photoChunk,
+              seq: _nextSeq(),
+              payload: chunk.toJson(),
+            ),
+          );
+        }
+      }
+      await transport.send(
+        WireMessage(
+          type: WireType.extendSubmit,
+          seq: _nextSeq(),
+          payload: <String, dynamic>{
+            'photos': snapshot.map((c) => c.toJson()).toList(),
+          },
+        ),
+      );
+    } catch (_) {
+      if (!_disposed && !_leaving) {
+        _emit(_state.copyWith(extensionApproved: false));
+      }
+      rethrow;
+    } finally {
+      _approvingExtension = false;
+    }
   }
 
   /// Screenshot detection and the wake lock are conveniences, never a
@@ -6890,11 +7017,8 @@ class MatchCoordinator {
     String secret,
     String inviteUrl,
   ) async {
-    if (!includeOnlineTransport || kIsWeb) return;
-    final rawSig = _settingsValue.customSignalingUrl?.trim();
-    final sig = (rawSig != null && rawSig.isNotEmpty)
-        ? rawSig
-        : kDefaultSignalingUrl;
+    if (!includeOnlineTransport) return;
+    final sig = _settings.resolveSignalingUrl(_settingsValue);
     final uri = Uri.tryParse(sig);
     if (uri == null || !uri.hasAuthority) return;
     final httpScheme = uri.scheme == 'wss'

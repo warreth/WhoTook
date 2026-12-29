@@ -1274,7 +1274,7 @@
   "tipFinalRoundDouble": "Did you know? In games of 5+ rounds, the final round pays double points.",
   "tipHoldToCompare": "Tip: In Foto-Sabotage, press and hold the photo to compare with the original.",
   "tipSeasonalThemes": "Did you know? Themes change automatically for Winter, Halloween and Summer. The host can switch anytime.",
-  "tipSoundboardShared": "Tip: Everyone in the room shares a 3-second cooldown on the live soundboard.",
+  "tipSoundboardShared": "Tip: Everyone in the room shares a 5-second cooldown on the live soundboard.",
   "tipPrivatePhotos": "Did you know? Photos shrink on your phone, strip location data, and never sit on a server.",
   "tipExtraAnimations": "Tip: You can toggle falling snow and extra theme animations in Settings."
 }

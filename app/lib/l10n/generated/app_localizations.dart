@@ -4222,7 +4222,7 @@ abstract class AppLocalizations {
   /// No description provided for @tipSoundboardShared.
   ///
   /// In en, this message translates to:
-  /// **'Tip: Everyone in the room shares a 3-second cooldown on the live soundboard.'**
+  /// **'Tip: Everyone in the room shares a 5-second cooldown on the live soundboard.'**
   String get tipSoundboardShared;
 
   /// No description provided for @tipPrivatePhotos.

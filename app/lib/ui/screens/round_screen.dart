@@ -112,13 +112,14 @@ class RoundScreen extends ConsumerWidget {
                         photoId: reveal.photoId,
                         photoHidden:
                             state.isPhotoHidden(reveal.photoId) ||
-                            state.isPlayerBlocked(
-                              reveal.ownerId,
-                              state.players
-                                  .where((p) => p.id == reveal.ownerId)
-                                  .firstOrNull
-                                  ?.name,
-                            ),
+                            (!state.isTemporarilyShown(reveal.photoId) &&
+                                state.isPlayerBlocked(
+                                  reveal.ownerId,
+                                  state.players
+                                      .where((p) => p.id == reveal.ownerId)
+                                      .firstOrNull
+                                      ?.name,
+                                )),
                         isHosting: state.isHosting,
                         isFinalDoubleRound: state.isFinalDoubleRound,
                         onNext: () => unawaited(coordinator.skipRound()),

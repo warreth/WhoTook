@@ -99,12 +99,18 @@ Future<void> confirmInGameUnblock(
   BuildContext context, {
   String? playerName,
   String? photoId,
+  String? cardId,
 }) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final l10n = context.l10n;
   final coordinator = container.read(matchCoordinatorProvider);
-  if (photoId != null && photoId.isNotEmpty) {
-    coordinator.showPhotoTemporarily(photoId);
+  final hasPhoto = photoId != null && photoId.isNotEmpty;
+  final hasCard = cardId != null && cardId.isNotEmpty;
+  if (hasPhoto || hasCard) {
+    coordinator.showPhotoTemporarily(
+      hasPhoto ? photoId : cardId!,
+      cardId: hasPhoto ? cardId : null,
+    );
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
       SnackBar(content: Text(l10n.shownTemporarilyHint)),
     );
