@@ -546,6 +546,7 @@ class _ReviewPromptCard extends ConsumerStatefulWidget {
 }
 
 class _ReviewPromptCardState extends ConsumerState<_ReviewPromptCard> {
+  static String? _lastRecordedMatchKey;
   bool _visible = false;
 
   @override
@@ -556,8 +557,11 @@ class _ReviewPromptCardState extends ConsumerState<_ReviewPromptCard> {
 
   Future<void> _check() async {
     final demo = ref.read(demoModeProvider);
-    if (!demo) {
-      final state = widget.state;
+    final state = widget.state;
+    final matchKey =
+        '${state.roomId ?? ''}:${state.totalRounds}:${state.players.map((p) => '${p.id}=${p.score}').join(',')}';
+    if (!demo && _lastRecordedMatchKey != matchKey) {
+      _lastRecordedMatchKey = matchKey;
       final localId = state.localPlayerId;
       final localPlayer = localId == null
           ? null

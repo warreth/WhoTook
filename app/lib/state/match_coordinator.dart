@@ -4668,6 +4668,7 @@ class MatchCoordinator {
         payload: <String, dynamic>{
           'awards': awards.map((a) => a.toJson()).toList(),
           'players': engine.players.map((p) => p.toJson()).toList(),
+          'totalRounds': engine.totalRounds,
           'avatarPhotos': _avatarPhotos,
           'topMemes': topMemes.map((card) => card.toJson()).toList(),
           'waitingCount': _connectedWaitingCount,
@@ -4677,6 +4678,9 @@ class MatchCoordinator {
     _emit(
       _state.copyWith(
         phase: RoundPhase.podium,
+        totalRounds: engine.totalRounds,
+        extensionSecondsLeft: 0,
+        extensionApproved: false,
         awards: awards,
         players: engine.players,
         waitingPlayersCount: _connectedWaitingCount,
@@ -6390,6 +6394,10 @@ class MatchCoordinator {
         _emit(
           _state.copyWith(
             phase: RoundPhase.podium,
+            totalRounds: payload['totalRounds'] as int? ?? _state.totalRounds,
+            extensionSecondsLeft: 0,
+            extensionCandidates: const <PhotoCandidate>[],
+            extensionApproved: false,
             waitingForMatch: false,
             waitingPlayersCount: payload['waitingCount'] as int? ?? 0,
             pendingPlayerIds: const <String>[],

@@ -98,6 +98,7 @@ void main() {
     engine.cancelExtension();
     expect(engine.phase, RoundPhase.podium);
     expect(engine.roundsK, originalRounds);
+    expect(engine.totalRounds, originalRounds);
   });
 
   test('BugReportService.hasLoggedIssues reacts only to logged errors or warnings', () {
