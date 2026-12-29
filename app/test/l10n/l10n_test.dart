@@ -160,6 +160,7 @@ void main() {
       'relayStatusRelay',
       'soundboardTitle',
       'soundVineBoom',
+      'soundLaughTrack',
       'templateDating',
       'sabotageStickerEmoji',
     };

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/audio/game_audio_service.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/room_theme.dart';
 import '../../core/theme/whotook_theme.dart';
@@ -63,6 +64,7 @@ class _RoomThemePickerSheetState extends ConsumerState<RoomThemePickerSheet> {
   }
 
   void _showPreview(RoomThemeId theme) {
+    unawaited(GameAudioService.instance.tap());
     _previewNotifier.set(theme);
     setState(() => _preview = theme);
   }
@@ -525,66 +527,114 @@ class _ThemePatternPainter extends CustomPainter {
     );
     if (theme == RoomThemeId.midnightArcade) {
       final grid = Paint()
-        ..color = accent.withValues(alpha: 0.24)
-        ..strokeWidth = 1;
-      for (var y = size.height * 0.55; y < size.height; y += 14) {
+        ..color = accent.withValues(alpha: 0.30)
+        ..strokeWidth = 1.1;
+      final horizonY = size.height * 0.56;
+      canvas.drawLine(Offset(0, horizonY), Offset(size.width, horizonY), grid);
+      for (var y = horizonY; y < size.height; y += 13) {
         canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
       }
       for (var x = 0.0; x < size.width; x += 22) {
         canvas.drawLine(
-          Offset(size.width * 0.5 + (x - size.width * 0.5) * 0.4, size.height * 0.55),
+          Offset(size.width * 0.5 + (x - size.width * 0.5) * 0.38, horizonY),
           Offset(x, size.height),
           grid,
         );
       }
     } else if (theme == RoomThemeId.winterChristmas) {
-      final snow = Paint()..color = Colors.white.withValues(alpha: 0.45);
+      // Aurora wave + snowflakes + mini baubles.
+      final aurora = Path()
+        ..moveTo(0, size.height * 0.25)
+        ..quadraticBezierTo(size.width * 0.5, size.height * 0.05, size.width, size.height * 0.28)
+        ..lineTo(size.width, size.height * 0.44)
+        ..quadraticBezierTo(size.width * 0.5, size.height * 0.22, 0, size.height * 0.42)
+        ..close();
+      canvas.drawPath(aurora, Paint()..color = const Color(0x4456C596));
+      final snow = Paint()..color = Colors.white.withValues(alpha: 0.65);
       for (final pt in const <Offset>[
         Offset(0.18, 0.16),
-        Offset(0.45, 0.28),
+        Offset(0.45, 0.26),
         Offset(0.76, 0.18),
         Offset(0.32, 0.62),
         Offset(0.84, 0.56),
       ]) {
-        canvas.drawCircle(Offset(size.width * pt.dx, size.height * pt.dy), 3, snow);
+        canvas.drawCircle(Offset(size.width * pt.dx, size.height * pt.dy), 2.8, snow);
       }
+      canvas.drawCircle(Offset(size.width * 0.24, 14), 5, Paint()..color = accent);
+      canvas.drawCircle(Offset(size.width * 0.52, 18), 5, Paint()..color = accent2);
+      canvas.drawCircle(Offset(size.width * 0.78, 13), 5, Paint()..color = accent);
     } else if (theme == RoomThemeId.spookyHalloween) {
-      canvas.drawCircle(
-        Offset(size.width * 0.78, size.height * 0.20),
-        14,
-        Paint()..color = accent.withValues(alpha: 0.55),
+      final outer = Path()
+        ..addOval(Rect.fromCircle(center: Offset(size.width * 0.78, size.height * 0.20), radius: 14));
+      final inner = Path()
+        ..addOval(Rect.fromCircle(center: Offset(size.width * 0.73, size.height * 0.16), radius: 12));
+      canvas.drawPath(
+        Path.combine(PathOperation.difference, outer, inner),
+        Paint()..color = const Color(0xFFFFE599).withValues(alpha: 0.85),
       );
-      canvas.drawCircle(
-        Offset(size.width * 0.74, size.height * 0.17),
-        12,
-        Paint()..color = background,
-      );
+      final hill = Path()
+        ..moveTo(0, size.height * 0.85)
+        ..quadraticBezierTo(size.width * 0.5, size.height * 0.68, size.width, size.height * 0.84)
+        ..lineTo(size.width, size.height)
+        ..lineTo(0, size.height)
+        ..close();
+      canvas.drawPath(hill, Paint()..color = const Color(0xAA0A0412));
     } else if (theme == RoomThemeId.summerVibes) {
       canvas.drawCircle(
-        Offset(size.width * 0.22, size.height * 0.18),
-        20,
-        Paint()..color = const Color(0xFFFFE66D).withValues(alpha: 0.62),
+        Offset(size.width * 0.22, size.height * 0.20),
+        19,
+        Paint()..color = const Color(0xFFFFE66D).withValues(alpha: 0.85),
+      );
+      canvas.drawRect(
+        Rect.fromLTWH(0, size.height * 0.76, size.width, size.height * 0.24),
+        Paint()..color = accent2.withValues(alpha: 0.50),
       );
     } else if (theme == RoomThemeId.cyberNeon) {
+      // Mini synthwave sun + horizon grid.
+      final hy = size.height * 0.56;
+      canvas.drawCircle(
+        Offset(size.width * 0.5, hy - 8),
+        26,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: <Color>[const Color(0xFFFFE066), accent],
+          ).createShader(Rect.fromCircle(center: Offset(size.width * 0.5, hy - 8), radius: 26)),
+      );
       final beam = Paint()
-        ..color = accent.withValues(alpha: 0.26)
-        ..strokeWidth = 3.5;
-      for (var x = -size.height * 0.5; x < size.width; x += 28) {
-        canvas.drawLine(
-          Offset(x, size.height),
-          Offset(x + size.height * 0.6, 0),
-          beam,
-        );
+        ..color = accent2.withValues(alpha: 0.35)
+        ..strokeWidth = 1.2;
+      canvas.drawLine(Offset(0, hy), Offset(size.width, hy), beam);
+      for (var y = hy + 10; y < size.height; y += 10) {
+        canvas.drawLine(Offset(0, y), Offset(size.width, y), beam);
+      }
+    } else if (theme == RoomThemeId.pubKroeg) {
+      final wire = Path()
+        ..moveTo(0, 10)
+        ..quadraticBezierTo(size.width * 0.5, 28, size.width, 10);
+      canvas.drawPath(
+        wire,
+        Paint()
+          ..color = accent.withValues(alpha: 0.55)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5,
+      );
+      for (var i = 1; i <= 4; i++) {
+        final x = size.width * (i / 5.0);
+        canvas.drawCircle(Offset(x, 19), 5, Paint()..color = const Color(0x66FFD166));
+        canvas.drawCircle(Offset(x, 19), 2.5, Paint()..color = const Color(0xFFFFEEB3));
       }
     } else {
-      final paint = Paint()
-        ..color = accent.withValues(alpha: 0.16)
-        ..strokeWidth = 5;
-      for (var x = -size.height; x < size.width; x += 22) {
-        canvas.drawLine(
-          Offset(x, size.height),
-          Offset(x + size.height, 0),
-          paint,
+      final sprocket = Paint()..color = accent.withValues(alpha: 0.22);
+      for (var y = 10.0; y < size.height; y += 22) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(Rect.fromLTWH(4, y, 6, 9), const Radius.circular(1.5)),
+          sprocket,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(Rect.fromLTWH(size.width - 10, y, 6, 9), const Radius.circular(1.5)),
+          sprocket,
         );
       }
     }

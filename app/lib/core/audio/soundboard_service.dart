@@ -20,6 +20,8 @@ class SoundboardService {
   static final SoundboardService instance = SoundboardService._();
   final Map<PartySound, AudioPlayer> _players = <PartySound, AudioPlayer>{};
   AudioPlayer? _webPlayer;
+  Future<AudioPlayer>? _webPlayerInit;
+  Future<void> _webPlayChain = Future<void>.value();
   bool _initialized = false;
   Future<void>? _initializing;
   bool enabled = true;
@@ -50,14 +52,20 @@ class SoundboardService {
     }
   }
 
-  Future<AudioPlayer> _ensureWebPlayer() async {
+  Future<AudioPlayer> _ensureWebPlayer() {
     final existing = _webPlayer;
-    if (existing != null) return existing;
-    final player = AudioPlayer(playerId: 'whotook-soundboard-web');
-    await player.setPlayerMode(PlayerMode.mediaPlayer);
-    await player.setReleaseMode(ReleaseMode.stop);
-    _webPlayer = player;
-    return player;
+    if (existing != null) return Future<AudioPlayer>.value(existing);
+    return _webPlayerInit ??= () async {
+      try {
+        final player = AudioPlayer(playerId: 'whotook-soundboard-web');
+        await player.setPlayerMode(PlayerMode.mediaPlayer);
+        await player.setReleaseMode(ReleaseMode.stop);
+        _webPlayer = player;
+        return player;
+      } finally {
+        _webPlayerInit = null;
+      }
+    }();
   }
 
   Future<void> _initialize() async {
@@ -86,12 +94,16 @@ class SoundboardService {
     try {
       await initialize();
       if (kIsWeb) {
-        final player = await _ensureWebPlayer();
-        await player.stop();
-        await player.play(
-          AssetSource('audio/${sound.asset}.wav'),
-          volume: 1.0,
-        );
+        final op = _webPlayChain.then((_) async {
+          final player = await _ensureWebPlayer();
+          await player.stop();
+          await player.play(
+            AssetSource('audio/${sound.asset}.wav'),
+            volume: 1.0,
+          );
+        }).catchError((Object _) {});
+        _webPlayChain = op;
+        await op;
         return;
       }
       final player = _players[sound] ?? await _createNativePlayer(sound);

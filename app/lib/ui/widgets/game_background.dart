@@ -6,14 +6,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/models/models.dart';
-import '../../core/theme/room_theme.dart';
 import '../../core/theme/game_skin.dart';
+import '../../core/theme/room_theme.dart';
 import '../../core/theme/whotook_theme.dart';
 import '../../state/providers.dart';
 
-/// Full-screen party backdrop. A mode colour, theme-specific animated effects,
-/// and a paper wash that keeps every word readable. Players can toggle
-/// "Better animations" in Settings; reduced-motion users always get calm frames.
+/// Full-screen party backdrop split into two GPU-friendly `RepaintBoundary`
+/// layers:
+/// 1. Static scenic backdrop (aurora, synthwave sun, arcade grid, crescent
+///    moon, coastal horizon, Edison string lights, film strip, ambient glows)
+///    painted only when theme, mode, brightness, or size changes.
+/// 2. Lightweight animated particles driven directly via `repaint: _drift`
+///    (zero widget rebuilds, zero `Shader` allocations, zero `saveLayer`).
 class GameBackdrop extends StatefulWidget {
   const GameBackdrop({
     super.key,
@@ -40,6 +44,8 @@ class _GameBackdropState extends State<GameBackdrop>
     vsync: this,
     duration: const Duration(seconds: 12),
   );
+  bool _targetReduce = false;
+  bool _syncScheduled = false;
 
   bool get _inWidgetTest =>
       !kIsWeb && Platform.environment['FLUTTER_TEST'] == 'true';
@@ -48,16 +54,31 @@ class _GameBackdropState extends State<GameBackdrop>
   void initState() {
     super.initState();
     if (_inWidgetTest) {
-      // Golden tests must settle; the production backdrop keeps drifting.
       _drift.value = 1;
       return;
     }
-    final reduce = WidgetsBinding
+    _targetReduce = WidgetsBinding
         .instance
         .platformDispatcher
         .accessibilityFeatures
         .disableAnimations;
-    if (!reduce) _drift.repeat();
+    if (!_targetReduce) _drift.repeat();
+  }
+
+  void _scheduleSyncAnimation(bool reduce) {
+    if (_inWidgetTest) return;
+    _targetReduce = reduce;
+    if (_syncScheduled) return;
+    _syncScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncScheduled = false;
+      if (!mounted) return;
+      if (_targetReduce && _drift.isAnimating) {
+        _drift.stop();
+      } else if (!_targetReduce && !_drift.isAnimating) {
+        _drift.repeat();
+      }
+    });
   }
 
   @override
@@ -80,8 +101,11 @@ class _GameBackdropState extends State<GameBackdrop>
     }
     return Consumer(
       builder: (context, ref, _) {
-        final enhanced =
-            ref.watch(appSettingsProvider).value?.enhancedAnimations ?? true;
+        final enhanced = ref.watch(
+          appSettingsProvider.select(
+            (s) => s.value?.enhancedAnimations ?? true,
+          ),
+        );
         return _buildBackdrop(context, enhanced);
       },
     );
@@ -106,13 +130,7 @@ class _GameBackdropState extends State<GameBackdrop>
     final dark = Theme.of(context).brightness == Brightness.dark;
     final reduce =
         !enhanced || (MediaQuery.maybeOf(context)?.disableAnimations ?? false);
-    if (!_inWidgetTest) {
-      if (reduce && _drift.isAnimating) {
-        _drift.stop();
-      } else if (!reduce && !_drift.isAnimating) {
-        _drift.repeat();
-      }
-    }
+    _scheduleSyncAnimation(reduce);
     final theme = Theme.of(context);
     final themed = widget.accent && roomTheme.isClassic
         ? theme.copyWith(
@@ -127,22 +145,26 @@ class _GameBackdropState extends State<GameBackdrop>
       fit: StackFit.expand,
       children: <Widget>[
         RepaintBoundary(
-          child: AnimatedBuilder(
-            animation: _drift,
-            builder: (context, _) {
-              final progress = reduce ? 1.0 : _drift.value;
-              return CustomPaint(
-                painter: _PartyBackdropPainter(
-                  skin: effectiveSkin,
-                  roomTheme: roomTheme,
-                  themeBg: palette.bg,
-                  dark: dark,
-                  progress: progress,
-                  enhanced: enhanced && !reduce,
-                  paper: widget.paper,
-                ),
-              );
-            },
+          child: CustomPaint(
+            painter: _StaticThemeScenePainter(
+              skin: effectiveSkin,
+              roomTheme: roomTheme,
+              themeBg: palette.bg,
+              dark: dark,
+              paper: widget.paper,
+            ),
+          ),
+        ),
+        RepaintBoundary(
+          child: CustomPaint(
+            painter: _AnimatedThemeParticlesPainter(
+              animation: _drift,
+              skin: effectiveSkin,
+              roomTheme: roomTheme,
+              dark: dark,
+              enhanced: enhanced && !reduce,
+              staticMode: reduce,
+            ),
           ),
         ),
         Theme(data: themed, child: widget.child),
@@ -160,6 +182,7 @@ class _BackdropShapeSpec {
     required this.scale,
     required this.baseAngle,
     required this.even,
+    required this.depth,
   });
 
   final double x;
@@ -169,16 +192,16 @@ class _BackdropShapeSpec {
   final double scale;
   final double baseAngle;
   final bool even;
+  final double depth;
 }
 
-class _PartyBackdropPainter extends CustomPainter {
-  _PartyBackdropPainter({
+/// Static scenic art for each theme. Repaints only on theme/size changes.
+class _StaticThemeScenePainter extends CustomPainter {
+  const _StaticThemeScenePainter({
     required this.skin,
     required this.roomTheme,
     required this.themeBg,
     required this.dark,
-    required this.progress,
-    required this.enhanced,
     required this.paper,
   });
 
@@ -186,32 +209,7 @@ class _PartyBackdropPainter extends CustomPainter {
   final RoomThemeId roomTheme;
   final Color themeBg;
   final bool dark;
-  final double progress;
-  final bool enhanced;
   final bool paper;
-
-  static const int _shapeCount = 22;
-  static final List<_BackdropShapeSpec> _shapes = _buildShapes();
-
-  static List<_BackdropShapeSpec> _buildShapes() {
-    final random = math.Random(27);
-    return List<_BackdropShapeSpec>.generate(_shapeCount, (i) {
-      final x = random.nextDouble();
-      final y = random.nextDouble();
-      final phase = random.nextDouble() * math.pi * 2;
-      final scale = 0.7 + random.nextDouble() * 0.9;
-      final baseAngle = (random.nextDouble() - 0.5) * 0.7;
-      return _BackdropShapeSpec(
-        x: x,
-        y: y,
-        kind: i % 4,
-        phase: phase,
-        scale: scale,
-        baseAngle: baseAngle,
-        even: i.isEven,
-      );
-    }, growable: false);
-  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -223,6 +221,7 @@ class _PartyBackdropPainter extends CustomPainter {
     final deep = dark && !hasRoomTheme
         ? Color.alphaBlend(Colors.black.withValues(alpha: 0.72), skin.deep)
         : skin.deep;
+
     canvas.drawRect(
       rect,
       Paint()
@@ -233,176 +232,27 @@ class _PartyBackdropPainter extends CustomPainter {
         ).createShader(rect),
     );
 
-    if (roomTheme == RoomThemeId.midnightArcade) {
-      final gridPaint = Paint()
-        ..color = skin.shapeA.withValues(alpha: 0.14)
-        ..strokeWidth = 1;
-      for (var y = size.height * 0.55; y < size.height; y += 28) {
-        canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
-      }
-      for (var x = 0.0; x < size.width; x += 36) {
-        canvas.drawLine(
-          Offset(size.width * 0.5 + (x - size.width * 0.5) * 0.35, size.height * 0.55),
-          Offset(x, size.height),
-          gridPaint,
-        );
-      }
-    } else if (roomTheme == RoomThemeId.cyberNeon) {
-      final beam = Paint()
-        ..color = skin.shapeA.withValues(alpha: 0.14)
-        ..strokeWidth = 3;
-      for (var x = -size.height * 0.4; x < size.width * 1.2; x += 72) {
-        canvas.drawLine(
-          Offset(x, size.height),
-          Offset(x + size.height * 0.55, 0),
-          beam,
-        );
-      }
-    } else if (roomTheme == RoomThemeId.pubKroeg) {
-      // Warm overhead string-light wire & softly glowing bulbs along top edge.
-      final wire = Path()
-        ..moveTo(0, 18)
-        ..quadraticBezierTo(size.width * 0.25, 42, size.width * 0.5, 22)
-        ..quadraticBezierTo(size.width * 0.75, 42, size.width, 18);
-      canvas.drawPath(
-        wire,
-        Paint()
-          ..color = skin.shapeA.withValues(alpha: 0.22)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.6,
-      );
-      for (var i = 1; i <= 7; i++) {
-        final t = i / 8.0;
-        final x = size.width * t;
-        final arcY = t <= 0.5
-            ? 18 + (1 - math.pow(2 * t - 0.5, 2).toDouble() * 4).clamp(0.0, 1.0) * 18
-            : 18 + (1 - math.pow(2 * (t - 0.5) - 0.5, 2).toDouble() * 4).clamp(0.0, 1.0) * 18;
-        final bulb = Offset(x, arcY + 4);
-        canvas.drawCircle(
-          bulb,
-          14,
-          Paint()
-            ..shader = RadialGradient(
-              colors: <Color>[
-                const Color(0xFFFFD166).withValues(alpha: 0.28),
-                const Color(0xFFFFD166).withValues(alpha: 0),
-              ],
-            ).createShader(Rect.fromCircle(center: bulb, radius: 14)),
-        );
-        canvas.drawCircle(
-          bulb,
-          3.4,
-          Paint()..color = const Color(0xFFFFE599).withValues(alpha: 0.65),
-        );
-      }
-    } else if (roomTheme == RoomThemeId.winterChristmas) {
-      // Festive garland wire & hanging ornaments along top edge.
-      final garland = Path()
-        ..moveTo(0, 12)
-        ..quadraticBezierTo(size.width * 0.28, 40, size.width * 0.5, 16)
-        ..quadraticBezierTo(size.width * 0.72, 40, size.width, 12);
-      canvas.drawPath(
-        garland,
-        Paint()
-          ..color = const Color(0xFFF2C14E).withValues(alpha: 0.28)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.0,
-      );
-      for (var i = 1; i <= 5; i++) {
-        final t = i / 6.0;
-        final x = size.width * t;
-        final y = 26.0 + (i.isEven ? 12.0 : 4.0);
-        canvas.drawLine(
-          Offset(x, y - 14),
-          Offset(x, y - 6),
-          Paint()
-            ..color = const Color(0xFFF2C14E).withValues(alpha: 0.35)
-            ..strokeWidth = 1.2,
-        );
-        canvas.drawCircle(
-          Offset(x, y),
-          7,
-          Paint()
-            ..color = (i.isOdd
-                    ? const Color(0xFFD64545)
-                    : const Color(0xFFF2C14E))
-                .withValues(alpha: 0.38),
-        );
-      }
-    } else if (roomTheme == RoomThemeId.spookyHalloween) {
-      // Glowing crescent moon in top-right sky.
-      final moonCenter = Offset(size.width * 0.84, 58);
-      canvas.drawCircle(
-        moonCenter,
-        34,
-        Paint()
-          ..shader = RadialGradient(
-            colors: <Color>[
-              const Color(0xFFFFB703).withValues(alpha: 0.28),
-              const Color(0xFFFFB703).withValues(alpha: 0),
-            ],
-          ).createShader(Rect.fromCircle(center: moonCenter, radius: 34)),
-      );
-      canvas.saveLayer(rect, Paint());
-      canvas.drawCircle(
-        moonCenter,
-        16,
-        Paint()..color = const Color(0xFFFFE599).withValues(alpha: 0.55),
-      );
-      canvas.drawCircle(
-        moonCenter.translate(-6, -4),
-        14,
-        Paint()..blendMode = BlendMode.clear,
-      );
-      canvas.restore();
-    } else if (roomTheme == RoomThemeId.summerVibes) {
-      // Soft diagonal sunburst rays from top-left corner.
-      final sun = Offset(size.width * 0.14, 42);
-      canvas.drawCircle(
-        sun,
-        78,
-        Paint()
-          ..shader = RadialGradient(
-            colors: <Color>[
-              const Color(0xFFFFE66D).withValues(alpha: 0.50),
-              const Color(0xFFFFE66D).withValues(alpha: 0),
-            ],
-          ).createShader(Rect.fromCircle(center: sun, radius: 78)),
-      );
-      final wavePaint = Paint()
-        ..color = Colors.white.withValues(alpha: 0.22)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3;
-      for (var row = 0; row < 2; row++) {
-        final y = size.height * (0.82 + row * 0.06);
-        final wave = Path()..moveTo(0, y);
-        for (var x = 0.0; x <= size.width; x += 48) {
-          wave.quadraticBezierTo(x + 12, y - 10, x + 24, y);
-          wave.quadraticBezierTo(x + 36, y + 10, x + 48, y);
-        }
-        canvas.drawPath(wave, wavePaint);
-      }
-    } else if (roomTheme == RoomThemeId.retroPolaroid) {
-      // Subtle vintage viewfinder corner ticks.
-      final tick = Paint()
-        ..color = skin.shapeA.withValues(alpha: 0.20)
-        ..strokeWidth = 2.4
-        ..strokeCap = StrokeCap.square;
-      const m = 18.0;
-      const len = 18.0;
-      canvas.drawLine(const Offset(m, m), const Offset(m + len, m), tick);
-      canvas.drawLine(const Offset(m, m), const Offset(m, m + len), tick);
-      canvas.drawLine(Offset(size.width - m, m), Offset(size.width - m - len, m), tick);
-      canvas.drawLine(Offset(size.width - m, m), Offset(size.width - m, m + len), tick);
-      canvas.drawLine(Offset(m, size.height - m), Offset(m + len, size.height - m), tick);
-      canvas.drawLine(Offset(m, size.height - m), Offset(m, size.height - m - len), tick);
-      canvas.drawLine(Offset(size.width - m, size.height - m), Offset(size.width - m - len, size.height - m), tick);
-      canvas.drawLine(Offset(size.width - m, size.height - m), Offset(size.width - m, size.height - m - len), tick);
+    switch (roomTheme) {
+      case RoomThemeId.winterChristmas:
+        _paintWinterScene(canvas, size);
+      case RoomThemeId.cyberNeon:
+        _paintCyberScene(canvas, size);
+      case RoomThemeId.midnightArcade:
+        _paintArcadeScene(canvas, size);
+      case RoomThemeId.spookyHalloween:
+        _paintHalloweenScene(canvas, size);
+      case RoomThemeId.summerVibes:
+        _paintSummerScene(canvas, size);
+      case RoomThemeId.pubKroeg:
+        _paintPubScene(canvas, size);
+      case RoomThemeId.retroPolaroid:
+        _paintRetroScene(canvas, size);
+      case RoomThemeId.classicParty:
+        break;
     }
 
-    // Soft radial gradients produce the warm halo glow without expensive
-    // per-frame GPU Gaussian blur shaders.
-    final glowCenterA = Offset(size.width * 0.12, size.height * 0.10);
+    // Soft ambient radial halos without expensive blur shaders.
+    final glowCenterA = Offset(size.width * 0.14, size.height * 0.12);
     final glowRadiusA = size.width * 0.62;
     canvas.drawCircle(
       glowCenterA,
@@ -410,237 +260,33 @@ class _PartyBackdropPainter extends CustomPainter {
       Paint()
         ..shader = RadialGradient(
           colors: <Color>[
-            skin.shapeA.withValues(alpha: hasRoomTheme ? 0.34 : (dark ? 0.20 : 0.36)),
+            skin.shapeA.withValues(
+              alpha: hasRoomTheme ? 0.28 : (dark ? 0.20 : 0.36),
+            ),
             skin.shapeA.withValues(alpha: 0),
           ],
         ).createShader(Rect.fromCircle(center: glowCenterA, radius: glowRadiusA)),
     );
-    final glowCenterB = Offset(size.width * 0.92, size.height * 0.38);
-    final glowRadiusB = size.width * 0.48;
+    final glowCenterB = Offset(size.width * 0.90, size.height * 0.36);
+    final glowRadiusB = size.width * 0.50;
     canvas.drawCircle(
       glowCenterB,
       glowRadiusB,
       Paint()
         ..shader = RadialGradient(
           colors: <Color>[
-            skin.shapeB.withValues(alpha: hasRoomTheme ? 0.28 : (dark ? 0.14 : 0.28)),
+            skin.shapeB.withValues(
+              alpha: hasRoomTheme ? 0.22 : (dark ? 0.14 : 0.28),
+            ),
             skin.shapeB.withValues(alpha: 0),
           ],
         ).createShader(Rect.fromCircle(center: glowCenterB, radius: glowRadiusB)),
     );
 
-    for (final shape in _shapes) {
-      final isSnowTheme = roomTheme == RoomThemeId.winterChristmas;
-      final isPubTheme = roomTheme == RoomThemeId.pubKroeg;
-      final isHalloween = roomTheme == RoomThemeId.spookyHalloween;
-      final isSummer = roomTheme == RoomThemeId.summerVibes;
-      final drift = math.sin(progress * math.pi * 2 + shape.phase);
-      final rise = math.cos(progress * math.pi * 2 + shape.phase);
-      final fallTravel = isSnowTheme
-          ? (shape.y + progress * (0.65 + (shape.scale * 0.35))) % 1.0
-          : (isPubTheme
-                ? (shape.y - progress * (0.45 + (shape.scale * 0.25)) + 2.0) %
-                      1.0
-                : (isHalloween && shape.kind == 1
-                      ? shape.y * 0.45
-                      : (shape.y + progress * (enhanced ? 0.32 : 0.04)) % 1.0));
-      final horizTravel = isHalloween && shape.kind == 1
-          ? (shape.x + progress) % 1.0
-          : shape.x;
-      final centre = Offset(
-        (horizTravel * size.width + drift * (isSnowTheme ? 22 : 16)) %
-                (size.width + 60) -
-            30,
-        (fallTravel * (size.height + 60) + (isSnowTheme ? 0 : rise * 14)) %
-                (size.height + 60) -
-            30,
-      );
-      final color = (shape.even ? skin.shapeA : skin.shapeB).withValues(
-        alpha: hasRoomTheme
-            ? (dark ? 0.24 : 0.28)
-            : (dark ? 0.14 : (isSummer ? 0.28 : 0.24)),
-      );
-      canvas.save();
-      canvas.translate(centre.dx, centre.dy);
-      canvas.rotate(
-        shape.baseAngle +
-            (isSnowTheme || enhanced ? progress * math.pi * (shape.even ? 0.5 : -0.5) : 0.0),
-      );
-      if (roomTheme == RoomThemeId.midnightArcade) {
-        switch (shape.kind) {
-          case 0:
-            _arcadeCross(canvas, color, 15 * shape.scale);
-          case 1:
-            _focusRing(canvas, color, 17 * shape.scale);
-          case 2:
-            _star(canvas, color, 10 * shape.scale);
-          default:
-            canvas.drawRect(
-              Rect.fromCenter(
-                center: Offset.zero,
-                width: 6 * shape.scale,
-                height: 6 * shape.scale,
-              ),
-              Paint()..color = color,
-            );
-        }
-      } else if (roomTheme == RoomThemeId.cyberNeon) {
-        switch (shape.kind) {
-          case 0:
-            _neonTriangle(canvas, color, 16 * shape.scale);
-          case 1:
-            _neonDiamond(canvas, color, 14 * shape.scale);
-          case 2:
-            _star(canvas, color, 11 * shape.scale);
-          default:
-            canvas.drawCircle(
-              Offset.zero,
-              3.5 * shape.scale,
-              Paint()..color = color,
-            );
-        }
-      } else if (roomTheme == RoomThemeId.winterChristmas) {
-        switch (shape.kind) {
-          case 0:
-          case 1:
-            _snowflake(
-              canvas,
-              Colors.white.withValues(alpha: enhanced ? 0.52 : 0.34),
-              (enhanced ? 10.0 : 8.5) * shape.scale,
-            );
-          case 2:
-            _star(canvas, color, 10.0 * shape.scale);
-          default:
-            canvas.drawCircle(
-              Offset.zero,
-              (enhanced ? 4.2 : 3.2) * shape.scale,
-              Paint()
-                ..color = Colors.white.withValues(alpha: enhanced ? 0.48 : 0.32),
-            );
-        }
-      } else if (roomTheme == RoomThemeId.spookyHalloween) {
-        switch (shape.kind) {
-          case 0:
-            _star(canvas, color, 10 * shape.scale);
-          case 1:
-            _batWing(canvas, color, 16 * shape.scale);
-          case 2:
-            _neonDiamond(canvas, color, 11 * shape.scale);
-          default:
-            canvas.drawCircle(
-              Offset.zero,
-              3.5 * shape.scale,
-              Paint()..color = color,
-            );
-        }
-      } else if (roomTheme == RoomThemeId.summerVibes) {
-        switch (shape.kind) {
-          case 0:
-            _star(canvas, color, 9.5 * shape.scale);
-          case 1:
-            canvas.drawCircle(
-              Offset.zero,
-              11 * shape.scale,
-              Paint()
-                ..color = color
-                ..style = PaintingStyle.stroke
-                ..strokeWidth = 2.2,
-            );
-          default:
-            canvas.drawCircle(
-              Offset.zero,
-              4.2 * shape.scale,
-              Paint()..color = color,
-            );
-        }
-      } else if (roomTheme == RoomThemeId.pubKroeg) {
-        switch (shape.kind) {
-          case 0:
-            canvas.drawCircle(
-              Offset.zero,
-              13 * shape.scale,
-              Paint()
-                ..color = color
-                ..style = PaintingStyle.stroke
-                ..strokeWidth = 2.4,
-            );
-          case 1:
-            _neonDiamond(canvas, color, 13 * shape.scale);
-          case 2:
-            _star(canvas, color, 10 * shape.scale);
-          default:
-            canvas.drawCircle(
-              Offset.zero,
-              5.5 * shape.scale,
-              Paint()..color = color.withValues(alpha: color.a * 0.65),
-            );
-        }
-      } else if (skin.id == 'zoom-out') {
-        switch (shape.kind) {
-          case 0:
-            _magnifier(canvas, color, 17 * shape.scale);
-          case 1:
-            _focusRing(canvas, color, 20 * shape.scale);
-          case 2:
-            _shutter(canvas, color, 15 * shape.scale);
-          default:
-            canvas.drawCircle(
-              Offset.zero,
-              3.5 * shape.scale,
-              Paint()..color = color,
-            );
-        }
-      } else if (skin.id == 'photo-sabotage') {
-        switch (shape.kind) {
-          case 0:
-            _brush(canvas, color, 24 * shape.scale);
-          case 1:
-            _star(canvas, color, 11 * shape.scale);
-          case 2:
-            _polaroid(canvas, color, 22 * shape.scale);
-          default:
-            canvas.drawCircle(
-              Offset.zero,
-              3.5 * shape.scale,
-              Paint()..color = color,
-            );
-        }
-      } else if (skin.id == 'caption-match') {
-        switch (shape.kind) {
-          case 0:
-            _speechBubble(canvas, color, 26 * shape.scale);
-          case 1:
-            _quoteCard(canvas, color, 24 * shape.scale);
-          case 2:
-            _star(canvas, color, 11 * shape.scale);
-          default:
-            canvas.drawCircle(
-              Offset.zero,
-              3.5 * shape.scale,
-              Paint()..color = color,
-            );
-        }
-      } else {
-        switch (shape.kind) {
-          case 0:
-            _polaroid(canvas, color, 28 * shape.scale);
-          case 1:
-            _shutter(canvas, color, 18 * shape.scale);
-          case 2:
-            _star(canvas, color, 11 * shape.scale);
-          default:
-            canvas.drawCircle(
-              Offset.zero,
-              3.5 * shape.scale,
-              Paint()..color = color,
-            );
-        }
-      }
-      canvas.restore();
-    }
-
     if (!paper) return;
     if (!roomTheme.isClassic) {
+      // Crisp, light readability veil so scenic theme art stays vivid while
+      // cards and foreground text retain high contrast.
       canvas.drawRect(
         rect,
         Paint()
@@ -648,15 +294,16 @@ class _PartyBackdropPainter extends CustomPainter {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: <Color>[
-              themeBg.withValues(alpha: dark ? 0.46 : 0.56),
-              themeBg.withValues(alpha: dark ? 0.72 : 0.78),
-              themeBg.withValues(alpha: dark ? 0.84 : 0.88),
+              themeBg.withValues(alpha: dark ? 0.18 : 0.20),
+              themeBg.withValues(alpha: dark ? 0.30 : 0.34),
+              themeBg.withValues(alpha: dark ? 0.38 : 0.36),
             ],
-            stops: const <double>[0, 0.48, 1],
+            stops: const <double>[0, 0.52, 1],
           ).createShader(rect),
       );
       return;
     }
+
     final sheet =
         ThemeData.estimateBrightnessForColor(skin.deep) == Brightness.dark
         ? const Color(0xFFF8F4E9)
@@ -672,17 +319,692 @@ class _PartyBackdropPainter extends CustomPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: <Color>[
-            wash.withValues(alpha: dark ? 0.74 : 0.62),
-            wash.withValues(alpha: dark ? 0.88 : 0.84),
-            wash.withValues(alpha: dark ? 0.93 : 0.90),
+            wash.withValues(alpha: dark ? 0.72 : 0.58),
+            wash.withValues(alpha: dark ? 0.86 : 0.80),
+            wash.withValues(alpha: dark ? 0.91 : 0.86),
           ],
-          stops: const <double>[0, 0.42, 1],
+          stops: const <double>[0, 0.44, 1],
         ).createShader(rect),
     );
   }
 
+  void _paintWinterScene(Canvas canvas, Size size) {
+    // Northern-lights aurora ribbons.
+    final auroraA = Path()
+      ..moveTo(0, size.height * 0.24)
+      ..cubicTo(
+        size.width * 0.28,
+        size.height * 0.08,
+        size.width * 0.65,
+        size.height * 0.34,
+        size.width,
+        size.height * 0.14,
+      )
+      ..lineTo(size.width, size.height * 0.30)
+      ..cubicTo(
+        size.width * 0.65,
+        size.height * 0.46,
+        size.width * 0.28,
+        size.height * 0.20,
+        0,
+        size.height * 0.36,
+      )
+      ..close();
+    canvas.drawPath(
+      auroraA,
+      Paint()
+        ..shader = const LinearGradient(
+          colors: <Color>[
+            Color(0x004ADE80),
+            Color(0x3656C596),
+            Color(0x28F2C14E),
+            Color(0x0056C596),
+          ],
+        ).createShader(Offset.zero & size),
+    );
+
+    // Snow-dusted pine tree silhouettes at bottom.
+    final treePaint = Paint()..color = const Color(0xFF0A1D19).withValues(alpha: 0.72);
+    final snowCapPaint = Paint()..color = Colors.white.withValues(alpha: 0.28);
+    final treeCount = (size.width / 82).ceil().clamp(4, 12);
+    for (var i = 0; i < treeCount; i++) {
+      final cx = size.width * ((i + 0.5) / treeCount);
+      final h = 58.0 + (i % 3) * 20.0;
+      final w = 36.0 + (i % 2) * 14.0;
+      final base = size.height;
+      final tree = Path()
+        ..moveTo(cx, base - h)
+        ..lineTo(cx + w * 0.55, base)
+        ..lineTo(cx - w * 0.55, base)
+        ..close();
+      canvas.drawPath(tree, treePaint);
+      final cap = Path()
+        ..moveTo(cx, base - h)
+        ..lineTo(cx + w * 0.22, base - h * 0.62)
+        ..lineTo(cx, base - h * 0.70)
+        ..lineTo(cx - w * 0.22, base - h * 0.62)
+        ..close();
+      canvas.drawPath(cap, snowCapPaint);
+    }
+
+    // Scalloped pine garland + glossy hanging ornaments along top edge.
+    final garland = Path()
+      ..moveTo(0, 10)
+      ..quadraticBezierTo(size.width * 0.25, 42, size.width * 0.5, 16)
+      ..quadraticBezierTo(size.width * 0.75, 42, size.width, 10);
+    canvas.drawPath(
+      garland,
+      Paint()
+        ..color = const Color(0xFF2D6A4F).withValues(alpha: 0.85)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 6.0
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawPath(
+      garland,
+      Paint()
+        ..color = const Color(0xFFF2C14E).withValues(alpha: 0.45)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6,
+    );
+    final cordPaint = Paint()
+      ..color = const Color(0xFFF2C14E).withValues(alpha: 0.6)
+      ..strokeWidth = 1.3;
+    final shinePaint = Paint()..color = Colors.white.withValues(alpha: 0.55);
+    for (var i = 1; i <= 5; i++) {
+      final t = i / 6.0;
+      final x = size.width * t;
+      final y = 30.0 + (i.isEven ? 12.0 : 4.0);
+      canvas.drawLine(Offset(x, y - 16), Offset(x, y - 7), cordPaint);
+      final bauble = i.isOdd ? const Color(0xFFD64545) : const Color(0xFFF2C14E);
+      canvas.drawCircle(
+        Offset(x, y),
+        8.5,
+        Paint()..color = bauble.withValues(alpha: 0.85),
+      );
+      canvas.drawCircle(Offset(x - 2.6, y - 2.6), 2.3, shinePaint);
+    }
+  }
+
+  void _paintCyberScene(Canvas canvas, Size size) {
+    final horizonY = size.height * 0.56;
+    // Retro synthwave sun disc sliced with horizontal scanlines.
+    final sunR = math.min(size.width * 0.28, 128.0);
+    final sunCenter = Offset(size.width * 0.5, horizonY - sunR * 0.22);
+    canvas.save();
+    canvas.clipPath(
+      Path()..addOval(Rect.fromCircle(center: sunCenter, radius: sunR)),
+    );
+    canvas.drawRect(
+      Rect.fromCircle(center: sunCenter, radius: sunR),
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[
+            Color(0x99FFE066),
+            Color(0x99FF5D8F),
+            Color(0x99FF2E97),
+          ],
+        ).createShader(Rect.fromCircle(center: sunCenter, radius: sunR)),
+    );
+    final slicePaint = Paint()..color = skin.base.withValues(alpha: 0.85);
+    for (var i = 0; i < 6; i++) {
+      final sy = sunCenter.dy + sunR * (0.10 + i * 0.14);
+      final h = 2.0 + i * 1.4;
+      canvas.drawRect(
+        Rect.fromLTWH(sunCenter.dx - sunR, sy, sunR * 2, h),
+        slicePaint,
+      );
+    }
+    canvas.restore();
+
+    // Glowing horizon neon grid.
+    final gridPaint = Paint()
+      ..color = skin.shapeB.withValues(alpha: 0.26)
+      ..strokeWidth = 1.2;
+    canvas.drawLine(
+      Offset(0, horizonY),
+      Offset(size.width, horizonY),
+      Paint()
+        ..color = skin.shapeA.withValues(alpha: 0.55)
+        ..strokeWidth = 2.2,
+    );
+    for (var i = 1; i <= 8; i++) {
+      final t = math.pow(i / 8.0, 1.55).toDouble();
+      final y = horizonY + (size.height - horizonY) * t;
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+    }
+    final vp = Offset(size.width * 0.5, horizonY - 22);
+    for (var i = -6; i <= 6; i++) {
+      final bx = size.width * 0.5 + i * (size.width / 8.5);
+      canvas.drawLine(
+        Offset(vp.dx + (bx - vp.dx) * 0.22, horizonY),
+        Offset(bx, size.height),
+        gridPaint,
+      );
+    }
+  }
+
+  void _paintArcadeScene(Canvas canvas, Size size) {
+    final horizonY = size.height * 0.58;
+    // Star-studded cobalt sky.
+    final rng = math.Random(1984);
+    final starPaint = Paint()..color = Colors.white.withValues(alpha: 0.55);
+    for (var i = 0; i < 36; i++) {
+      final sx = rng.nextDouble() * size.width;
+      final sy = rng.nextDouble() * horizonY;
+      final r = 0.8 + rng.nextDouble() * 1.4;
+      canvas.drawCircle(Offset(sx, sy), r, starPaint);
+    }
+    // Horizon glow strip + crisp perspective arcade floor grid.
+    canvas.drawRect(
+      Rect.fromLTWH(0, horizonY - 12, size.width, 24),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[
+            skin.shapeB.withValues(alpha: 0),
+            skin.shapeB.withValues(alpha: 0.22),
+            skin.shapeA.withValues(alpha: 0),
+          ],
+        ).createShader(Rect.fromLTWH(0, horizonY - 12, size.width, 24)),
+    );
+    final gridPaint = Paint()
+      ..color = skin.shapeA.withValues(alpha: 0.22)
+      ..strokeWidth = 1.2;
+    for (var i = 0; i <= 7; i++) {
+      final t = math.pow(i / 7.0, 1.4).toDouble();
+      final y = horizonY + (size.height - horizonY) * t;
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+    }
+    for (var i = -5; i <= 5; i++) {
+      final bx = size.width * 0.5 + i * (size.width / 7.5);
+      canvas.drawLine(
+        Offset(size.width * 0.5 + (bx - size.width * 0.5) * 0.28, horizonY),
+        Offset(bx, size.height),
+        gridPaint,
+      );
+    }
+  }
+
+  void _paintHalloweenScene(Canvas canvas, Size size) {
+    // Crescent moon using PathOperation.difference — zero saveLayer overhead!
+    final moonCenter = Offset(size.width * 0.82, 74);
+    canvas.drawCircle(
+      moonCenter,
+      54,
+      Paint()
+        ..shader = RadialGradient(
+          colors: <Color>[
+            const Color(0xFFFFB703).withValues(alpha: 0.36),
+            const Color(0xFFFFB703).withValues(alpha: 0),
+          ],
+        ).createShader(Rect.fromCircle(center: moonCenter, radius: 54)),
+    );
+    final outer = Path()
+      ..addOval(Rect.fromCircle(center: moonCenter, radius: 22));
+    final inner = Path()
+      ..addOval(
+        Rect.fromCircle(center: moonCenter.translate(-9, -6), radius: 20),
+      );
+    final crescent = Path.combine(PathOperation.difference, outer, inner);
+    canvas.drawPath(
+      crescent,
+      Paint()..color = const Color(0xFFFFE599).withValues(alpha: 0.85),
+    );
+
+    // Layered eerie rolling hills silhouette at bottom.
+    final farHill = Path()
+      ..moveTo(0, size.height * 0.84)
+      ..quadraticBezierTo(
+        size.width * 0.28,
+        size.height * 0.74,
+        size.width * 0.56,
+        size.height * 0.83,
+      )
+      ..quadraticBezierTo(
+        size.width * 0.82,
+        size.height * 0.90,
+        size.width,
+        size.height * 0.78,
+      )
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(
+      farHill,
+      Paint()..color = const Color(0xFF1E0D36).withValues(alpha: 0.78),
+    );
+    final nearHill = Path()
+      ..moveTo(0, size.height * 0.90)
+      ..quadraticBezierTo(
+        size.width * 0.38,
+        size.height * 0.96,
+        size.width * 0.68,
+        size.height * 0.86,
+      )
+      ..quadraticBezierTo(
+        size.width * 0.86,
+        size.height * 0.82,
+        size.width,
+        size.height * 0.89,
+      )
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(
+      nearHill,
+      Paint()..color = const Color(0xFF0A0412).withValues(alpha: 0.86),
+    );
+  }
+
+  void _paintSummerScene(Canvas canvas, Size size) {
+    // Radiant top-left golden sun + subtle sunlit beams.
+    final sun = Offset(size.width * 0.16, 62);
+    canvas.drawCircle(
+      sun,
+      96,
+      Paint()
+        ..shader = RadialGradient(
+          colors: <Color>[
+            const Color(0xFFFFE66D).withValues(alpha: 0.65),
+            const Color(0xFFFFB703).withValues(alpha: 0.20),
+            const Color(0xFFFFE66D).withValues(alpha: 0),
+          ],
+          stops: const <double>[0, 0.45, 1],
+        ).createShader(Rect.fromCircle(center: sun, radius: 96)),
+    );
+    canvas.drawCircle(
+      sun,
+      24,
+      Paint()..color = const Color(0xFFFFF3B0).withValues(alpha: 0.85),
+    );
+
+    // Coastal turquoise sea horizon band.
+    final seaTop = size.height * 0.80;
+    canvas.drawRect(
+      Rect.fromLTWH(0, seaTop, size.width, size.height - seaTop),
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[Color(0x5500B4D8), Color(0x660077B6)],
+        ).createShader(Rect.fromLTWH(0, seaTop, size.width, size.height - seaTop)),
+    );
+  }
+
+  void _paintPubScene(Canvas canvas, Size size) {
+    // Warm overhead Edison festoon string-light wire & soft amber light cones.
+    final wire = Path()
+      ..moveTo(0, 18)
+      ..quadraticBezierTo(size.width * 0.25, 48, size.width * 0.5, 22)
+      ..quadraticBezierTo(size.width * 0.75, 48, size.width, 18);
+    canvas.drawPath(
+      wire,
+      Paint()
+        ..color = skin.shapeA.withValues(alpha: 0.42)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.0,
+    );
+    final bulbCore = Paint()..color = const Color(0xFFFFEEB3).withValues(alpha: 0.90);
+    for (var i = 1; i <= 7; i++) {
+      final t = i / 8.0;
+      final x = size.width * t;
+      final localT = (t <= 0.5 ? t * 2 : (t - 0.5) * 2) - 0.5;
+      final arcY = 20 + (1 - localT * localT * 4).clamp(0.0, 1.0) * 19;
+      final bulb = Offset(x, arcY + 4);
+      canvas.drawCircle(
+        bulb,
+        24,
+        Paint()
+          ..shader = RadialGradient(
+            colors: <Color>[
+              const Color(0xFFFFC857).withValues(alpha: 0.42),
+              const Color(0xFFFFC857).withValues(alpha: 0),
+            ],
+          ).createShader(Rect.fromCircle(center: bulb, radius: 24)),
+      );
+      canvas.drawCircle(bulb, 4.0, bulbCore);
+    }
+  }
+
+  void _paintRetroScene(Canvas canvas, Size size) {
+    // Subtle vintage film-strip sprocket holes down left and right edges.
+    final sprocketPaint = Paint()..color = skin.shapeA.withValues(alpha: 0.14);
+    for (var y = 26.0; y < size.height; y += 44.0) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(6, y, 10, 16),
+          const Radius.circular(2.5),
+        ),
+        sprocketPaint,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(size.width - 16, y, 10, 16),
+          const Radius.circular(2.5),
+        ),
+        sprocketPaint,
+      );
+    }
+    // Crisp analog viewfinder corner ticks.
+    final tick = Paint()
+      ..color = skin.shapeA.withValues(alpha: 0.28)
+      ..strokeWidth = 2.6
+      ..strokeCap = StrokeCap.square;
+    const m = 24.0;
+    const len = 18.0;
+    canvas.drawLine(const Offset(m, m), const Offset(m + len, m), tick);
+    canvas.drawLine(const Offset(m, m), const Offset(m, m + len), tick);
+    canvas.drawLine(
+      Offset(size.width - m, m),
+      Offset(size.width - m - len, m),
+      tick,
+    );
+    canvas.drawLine(
+      Offset(size.width - m, m),
+      Offset(size.width - m, m + len),
+      tick,
+    );
+    canvas.drawLine(
+      Offset(m, size.height - m),
+      Offset(m + len, size.height - m),
+      tick,
+    );
+    canvas.drawLine(
+      Offset(m, size.height - m),
+      Offset(m, size.height - m - len),
+      tick,
+    );
+    canvas.drawLine(
+      Offset(size.width - m, size.height - m),
+      Offset(size.width - m - len, size.height - m),
+      tick,
+    );
+    canvas.drawLine(
+      Offset(size.width - m, size.height - m),
+      Offset(size.width - m, size.height - m - len),
+      tick,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _StaticThemeScenePainter oldDelegate) =>
+      oldDelegate.skin != skin ||
+      oldDelegate.roomTheme != roomTheme ||
+      oldDelegate.themeBg != themeBg ||
+      oldDelegate.dark != dark ||
+      oldDelegate.paper != paper;
+}
+
+/// Lightweight animated particles driven directly by `repaint: animation`.
+class _AnimatedThemeParticlesPainter extends CustomPainter {
+  _AnimatedThemeParticlesPainter({
+    required this.animation,
+    required this.skin,
+    required this.roomTheme,
+    required this.dark,
+    required this.enhanced,
+    required this.staticMode,
+  }) : super(repaint: animation);
+
+  final Animation<double> animation;
+  final GameModeSkin skin;
+  final RoomThemeId roomTheme;
+  final bool dark;
+  final bool enhanced;
+  final bool staticMode;
+
+  static const int _shapeCount = 26;
+  static final List<_BackdropShapeSpec> _shapes = _buildShapes();
+
+  static List<_BackdropShapeSpec> _buildShapes() {
+    final random = math.Random(27);
+    return List<_BackdropShapeSpec>.generate(_shapeCount, (i) {
+      final depth = 0.45 + (i % 3) * 0.28;
+      return _BackdropShapeSpec(
+        x: random.nextDouble(),
+        y: random.nextDouble(),
+        kind: i % 4,
+        phase: random.nextDouble() * math.pi * 2,
+        scale: (0.65 + random.nextDouble() * 0.75) * (0.72 + depth * 0.4),
+        baseAngle: (random.nextDouble() - 0.5) * 0.7,
+        even: i.isEven,
+        depth: depth,
+      );
+    }, growable: false);
+  }
+
+  // Reused paints to avoid GC churn every frame.
+  final Paint _fill = Paint();
+  final Paint _stroke = Paint()..style = PaintingStyle.stroke;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final progress = staticMode ? 1.0 : animation.value;
+    final hasRoomTheme = !roomTheme.isClassic;
+    final isSnow = roomTheme == RoomThemeId.winterChristmas;
+    final isPub = roomTheme == RoomThemeId.pubKroeg;
+    final isHalloween = roomTheme == RoomThemeId.spookyHalloween;
+    final isSummer = roomTheme == RoomThemeId.summerVibes;
+
+    // Animated ocean foam waves on Summer Vibes.
+    if (isSummer) {
+      final waveColor = Colors.white.withValues(alpha: enhanced ? 0.40 : 0.24);
+      _stroke
+        ..color = waveColor
+        ..strokeWidth = 2.8
+        ..strokeCap = StrokeCap.round;
+      for (var row = 0; row < 2; row++) {
+        final baseY = size.height * (0.81 + row * 0.065);
+        final shift = progress * 96.0 * (row.isEven ? 1 : -1);
+        final path = Path();
+        for (var x = -96.0; x <= size.width + 96.0; x += 48.0) {
+          final px = x + (shift % 96.0);
+          if (x == -96.0) {
+            path.moveTo(px, baseY);
+          } else {
+            path.quadraticBezierTo(px - 24, baseY - 8, px, baseY);
+          }
+        }
+        canvas.drawPath(path, _stroke);
+      }
+    }
+
+    final count = enhanced ? _shapeCount : 16;
+    for (var i = 0; i < count; i++) {
+      final shape = _shapes[i];
+      final drift = math.sin(progress * math.pi * 2 + shape.phase);
+      final rise = math.cos(progress * math.pi * 2 + shape.phase);
+
+      final fallTravel = isSnow
+          ? (shape.y + progress * (0.55 + shape.depth * 0.45)) % 1.0
+          : (isPub
+                ? (shape.y - progress * (0.40 + shape.depth * 0.35) + 2.0) %
+                      1.0
+                : (isHalloween && shape.kind == 1
+                      ? shape.y * 0.48
+                      : (shape.y + progress * (enhanced ? 0.26 : 0.04)) % 1.0));
+      final horizTravel = isHalloween && shape.kind == 1
+          ? (shape.x + progress) % 1.0
+          : shape.x;
+
+      final centre = Offset(
+        (horizTravel * size.width + drift * (isSnow ? 24 * shape.depth : 14)) %
+                (size.width + 60) -
+            30,
+        (fallTravel * (size.height + 60) + (isSnow ? 0 : rise * 12)) %
+                (size.height + 60) -
+            30,
+      );
+
+      final baseAlpha = hasRoomTheme
+          ? (dark ? 0.28 : 0.32)
+          : (dark ? 0.16 : 0.26);
+      final color = (shape.even ? skin.shapeA : skin.shapeB).withValues(
+        alpha: (baseAlpha * (0.65 + shape.depth * 0.45)).clamp(0.10, 0.52),
+      );
+      canvas.save();
+      canvas.translate(centre.dx, centre.dy);
+      canvas.rotate(
+        shape.baseAngle +
+            (isSnow || enhanced
+                ? progress * math.pi * (shape.even ? 0.5 : -0.5)
+                : 0.0),
+      );
+
+      switch (roomTheme) {
+        case RoomThemeId.winterChristmas:
+          if (shape.kind <= 1) {
+            _snowflake(
+              canvas,
+              Colors.white.withValues(alpha: (0.28 + shape.depth * 0.34).clamp(0.2, 0.72)),
+              (enhanced ? 9.0 : 7.5) * shape.scale,
+            );
+          } else if (shape.kind == 2) {
+            _star(canvas, color, 8.5 * shape.scale);
+          } else {
+            _fill.color = Colors.white.withValues(alpha: 0.36 + shape.depth * 0.2);
+            canvas.drawCircle(Offset.zero, 3.6 * shape.scale, _fill);
+          }
+        case RoomThemeId.cyberNeon:
+          if (shape.kind == 0) {
+            _neonTriangle(canvas, color, 15 * shape.scale);
+          } else if (shape.kind == 1) {
+            _neonDiamond(canvas, color, 13 * shape.scale);
+          } else if (shape.kind == 2) {
+            _star(canvas, color, 9 * shape.scale);
+          } else {
+            _fill.color = color;
+            canvas.drawCircle(Offset.zero, 3.2 * shape.scale, _fill);
+          }
+        case RoomThemeId.midnightArcade:
+          if (shape.kind == 0) {
+            _arcadeCross(canvas, color, 13 * shape.scale);
+          } else if (shape.kind == 1) {
+            _focusRing(canvas, color, 15 * shape.scale);
+          } else if (shape.kind == 2) {
+            _star(canvas, color, 9 * shape.scale);
+          } else {
+            _fill.color = color;
+            canvas.drawRect(
+              Rect.fromCenter(
+                center: Offset.zero,
+                width: 6 * shape.scale,
+                height: 6 * shape.scale,
+              ),
+              _fill,
+            );
+          }
+        case RoomThemeId.spookyHalloween:
+          if (shape.kind == 1) {
+            final flap = 0.65 + 0.35 * math.sin(progress * math.pi * 8 + shape.phase);
+            _batWing(canvas, color, 15 * shape.scale, flap);
+          } else if (shape.kind == 0) {
+            _star(canvas, color, 9 * shape.scale);
+          } else if (shape.kind == 2) {
+            _neonDiamond(canvas, color, 10 * shape.scale);
+          } else {
+            _fill.color = color;
+            canvas.drawCircle(Offset.zero, 3.4 * shape.scale, _fill);
+          }
+        case RoomThemeId.summerVibes:
+          if (shape.kind == 0) {
+            _star(canvas, color, 9 * shape.scale);
+          } else if (shape.kind == 1) {
+            _stroke
+              ..color = color
+              ..strokeWidth = 2.0;
+            canvas.drawCircle(Offset.zero, 9.5 * shape.scale, _stroke);
+          } else {
+            _fill.color = color;
+            canvas.drawCircle(Offset.zero, 4.0 * shape.scale, _fill);
+          }
+        case RoomThemeId.pubKroeg:
+          if (shape.kind == 0) {
+            _stroke
+              ..color = color
+              ..strokeWidth = 2.0;
+            canvas.drawCircle(Offset.zero, 10 * shape.scale, _stroke);
+          } else if (shape.kind == 1) {
+            _fill.color = const Color(0xFFFFD166).withValues(alpha: color.a * 0.72);
+            canvas.drawCircle(Offset.zero, 5.2 * shape.scale, _fill);
+          } else {
+            _fill.color = color.withValues(alpha: color.a * 0.6);
+            canvas.drawCircle(Offset.zero, 3.4 * shape.scale, _fill);
+          }
+        case RoomThemeId.retroPolaroid:
+          if (shape.kind == 0) {
+            _polaroid(canvas, color, 24 * shape.scale);
+          } else if (shape.kind == 1) {
+            _shutter(canvas, color, 14 * shape.scale);
+          } else {
+            _fill.color = color;
+            canvas.drawCircle(Offset.zero, 3.2 * shape.scale, _fill);
+          }
+        case RoomThemeId.classicParty:
+          _paintClassicShape(canvas, shape, color);
+      }
+      canvas.restore();
+    }
+  }
+
+  void _paintClassicShape(Canvas canvas, _BackdropShapeSpec shape, Color color) {
+    if (skin.id == 'zoom-out') {
+      switch (shape.kind) {
+        case 0:
+          _magnifier(canvas, color, 16 * shape.scale);
+        case 1:
+          _focusRing(canvas, color, 18 * shape.scale);
+        case 2:
+          _shutter(canvas, color, 14 * shape.scale);
+        default:
+          _fill.color = color;
+          canvas.drawCircle(Offset.zero, 3.5 * shape.scale, _fill);
+      }
+    } else if (skin.id == 'photo-sabotage') {
+      switch (shape.kind) {
+        case 0:
+          _brush(canvas, color, 22 * shape.scale);
+        case 1:
+          _star(canvas, color, 10 * shape.scale);
+        case 2:
+          _polaroid(canvas, color, 20 * shape.scale);
+        default:
+          _fill.color = color;
+          canvas.drawCircle(Offset.zero, 3.5 * shape.scale, _fill);
+      }
+    } else if (skin.id == 'caption-match') {
+      switch (shape.kind) {
+        case 0:
+          _speechBubble(canvas, color, 24 * shape.scale);
+        case 1:
+          _quoteCard(canvas, color, 22 * shape.scale);
+        case 2:
+          _star(canvas, color, 10 * shape.scale);
+        default:
+          _fill.color = color;
+          canvas.drawCircle(Offset.zero, 3.5 * shape.scale, _fill);
+      }
+    } else {
+      switch (shape.kind) {
+        case 0:
+          _polaroid(canvas, color, 24 * shape.scale);
+        case 1:
+          _shutter(canvas, color, 16 * shape.scale);
+        case 2:
+          _star(canvas, color, 10 * shape.scale);
+        default:
+          _fill.color = color;
+          canvas.drawCircle(Offset.zero, 3.5 * shape.scale, _fill);
+      }
+    }
+  }
+
   void _snowflake(Canvas canvas, Color color, double r) {
-    final paint = Paint()
+    _stroke
       ..color = color
       ..strokeWidth = 1.6
       ..strokeCap = StrokeCap.round;
@@ -690,28 +1012,30 @@ class _PartyBackdropPainter extends CustomPainter {
       final a = i * math.pi / 3;
       final dx = math.cos(a) * r;
       final dy = math.sin(a) * r;
-      canvas.drawLine(Offset(-dx, -dy), Offset(dx, dy), paint);
+      canvas.drawLine(Offset(-dx, -dy), Offset(dx, dy), _stroke);
     }
   }
 
-  void _batWing(Canvas canvas, Color color, double size) {
+  void _batWing(Canvas canvas, Color color, double size, double flap) {
+    _fill.color = color;
+    final wingY = -size * 0.52 * flap;
     final path = Path()
       ..moveTo(-size, 0)
-      ..quadraticBezierTo(-size * 0.45, -size * 0.55, 0, -size * 0.08)
-      ..quadraticBezierTo(size * 0.45, -size * 0.55, size, 0)
+      ..quadraticBezierTo(-size * 0.45, wingY, 0, -size * 0.08)
+      ..quadraticBezierTo(size * 0.45, wingY, size, 0)
       ..quadraticBezierTo(size * 0.45, -size * 0.12, 0, size * 0.18)
       ..quadraticBezierTo(-size * 0.45, -size * 0.12, -size, 0)
       ..close();
-    canvas.drawPath(path, Paint()..color = color);
+    canvas.drawPath(path, _fill);
   }
 
   void _arcadeCross(Canvas canvas, Color color, double size) {
-    final paint = Paint()
+    _stroke
       ..color = color
-      ..strokeWidth = 3.2
+      ..strokeWidth = 3.0
       ..strokeCap = StrokeCap.square;
-    canvas.drawLine(Offset(-size * 0.5, 0), Offset(size * 0.5, 0), paint);
-    canvas.drawLine(Offset(0, -size * 0.5), Offset(0, size * 0.5), paint);
+    canvas.drawLine(Offset(-size * 0.5, 0), Offset(size * 0.5, 0), _stroke);
+    canvas.drawLine(Offset(0, -size * 0.5), Offset(0, size * 0.5), _stroke);
   }
 
   void _neonTriangle(Canvas canvas, Color color, double size) {
@@ -720,14 +1044,11 @@ class _PartyBackdropPainter extends CustomPainter {
       ..lineTo(size * 0.6, size * 0.48)
       ..lineTo(-size * 0.6, size * 0.48)
       ..close();
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.2
-        ..strokeJoin = StrokeJoin.round,
-    );
+    _stroke
+      ..color = color
+      ..strokeWidth = 2.0
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(path, _stroke);
   }
 
   void _neonDiamond(Canvas canvas, Color color, double size) {
@@ -737,139 +1058,140 @@ class _PartyBackdropPainter extends CustomPainter {
       ..lineTo(0, size * 0.7)
       ..lineTo(-size * 0.55, 0)
       ..close();
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.2,
-    );
+    _stroke
+      ..color = color
+      ..strokeWidth = 2.0;
+    canvas.drawPath(path, _stroke);
   }
 
   void _polaroid(Canvas canvas, Color color, double size) {
-    final body = RRect.fromRectAndRadius(
-      Rect.fromCenter(center: Offset.zero, width: size, height: size * 1.18),
-      const Radius.circular(3),
+    _fill.color = color;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset.zero, width: size, height: size * 1.18),
+        const Radius.circular(3),
+      ),
+      _fill,
     );
-    canvas.drawRRect(body, Paint()..color = color);
+    _fill.color = color.withValues(alpha: color.a * 0.55);
     canvas.drawRect(
       Rect.fromLTWH(-size * 0.36, -size * 0.38, size * 0.72, size * 0.58),
-      Paint()..color = color.withValues(alpha: 0.55),
+      _fill,
     );
   }
 
   void _shutter(Canvas canvas, Color color, double radius) {
-    final paint = Paint()
+    _stroke
       ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.2;
-    canvas.drawCircle(Offset.zero, radius, paint);
+      ..strokeWidth = 2.0;
+    canvas.drawCircle(Offset.zero, radius, _stroke);
     for (var i = 0; i < 6; i++) {
       final angle = i * math.pi / 3;
-      final start = Offset(
-        math.cos(angle) * radius * 0.36,
-        math.sin(angle) * radius * 0.36,
+      canvas.drawLine(
+        Offset(math.cos(angle) * radius * 0.36, math.sin(angle) * radius * 0.36),
+        Offset(math.cos(angle + 0.35) * radius, math.sin(angle + 0.35) * radius),
+        _stroke,
       );
-      final end = Offset(
-        math.cos(angle + 0.35) * radius,
-        math.sin(angle + 0.35) * radius,
-      );
-      canvas.drawLine(start, end, paint);
     }
   }
 
   void _magnifier(Canvas canvas, Color color, double size) {
-    final paint = Paint()
+    _stroke
       ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.4
+      ..strokeWidth = 2.2
       ..strokeCap = StrokeCap.round;
-    canvas.drawCircle(Offset(-size * 0.18, -size * 0.18), size * 0.58, paint);
+    canvas.drawCircle(Offset(-size * 0.18, -size * 0.18), size * 0.58, _stroke);
     canvas.drawLine(
       Offset(size * 0.25, size * 0.25),
       Offset(size * 0.72, size * 0.72),
-      paint,
+      _stroke,
     );
   }
 
   void _focusRing(Canvas canvas, Color color, double size) {
-    final paint = Paint()
+    _stroke
       ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.2;
-    canvas.drawCircle(Offset.zero, size * 0.62, paint);
+      ..strokeWidth = 2.0;
+    canvas.drawCircle(Offset.zero, size * 0.62, _stroke);
     for (var i = 0; i < 4; i++) {
       final angle = i * math.pi / 2;
       canvas.drawLine(
         Offset(math.cos(angle) * size * 0.3, math.sin(angle) * size * 0.3),
         Offset(math.cos(angle) * size * 0.85, math.sin(angle) * size * 0.85),
-        paint,
+        _stroke,
       );
     }
   }
 
   void _brush(Canvas canvas, Color color, double size) {
-    final paint = Paint()
+    _stroke
       ..color = color
-      ..strokeWidth = 4.2
+      ..strokeWidth = 4.0
       ..strokeCap = StrokeCap.round;
     canvas.drawLine(
       Offset(-size * 0.45, size * 0.55),
       Offset(size * 0.45, -size * 0.5),
-      paint,
+      _stroke,
     );
+    _stroke.strokeWidth = 1.8;
     canvas.drawLine(
       Offset(size * 0.45, -size * 0.5),
       Offset(size * 0.65, -size * 0.72),
-      paint..strokeWidth = 1.8,
+      _stroke,
     );
-    canvas.drawCircle(
-      Offset(-size * 0.52, size * 0.7),
-      size * 0.1,
-      Paint()..color = color,
-    );
+    _fill.color = color;
+    canvas.drawCircle(Offset(-size * 0.52, size * 0.7), size * 0.1, _fill);
   }
 
   void _speechBubble(Canvas canvas, Color color, double size) {
-    final paint = Paint()
+    _stroke
       ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.2
+      ..strokeWidth = 2.0
       ..strokeJoin = StrokeJoin.round;
-    final body = RRect.fromRectAndRadius(
-      Rect.fromCenter(center: Offset.zero, width: size * 1.15, height: size * 0.78),
-      Radius.circular(size * 0.24),
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: Offset.zero,
+          width: size * 1.15,
+          height: size * 0.78,
+        ),
+        Radius.circular(size * 0.24),
+      ),
+      _stroke,
     );
-    canvas.drawRRect(body, paint);
     final tail = Path()
       ..moveTo(-size * 0.25, size * 0.39)
       ..lineTo(-size * 0.42, size * 0.65)
       ..lineTo(-size * 0.02, size * 0.39);
-    canvas.drawPath(tail, paint);
+    canvas.drawPath(tail, _stroke);
   }
 
   void _quoteCard(Canvas canvas, Color color, double size) {
-    final fill = Paint()..color = color.withValues(alpha: 0.75);
-    final rect = RRect.fromRectAndRadius(
-      Rect.fromCenter(center: Offset.zero, width: size * 1.1, height: size * 0.85),
-      const Radius.circular(4),
+    _fill.color = color.withValues(alpha: color.a * 0.75);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: Offset.zero,
+          width: size * 1.1,
+          height: size * 0.85,
+        ),
+        const Radius.circular(4),
+      ),
+      _fill,
     );
-    canvas.drawRRect(rect, fill);
+    _stroke
+      ..color = color
+      ..strokeWidth = 2.0
+      ..strokeCap = StrokeCap.round;
     canvas.drawLine(
       Offset(-size * 0.32, -size * 0.12),
       Offset(size * 0.32, -size * 0.12),
-      Paint()
-        ..color = color
-        ..strokeWidth = 2.2
-        ..strokeCap = StrokeCap.round,
+      _stroke,
     );
     canvas.drawLine(
       Offset(-size * 0.32, size * 0.14),
       Offset(size * 0.16, size * 0.14),
-      Paint()
-        ..color = color
-        ..strokeWidth = 2.2
-        ..strokeCap = StrokeCap.round,
+      _stroke,
     );
   }
 
@@ -886,17 +1208,17 @@ class _PartyBackdropPainter extends CustomPainter {
       }
     }
     path.close();
-    canvas.drawPath(path, Paint()..color = color);
+    _fill.color = color;
+    canvas.drawPath(path, _fill);
   }
 
   @override
-  bool shouldRepaint(covariant _PartyBackdropPainter oldDelegate) =>
-      oldDelegate.progress != progress ||
+  bool shouldRepaint(covariant _AnimatedThemeParticlesPainter oldDelegate) =>
       oldDelegate.skin != skin ||
       oldDelegate.roomTheme != roomTheme ||
-      oldDelegate.themeBg != themeBg ||
       oldDelegate.dark != dark ||
-      oldDelegate.paper != paper;
+      oldDelegate.enhanced != enhanced ||
+      oldDelegate.staticMode != staticMode;
 }
 
 /// Tilted sticker used for round counters and small status labels.

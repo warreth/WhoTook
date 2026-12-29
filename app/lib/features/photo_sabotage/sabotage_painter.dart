@@ -1,8 +1,38 @@
+import 'dart:collection';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import '../../core/models/models.dart';
+
+const int _kMaxStickerTextCache = 64;
+final LinkedHashMap<String, TextPainter> _stickerTextCache =
+    LinkedHashMap<String, TextPainter>();
+
+TextPainter _cachedStickerTextPainter({
+  required String key,
+  required TextSpan span,
+  TextAlign textAlign = TextAlign.start,
+  int? maxLines,
+  double maxWidth = double.infinity,
+}) {
+  final existing = _stickerTextCache.remove(key);
+  if (existing != null) {
+    _stickerTextCache[key] = existing;
+    return existing;
+  }
+  while (_stickerTextCache.length >= _kMaxStickerTextCache) {
+    _stickerTextCache.remove(_stickerTextCache.keys.first)?.dispose();
+  }
+  final painter = TextPainter(
+    text: span,
+    textAlign: textAlign,
+    textDirection: TextDirection.ltr,
+    maxLines: maxLines,
+  )..layout(maxWidth: maxWidth);
+  _stickerTextCache[key] = painter;
+  return painter;
+}
 
 /// Eight high-contrast marker colours every sabotage player gets. The index
 /// travels on the wire, so the palette matches across all devices.
@@ -29,6 +59,7 @@ class SabotageDrawingPainter extends CustomPainter {
     this.stickers = const <SabotageSticker>[],
     this.selectedStickerIndex,
     this.progress = 1.0,
+    super.repaint,
   }) : _strokeSignature = _computeStrokeSignature(strokes),
        _stickerSignature = _computeStickerSignature(stickers);
 
@@ -447,11 +478,13 @@ void paintSabotageSticker(
       final value = (sticker.emoji != null && sticker.emoji!.isNotEmpty)
           ? sticker.emoji!
           : '😂';
-      final tp = TextPainter(
-        text: TextSpan(
+      final fontSize = unit * 1.15;
+      final tp = _cachedStickerTextPainter(
+        key: 'e:$value:${fontSize.toStringAsFixed(1)}',
+        span: TextSpan(
           text: value,
           style: TextStyle(
-            fontSize: unit * 1.15,
+            fontSize: fontSize,
             height: 1.0,
             shadows: const <Shadow>[
               Shadow(
@@ -462,8 +495,7 @@ void paintSabotageSticker(
             ],
           ),
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
       tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
     case SabotageStickerKind.speechBubble:
       final rawText = (sticker.text ?? '').trim();
@@ -471,8 +503,12 @@ void paintSabotageSticker(
       final fontSize = unitOverride != null
           ? unit * 0.42
           : math.max(11.0, unit * 0.34);
-      final tp = TextPainter(
-        text: TextSpan(
+      final maxWidth = unitOverride != null
+          ? unit * 2.1
+          : math.max(unit * 2.6, 120.0);
+      final tp = _cachedStickerTextPainter(
+        key: 'b:$label:${fontSize.toStringAsFixed(1)}:${maxWidth.toStringAsFixed(0)}:${ink.toARGB32()}',
+        span: TextSpan(
           text: label,
           style: TextStyle(
             fontFamily: 'DMSans',
@@ -483,12 +519,8 @@ void paintSabotageSticker(
           ),
         ),
         textAlign: TextAlign.center,
-        textDirection: TextDirection.ltr,
         maxLines: 3,
-      )..layout(
-        maxWidth: unitOverride != null
-            ? unit * 2.1
-            : math.max(unit * 2.6, 120.0),
+        maxWidth: maxWidth,
       );
       final padX = unit * 0.28;
       final padY = unit * 0.2;

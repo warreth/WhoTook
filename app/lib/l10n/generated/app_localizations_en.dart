@@ -1660,7 +1660,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get soundDrumroll => 'Drumroll';
 
   @override
-  String get soundLaughTrack => 'Laugh Track';
+  String get soundLaughTrack => 'Ba-Dum-Tss!';
 
   @override
   String soundPlayedToast(String name, String sound) {

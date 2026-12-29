@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/audio/game_audio_service.dart';
 import '../../core/media/photo_memory_cache.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/game_skin.dart';
@@ -199,7 +200,9 @@ class _SabotageEditorState extends ConsumerState<_SabotageEditor> {
   final List<SabotageStroke> _strokes = <SabotageStroke>[];
   final List<SabotageSticker> _stickers = <SabotageSticker>[];
   final List<_SabotageSnapshot> _history = <_SabotageSnapshot>[];
+  final ValueNotifier<int> _drawTick = ValueNotifier<int>(0);
   SabotageStroke? _live;
+  final List<Offset> _livePoints = <Offset>[];
   int _colorIndex = 0;
   int _widthIndex = 1;
   bool _showStickers = false;
@@ -218,9 +221,17 @@ class _SabotageEditorState extends ConsumerState<_SabotageEditor> {
   ];
 
   Uint8List? get _bytes {
-    final direct = _decode(widget.state.memePhotoBase64 ?? '');
-    if (direct != null) return direct;
-    return PhotoMemoryCache.instance.bytesFor(widget.assignment.photoId);
+    final cached = PhotoMemoryCache.instance.bytesFor(
+      widget.assignment.photoId,
+    );
+    if (cached != null && cached.isNotEmpty) return cached;
+    return _decode(widget.state.memePhotoBase64 ?? '');
+  }
+
+  @override
+  void dispose() {
+    _drawTick.dispose();
+    super.dispose();
   }
 
   void _pushHistory() {
@@ -355,10 +366,13 @@ class _SabotageEditorState extends ConsumerState<_SabotageEditor> {
     setState(() {
       _selectedStickerIndex = null;
       _draggingStickerIndex = null;
+      _livePoints
+        ..clear()
+        ..add(point);
       _live = SabotageStroke(
         colorIndex: _colorIndex,
         width: _brushWidths[_widthIndex],
-        points: <Offset>[point],
+        points: _livePoints,
       );
     });
   }
@@ -377,25 +391,21 @@ class _SabotageEditorState extends ConsumerState<_SabotageEditor> {
       final nextScale = details.pointerCount >= 2
           ? (_scaleStartStickerScale * details.scale).clamp(0.5, 2.2)
           : current.scale;
-      setState(() {
-        _stickers[dragIndex] = current.copyWith(
-          x: nextX,
-          y: nextY,
-          scale: nextScale,
-        );
-      });
+      _stickers[dragIndex] = current.copyWith(
+        x: nextX,
+        y: nextY,
+        scale: nextScale,
+      );
+      _drawTick.value++;
       return;
     }
     final live = _live;
-    if (live == null) return;
-    if ((point - live.points.last).distance < 0.002) return;
-    setState(() {
-      _live = SabotageStroke(
-        colorIndex: live.colorIndex,
-        width: live.width,
-        points: <Offset>[...live.points, point],
-      );
-    });
+    if (live == null || _livePoints.isEmpty) return;
+    if ((point - _livePoints.last).distance < 0.002) return;
+    // Mutate in place and signal only the painter so the toolbar never rebuilds
+    // at 60 FPS during active finger strokes.
+    _livePoints.add(point);
+    _drawTick.value++;
   }
 
   void _onScaleEnd() {
@@ -405,9 +415,16 @@ class _SabotageEditorState extends ConsumerState<_SabotageEditor> {
     if (live == null) return;
     _pushHistory();
     setState(() {
-      if (live.points.isNotEmpty) {
-        _strokes.add(live);
+      if (_livePoints.isNotEmpty) {
+        _strokes.add(
+          SabotageStroke(
+            colorIndex: live.colorIndex,
+            width: live.width,
+            points: List<Offset>.of(_livePoints),
+          ),
+        );
       }
+      _livePoints.clear();
       _live = null;
     });
   }
@@ -457,6 +474,8 @@ class _SabotageEditorState extends ConsumerState<_SabotageEditor> {
     final stickers = List<SabotageSticker>.of(_stickers);
     if (simplified.isEmpty && stickers.isEmpty) {
       if (!automatic && mounted) {
+        unawaited(GameAudioService.instance.tap());
+        unawaited(GameHaptics.instance.light());
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(context.l10n.sabotageDrawFirst)));
@@ -603,6 +622,7 @@ class _SabotageEditorState extends ConsumerState<_SabotageEditor> {
                                   stickers: _stickers,
                                   selectedStickerIndex: _selectedStickerIndex,
                                   borderColor: colors.ink,
+                                  repaint: _drawTick,
                                 ),
                               );
                             },

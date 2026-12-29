@@ -204,14 +204,26 @@ class DevicePhotoLibraryService implements PhotoLibraryService {
       type: RequestType.image,
     );
     final thumbs = <AlbumPhotoThumb>[];
-    for (final asset in assets) {
-      // Square 240 px thumbs keep a long album scroller light on memory.
-      final thumb = await asset.thumbnailDataWithSize(
-        const ThumbnailSize.square(240),
-        quality: 75,
+    const batchSize = 6;
+    for (var i = 0; i < assets.length; i += batchSize) {
+      final slice = assets.sublist(
+        i,
+        i + batchSize > assets.length ? assets.length : i + batchSize,
       );
-      if (thumb == null || thumb.isEmpty) continue;
-      thumbs.add(AlbumPhotoThumb(assetId: asset.id, thumbnailBytes: thumb));
+      final results = await Future.wait<AlbumPhotoThumb?>(
+        slice.map((asset) async {
+          // Square 240 px thumbs keep a long album scroller light on memory.
+          final thumb = await asset.thumbnailDataWithSize(
+            const ThumbnailSize.square(240),
+            quality: 75,
+          );
+          if (thumb == null || thumb.isEmpty) return null;
+          return AlbumPhotoThumb(assetId: asset.id, thumbnailBytes: thumb);
+        }),
+      );
+      for (final item in results) {
+        if (item != null) thumbs.add(item);
+      }
     }
     return thumbs;
   }

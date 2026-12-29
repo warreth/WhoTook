@@ -21,7 +21,7 @@ import 'game_widgets.dart';
   ),
   PartySound.drumroll => (Icons.music_note_rounded, const Color(0xFFA78BFA)),
   PartySound.laughTrack => (
-    Icons.sentiment_very_satisfied_rounded,
+    Icons.theater_comedy_rounded,
     const Color(0xFFF472B6),
   ),
 };
@@ -61,12 +61,14 @@ class _SoundboardPillState extends ConsumerState<SoundboardPill> {
 
   Duration _roomRemaining(MatchUiState? state) {
     final local = _gate.remaining(SoundboardGate.globalKey);
+    final coord = ref.read(matchCoordinatorProvider).roomSoundRemaining;
+    final bestLocal = local > coord ? local : coord;
     final lastAtMs = state?.lastSoundEffect?.atMs;
-    if (lastAtMs == null) return local;
+    if (lastAtMs == null) return bestLocal;
     final elapsedMs = DateTime.now().millisecondsSinceEpoch - lastAtMs;
     final remoteMs = (5000 - elapsedMs).clamp(0, 5000);
     final remote = Duration(milliseconds: remoteMs);
-    return local > remote ? local : remote;
+    return bestLocal > remote ? bestLocal : remote;
   }
 
   void _startTicker() {
@@ -97,10 +99,21 @@ class _SoundboardPillState extends ConsumerState<SoundboardPill> {
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(matchStateProvider).value;
-    if (state == null || state.roomId == null || !_showsOn(state.phase)) {
+    final slice = ref.watch(
+      matchStateProvider.select(
+        (s) => (
+          s.value?.roomId,
+          s.value?.phase,
+          s.value?.lastSoundEffect?.atMs,
+        ),
+      ),
+    );
+    final roomId = slice.$1;
+    final phase = slice.$2;
+    if (roomId == null || phase == null || !_showsOn(phase)) {
       return const SizedBox.shrink();
     }
+    final state = ref.read(matchStateProvider).value;
     final l10n = context.l10n;
     final remaining = _roomRemaining(state);
     if (remaining > Duration.zero && _ticker == null) {
@@ -109,8 +122,7 @@ class _SoundboardPillState extends ConsumerState<SoundboardPill> {
       });
     }
     final waiting = remaining > Duration.zero;
-    final compact =
-        state.phase != RoundPhase.lobby && state.phase != RoundPhase.podium;
+    final compact = phase != RoundPhase.lobby && phase != RoundPhase.podium;
     return SafeArea(
       child: Align(
         alignment: Alignment.bottomRight,
@@ -523,12 +535,14 @@ class _SoundboardLobbySheetState extends ConsumerState<SoundboardLobbySheet> {
 
   Duration _roomRemaining(MatchUiState? state) {
     final local = _gate.remaining(SoundboardGate.globalKey);
+    final coord = ref.read(matchCoordinatorProvider).roomSoundRemaining;
+    final bestLocal = local > coord ? local : coord;
     final lastAtMs = state?.lastSoundEffect?.atMs;
-    if (lastAtMs == null) return local;
+    if (lastAtMs == null) return bestLocal;
     final elapsedMs = DateTime.now().millisecondsSinceEpoch - lastAtMs;
     final remoteMs = (5000 - elapsedMs).clamp(0, 5000);
     final remote = Duration(milliseconds: remoteMs);
-    return local > remote ? local : remote;
+    return bestLocal > remote ? bestLocal : remote;
   }
 
   void _startTicker() {

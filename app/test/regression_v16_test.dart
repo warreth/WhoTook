@@ -1,10 +1,12 @@
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:whotook/core/audio/sound_effect.dart';
 import 'package:whotook/core/diagnostics/bug_report_service.dart';
+import 'package:whotook/core/media/photo_memory_cache.dart';
 import 'package:whotook/core/media/photo_service.dart';
 import 'package:whotook/core/models/models.dart';
 import 'package:whotook/core/storage/profile_stats_service.dart';
@@ -275,5 +277,97 @@ void main() {
 
     final uiState = MatchUiState(players: <Player>[p0, p1]);
     expect(uiState.leaderboard.first.id, 'p1');
+  });
+
+  test('AppSettings.musicEnabled defaults to false', () {
+    expect(const AppSettings().musicEnabled, isFalse);
+    expect(AppSettings.fromJson(const <String, dynamic>{}).musicEnabled, isFalse);
+  });
+
+  test('ensureMemeAssignment unblocks a player reconnecting mid-round', () {
+    final engine = HostGameEngine(
+      config: const MatchConfig(
+        mode: GameMode.makeItMeme,
+        roundsK: 2,
+        roundSeconds: 8,
+      ),
+      random: Random(7),
+    );
+    engine.addPlayer(id: 'p0', name: 'A', isHost: true);
+    engine.addPlayer(id: 'p1', name: 'B');
+    engine.addPlayer(id: 'p2', name: 'C');
+    engine.startPrepare();
+    final needed = engine.photosNeeded;
+    for (final id in <String>['p0', 'p1', 'p2']) {
+      engine.submitInitialPhotos(id, _photos(id, needed));
+      engine.markReady(id);
+    }
+    engine.startGame();
+    engine.player('p2')!.connected = false;
+    engine.startRound();
+    expect(engine.memeAssignmentFor('p2'), isNull);
+
+    engine.player('p2')!.connected = true;
+    final assigned = engine.ensureMemeAssignment('p2');
+    expect(assigned, isNotNull);
+    expect(engine.memeAssignmentFor('p2'), isNotNull);
+  });
+
+  test('submitMeme preserves promptIndex for Foto-Sabotage', () {
+    final engine = HostGameEngine(
+      config: const MatchConfig(
+        mode: GameMode.photoSabotage,
+        roundsK: 1,
+        roundSeconds: 8,
+      ),
+      random: Random(19),
+    );
+    engine.addPlayer(id: 'p0', name: 'A', isHost: true);
+    engine.addPlayer(id: 'p1', name: 'B');
+    engine.startPrepare();
+    final needed = engine.photosNeeded;
+    for (final id in <String>['p0', 'p1']) {
+      engine.submitInitialPhotos(id, _photos(id, needed));
+      engine.markReady(id);
+    }
+    engine.startGame();
+    engine.startRound();
+    final assigned = engine.memeAssignmentFor('p0')!;
+    expect(assigned.promptIndex, isNotNull);
+
+    engine.submitMeme(
+      playerId: 'p0',
+      template: MemeTemplate.classic,
+      topText: '',
+      bottomText: '',
+      snapY: 50,
+      strokes: const <SabotageStroke>[
+        SabotageStroke(
+          colorIndex: 1,
+          width: 0.01,
+          points: <Offset>[Offset(0.2, 0.2), Offset(0.5, 0.5)],
+        ),
+      ],
+    );
+    engine.beginMemeVoting();
+    final options = engine.memeOptions;
+    expect(options, hasLength(1));
+    expect(options.first.promptIndex, assigned.promptIndex);
+  });
+
+  test('PhotoMemoryCache evicts oldest entries past maxEntries', () {
+    final cache = PhotoMemoryCache.instance;
+    cache.clear();
+    final bytes = Uint8List.fromList(<int>[1, 2, 3, 4]);
+    for (var i = 0; i < PhotoMemoryCache.maxEntries + 10; i++) {
+      cache.put('lru-$i', bytes);
+    }
+    expect(cache.hasPhoto('lru-0'), isFalse);
+    expect(cache.hasPhoto('lru-9'), isFalse);
+    expect(
+      cache.hasPhoto('lru-${PhotoMemoryCache.maxEntries + 9}'),
+      isTrue,
+    );
+    cache.clear();
   });
 }

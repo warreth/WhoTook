@@ -9,6 +9,13 @@ void main() {
     GameAudioService.instance.resetForTest();
   });
 
+  test('background music defaults to off', () {
+    final audio = GameAudioService.instance;
+    audio.resetForTest();
+    expect(audio.userMusicForTest, isFalse);
+    expect(audio.musicEnabled, isFalse);
+  });
+
   test('guest room music toggle preserves persisted user preference', () {
     final audio = GameAudioService.instance;
     audio.configure(sfx: true, music: true);

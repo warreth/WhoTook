@@ -169,7 +169,6 @@ class PrepareScreen extends ConsumerWidget {
                       for (final candidate in state.candidates)
                         candidate.photoId,
                     ],
-                    includeCached: true,
                   ),
                   if (state.vaultSyncTotal > 0) ...<Widget>[
                     const SizedBox(height: AppSpacing.s12),
@@ -667,6 +666,14 @@ class _PlantPickerSheetState extends ConsumerState<_PlantPickerSheet> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<RoundPhase?>(
+      matchStateProvider.select((s) => s.value?.phase),
+      (_, next) {
+        if (next != null && next != RoundPhase.preparing && mounted) {
+          Navigator.of(context).maybePop();
+        }
+      },
+    );
     final colors = WhoTookColors.of(context);
     final l10n = context.l10n;
     final albums = _albums;

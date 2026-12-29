@@ -100,6 +100,12 @@ class RoundScreen extends ConsumerWidget {
                         syncTotal: state.vaultSyncTotal,
                       ),
                     )
+                  else if (state.phase == RoundPhase.reveal && reveal == null)
+                    Expanded(
+                      child: Center(
+                        child: CircularProgressIndicator(color: colors.accent),
+                      ),
+                    )
                   else if (showingReveal)
                     Expanded(
                       child: _RevealBlock(
@@ -155,10 +161,9 @@ class RoundScreen extends ConsumerWidget {
                     const SizedBox(height: AppSpacing.s12),
                     PanicTimerBar(
                       remainingMs: state.remainingMs,
-                      totalMs: (state.config.roundSeconds * 1000).clamp(
-                        1,
-                        60000,
-                      ),
+                      totalMs: state.phaseDurationMs > 0
+                          ? state.phaseDurationMs
+                          : (state.config.roundSeconds * 1000).clamp(1, 60000),
                       label: l10n.tapNameToLock,
                     ),
                     const SizedBox(height: AppSpacing.s12),

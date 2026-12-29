@@ -47,14 +47,15 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
     await _controller.stop();
     if (!mounted) return;
     var resolved = trimmed;
+    final compactCode = trimmed.replaceAll(RegExp(r'[\s-]+'), '').toUpperCase();
     final looksLikeCode =
         !trimmed.contains('://') &&
         !trimmed.contains('#') &&
-        RegExp(r'^[A-Za-z0-9]{4,8}$').hasMatch(trimmed);
+        RegExp(r'^[A-Z0-9]{4,8}$').hasMatch(compactCode);
     if (looksLikeCode) {
       final settings = ref.read(appSettingsProvider).value;
       final found = await MatchCoordinator.resolveManualRoomCode(
-        trimmed,
+        compactCode,
         signalingUrl: settings?.customSignalingUrl,
       );
       if (!mounted) return;

@@ -566,38 +566,37 @@ class _ReviewPromptCardState extends ConsumerState<_ReviewPromptCard> {
       final localPlayer = localId == null
           ? null
           : state.players.where((p) => p.id == localId).firstOrNull;
-      final won =
-          state.leaderboard.isNotEmpty &&
-          localId != null &&
-          state.leaderboard.first.id == localId;
-      final earned = <String>[
-        for (final award in state.awards)
-          if (localId != null && award.playerId == localId) award.kind.name,
-      ];
-      final quickAward = state.awards
-          .where(
-            (a) =>
-                a.kind == MatchAwardKind.quickestDraw &&
-                localId != null &&
-                a.playerId == localId,
-          )
-          .firstOrNull;
-      final crowdWin = state.awards.any(
-        (a) =>
-            a.kind == MatchAwardKind.crowdFavorite &&
-            localId != null &&
-            a.playerId == localId,
-      );
-      await ProfileStatsService.instance.recordMatch(
-        won: won,
-        score: localPlayer?.score ?? 0,
-        fastestGuessMs: quickAward?.value,
-        longestStreak: localPlayer?.longestStreak ?? 0,
-        fooled: localPlayer?.wrongGuessCount ?? 0,
-        crowdFavorite: crowdWin,
-        earnedBadges: earned,
-      );
-      await ReviewPromptService.instance.recordCompletedMatch();
+      if (localPlayer != null) {
+        final won =
+            state.leaderboard.isNotEmpty &&
+            localPlayer.score > 0 &&
+            state.leaderboard.first.id == localId;
+        final earned = <String>[
+          for (final award in state.awards)
+            if (award.playerId == localId) award.kind.name,
+        ];
+        final quickAward = state.awards
+            .where(
+              (a) =>
+                  a.kind == MatchAwardKind.quickestDraw &&
+                  a.playerId == localId,
+            )
+            .firstOrNull;
+        final crowdWin = state.awards.any(
+          (a) =>
+              a.kind == MatchAwardKind.crowdFavorite && a.playerId == localId,
+        );
+        await ProfileStatsService.instance.recordMatch(
+          won: won,
+          score: localPlayer.score,
+          fastestGuessMs: quickAward?.value ?? localPlayer.averageCorrectMs,
+          longestStreak: localPlayer.longestStreak,
+          fooled: localPlayer.wrongGuessCount,
+          crowdFavorite: crowdWin,
+          earnedBadges: earned,
+        );
+        await ReviewPromptService.instance.recordCompletedMatch();
+      }
     }
     final show = await ReviewPromptService.instance.shouldShowPrompt(
       isDemo: demo,
@@ -1099,8 +1098,8 @@ class _TopMemeCardState extends State<_TopMemeCard> {
                         )
                       : MemeCanvas(
                           bytes:
-                              _decodeMeme(meme.photoBase64) ??
-                              PhotoMemoryCache.instance.bytesFor(meme.photoId),
+                              PhotoMemoryCache.instance.bytesFor(meme.photoId) ??
+                              _decodeMeme(meme.photoBase64),
                           photoId: meme.photoId,
                           template: meme.template,
                           topText: meme.topText,

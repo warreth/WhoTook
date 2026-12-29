@@ -38,6 +38,7 @@ class RoundsSetupScreen extends ConsumerWidget {
             selected: option.rounds == rounds,
             onTap: () {
               unawaited(GameHaptics.instance.selection());
+              unawaited(GameAudioService.instance.tap());
               unawaited(coordinator.setRounds(option.rounds));
             },
           ),

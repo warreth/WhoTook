@@ -65,6 +65,7 @@ class _SpeedSetupScreenState extends ConsumerState<SpeedSetupScreen> {
                 selected: option.pace == state.config.pace,
                 onTap: () {
                   unawaited(GameHaptics.instance.selection());
+                  unawaited(GameAudioService.instance.tap());
                   unawaited(coordinator.setPace(option.pace));
                 },
               ),

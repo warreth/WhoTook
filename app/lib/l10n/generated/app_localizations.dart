@@ -2938,7 +2938,7 @@ abstract class AppLocalizations {
   /// No description provided for @soundLaughTrack.
   ///
   /// In en, this message translates to:
-  /// **'Laugh Track'**
+  /// **'Ba-Dum-Tss!'**
   String get soundLaughTrack;
 
   /// soundPlayedToast

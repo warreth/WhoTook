@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/audio/game_audio_service.dart';
 import '../../core/media/photo_memory_cache.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/game_skin.dart';
@@ -105,7 +106,7 @@ class _MemeScreenState extends ConsumerState<MemeScreen> {
       final bottom = hasBottom ? _bottom.text : '';
       final snapY = _snapY;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || state.memeSubmitted) return;
+        if (!mounted || coordinator.state.memeSubmitted || _sending) return;
         unawaited(
           state.isHosting
               ? coordinator.submitMeme(
@@ -216,6 +217,8 @@ class _MemeScreenState extends ConsumerState<MemeScreen> {
     final top = _top.text.trim();
     final bottom = hasBottom ? _bottom.text.trim() : '';
     if (top.isEmpty && bottom.isEmpty) {
+      unawaited(GameAudioService.instance.tap());
+      unawaited(GameHaptics.instance.light());
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(context.l10n.memeWriteSomething)));
@@ -284,8 +287,12 @@ class _MemeEditor extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = WhoTookColors.of(context);
     final l10n = context.l10n;
-    final bytes = _decodeBytes(state.memePhotoBase64);
     final assignment = state.memeAssignment;
+    final bytes =
+        (assignment != null && assignment.photoId.isNotEmpty
+            ? PhotoMemoryCache.instance.bytesFor(assignment.photoId)
+            : null) ??
+        _decodeBytes(state.memePhotoBase64);
     final owner = assignment == null
         ? null
         : state.players
@@ -881,7 +888,9 @@ class _MemeVoting extends StatelessWidget {
                   : Stack(
                       children: <Widget>[
                         MemeCanvas(
-                          bytes: _decodeBytes(card.photoBase64),
+                          bytes:
+                              PhotoMemoryCache.instance.bytesFor(card.photoId) ??
+                              _decodeBytes(card.photoBase64),
                           photoId: card.photoId,
                           template: card.template,
                           topText: card.topText,
@@ -1124,7 +1133,9 @@ class _MemeVoting extends StatelessWidget {
           Stack(
             children: <Widget>[
               MemeCanvas(
-                bytes: _decodeBytes(card.photoBase64),
+                bytes:
+                    PhotoMemoryCache.instance.bytesFor(card.photoId) ??
+                    _decodeBytes(card.photoBase64),
                 photoId: card.photoId,
                 template: card.template,
                 topText: card.topText,
@@ -1795,7 +1806,9 @@ class _MemeReveal extends StatelessWidget {
           RepaintBoundary(
             key: winnerKey,
             child: MemeCanvas(
-              bytes: _decodeBytes(winner.photoBase64),
+              bytes:
+                  PhotoMemoryCache.instance.bytesFor(winner.photoId) ??
+                  _decodeBytes(winner.photoBase64),
               photoId: winner.photoId,
               template: winner.template,
               topText: winner.topText,

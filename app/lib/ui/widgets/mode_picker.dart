@@ -105,6 +105,7 @@ class _MixedModesBottomSheetState extends State<_MixedModesBottomSheet> {
       next.remove(mode);
     } else {
       unawaited(GameHaptics.instance.selection());
+      unawaited(GameAudioService.instance.tap());
       next.add(mode);
     }
     setState(() {
@@ -336,6 +337,7 @@ class ModePicker extends StatelessWidget {
       current.add(toggled);
     }
     unawaited(GameHaptics.instance.selection());
+    unawaited(GameAudioService.instance.tap());
     if (current.length == 1) {
       onSelect(current.first);
     } else {
@@ -346,6 +348,7 @@ class ModePicker extends StatelessWidget {
 
   void _toggleDefaultMix() {
     unawaited(GameHaptics.instance.selection());
+    unawaited(GameAudioService.instance.tap());
     if (mode == GameMode.mixedParty) {
       onSelect(GameMode.classic);
     } else {
@@ -691,6 +694,7 @@ class MixedModePicker extends StatelessWidget {
       next.remove(mode);
     } else {
       unawaited(GameHaptics.instance.selection());
+      unawaited(GameAudioService.instance.tap());
       next.add(mode);
     }
     onChanged(next);

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/audio/game_audio_service.dart';
 import '../../core/storage/last_room_repository.dart';
 import '../../l10n/l10n.dart';
 import '../../core/theme/game_skin.dart';
@@ -231,7 +232,8 @@ class _HomeActions extends StatelessWidget {
             icon: Icons.error_outline,
           ),
         ],
-        if (state.turnLimitNotice != null) ...<Widget>[
+        if (state.turnLimitNotice != null &&
+            state.turnLimitNotice!.reason.isNotEmpty) ...<Widget>[
           const SizedBox(height: AppSpacing.s8),
           NoticeBanner(
             message: l10n.onlineRelayUsed,
@@ -747,7 +749,11 @@ class _BigAction extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadii.rCard),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: onTap,
+          onTap: () {
+            unawaited(GameHaptics.instance.selection());
+            unawaited(GameAudioService.instance.tap());
+            onTap();
+          },
           child: Container(
             constraints: const BoxConstraints(minHeight: 68),
             padding: const EdgeInsets.symmetric(

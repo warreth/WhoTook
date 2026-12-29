@@ -23,6 +23,7 @@ class SabotageArt extends StatelessWidget {
     this.showWatermark = false,
     this.borderColor,
     this.fit = BoxFit.cover,
+    this.repaint,
   });
 
   final String photoId;
@@ -34,6 +35,7 @@ class SabotageArt extends StatelessWidget {
   final bool showWatermark;
   final Color? borderColor;
   final BoxFit fit;
+  final Listenable? repaint;
 
   @override
   Widget build(BuildContext context) {
@@ -92,6 +94,7 @@ class SabotageArt extends StatelessWidget {
                     stickers: stickers,
                     selectedStickerIndex: selectedStickerIndex,
                     progress: progress,
+                    repaint: repaint,
                   ),
                 ),
               ),

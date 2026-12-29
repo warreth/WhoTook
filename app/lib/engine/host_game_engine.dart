@@ -1039,6 +1039,31 @@ class HostGameEngine {
     }
   }
 
+  MemeAssignment? ensureMemeAssignment(String playerId) {
+    if (_phase != RoundPhase.captionWriting) return null;
+    final existing = memeAssignmentFor(playerId);
+    if (existing != null) return existing;
+    final player = _players[playerId];
+    if (player == null) return null;
+    if (_activeMode == GameMode.photoSabotage) {
+      final entry = currentEntry;
+      if (entry == null) return null;
+      _memeAssignments[playerId] = entry.photo;
+      _memeSwaps[playerId] = 0;
+      return memeAssignmentFor(playerId);
+    }
+    var next = _pickMemePhoto(playerId, allowUsed: false);
+    next ??= _pickMemePhoto(playerId, allowUsed: true);
+    if (next == null) return null;
+    _memeAssignments[playerId] = next;
+    _activeHeldPhotos[playerId] = next.photoId;
+    _memeSwaps[playerId] = 5;
+    return memeAssignmentFor(playerId);
+  }
+
+  bool hasExtensionSubmission(String playerId) =>
+      _pendingExtension.containsKey(playerId);
+
   /// Photos nobody else is holding. Own photos are only used when every other
   /// player's pool is empty, which keeps the "make a meme from a friend" feel.
   List<PhotoCandidate> _memeCandidatesFor(
@@ -1257,6 +1282,7 @@ class HostGameEngine {
       bottomText: sabotage ? '' : bottom,
       snapY: sabotage ? 50 : snapY.clamp(10, 90),
       isSabotage: sabotage,
+      promptIndex: sabotage ? _currentSabotagePromptIndex : null,
       strokes: sabotage ? strokes : const <SabotageStroke>[],
       stickers: sabotage ? stickers : const <SabotageSticker>[],
     );

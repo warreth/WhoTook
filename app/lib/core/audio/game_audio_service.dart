@@ -36,10 +36,24 @@ class GameAudioService {
     'fanfare_win',
   ];
 
-  final Map<String, AudioPlayer> _sfxPlayers = <String, AudioPlayer>{};
-  AudioPlayer? _webSfxPlayer;
+  final Map<String, List<AudioPlayer>> _sfxPools =
+      <String, List<AudioPlayer>>{};
+  final Map<String, int> _sfxPoolCursor = <String, int>{};
+  final Map<AudioPlayer, Future<void>> _playQueue =
+      <AudioPlayer, Future<void>>{};
+  final List<AudioPlayer> _webSfxPool = <AudioPlayer>[];
+  int _webPoolCursor = 0;
+  Future<void>? _webPoolInit;
   bool _initialized = false;
   Future<void>? _initializing;
+
+  static const Set<String> _hotSfxAssets = <String>{
+    'click_down',
+    'click_up',
+    'pop',
+  };
+  static const int _hotPoolSize = 2;
+  static const int _webPoolSize = 3;
 
   /// SFX switch. Also keeps [SoundboardService.enabled] in sync immediately.
   bool _enabled = true;
@@ -69,8 +83,8 @@ class GameAudioService {
   bool get inRoom => _inRoom;
   bool _roleIsHost = false;
   bool get isRoomHost => _roleIsHost;
-  bool _userMusic = true;
-  bool _hostMusicChoice = true;
+  bool _userMusic = false;
+  bool _hostMusicChoice = false;
   bool _guestMusicChoice = false;
 
   /// Effective music state: the host follows their preference when entering a
@@ -81,7 +95,7 @@ class GameAudioService {
 
   /// Emits whenever [musicEnabled] changes so UI switches stay in sync with
   /// room-role changes.
-  final ValueNotifier<bool> musicEnabledNotifier = ValueNotifier<bool>(true);
+  final ValueNotifier<bool> musicEnabledNotifier = ValueNotifier<bool>(false);
 
   void _syncMusicNotifier() {
     final effective = musicEnabled;
@@ -104,37 +118,78 @@ class GameAudioService {
     return _initializing ??= _initialize();
   }
 
-  Future<AudioPlayer> _ensureWebSfxPlayer() async {
-    final existing = _webSfxPlayer;
-    if (existing != null) return existing;
-    final player = AudioPlayer(playerId: 'whotook-sfx-web');
-    await player.setPlayerMode(PlayerMode.mediaPlayer);
-    await player.setReleaseMode(ReleaseMode.stop);
-    _webSfxPlayer = player;
-    return player;
+  Future<void> _ensureWebSfxPool() {
+    if (_webSfxPool.length >= _webPoolSize) return Future<void>.value();
+    return _webPoolInit ??= () async {
+      try {
+        while (_webSfxPool.length < _webPoolSize) {
+          final idx = _webSfxPool.length;
+          final player = AudioPlayer(playerId: 'whotook-sfx-web-$idx');
+          await player.setPlayerMode(PlayerMode.mediaPlayer);
+          await player.setReleaseMode(ReleaseMode.stop);
+          _webSfxPool.add(player);
+        }
+      } finally {
+        _webPoolInit = null;
+      }
+    }();
+  }
+
+  Future<AudioPlayer?> _createNativeSfxPlayer(
+    String asset, {
+    int slot = 0,
+  }) async {
+    try {
+      final player = AudioPlayer(playerId: 'whotook-sfx-$asset-$slot');
+      if (_isAndroid) {
+        await player.setAudioContext(gameSfxContext());
+      }
+      await player.setPlayerMode(PlayerMode.lowLatency);
+      await player.setReleaseMode(ReleaseMode.stop);
+      await player.setSource(AssetSource('audio/$asset.wav'));
+      return player;
+    } on Object {
+      // Isolate per-asset failures so SoundboardService and other SFX survive.
+      return null;
+    }
+  }
+
+  Future<void> _enqueue(AudioPlayer player, Future<void> Function() op) {
+    final prev = _playQueue[player] ?? Future<void>.value();
+    final next = prev.then((_) => op()).catchError((Object _) {});
+    _playQueue[player] = next;
+    return next;
   }
 
   Future<void> _initialize() async {
     try {
-      // Configure AVAudioSession once globally on iOS. Re-applying per player
-      // mid-match can cut audio out or steal focus.
-      await AudioPlayer.global.setAudioContext(gameMusicContext());
+      // Configure AVAudioSession once globally on iOS in its own guard so a
+      // platform error never skips creating SFX or soundboard players.
+      try {
+        await AudioPlayer.global.setAudioContext(gameMusicContext());
+      } on Object {
+        BugReportService.instance.record('AUDIO', 'audio context setup failed');
+      }
       if (!_isTest) {
         if (!kIsWeb) {
-          for (final asset in _sfxAssets) {
-            try {
-              final player = AudioPlayer(playerId: 'whotook-sfx-$asset');
-              if (_isAndroid) {
-                await player.setAudioContext(gameSfxContext());
-              }
-              await player.setPlayerMode(PlayerMode.lowLatency);
-              await player.setReleaseMode(ReleaseMode.stop);
-              await player.setSource(AssetSource('audio/$asset.wav'));
-              _sfxPlayers[asset] = player;
-            } on Object {
-              // Isolate per-asset failures so SoundboardService still initializes.
-            }
-          }
+          // Preload in parallel so cold start stays under main.dart's 4s budget.
+          await Future.wait(<Future<void>>[
+            for (final asset in _sfxAssets)
+              () async {
+                final count = _hotSfxAssets.contains(asset) ? _hotPoolSize : 1;
+                final pool = _sfxPools.putIfAbsent(
+                  asset,
+                  () => <AudioPlayer>[],
+                );
+                for (var slot = pool.length; slot < count; slot++) {
+                  final player = await _createNativeSfxPlayer(
+                    asset,
+                    slot: slot,
+                  );
+                  if (player != null) pool.add(player);
+                }
+              }(),
+          ]);
         }
         try {
           _music = AudioPlayer(playerId: 'whotook-music');
@@ -156,13 +211,16 @@ class GameAudioService {
         } on Object {
           _panic = null;
         }
-        await AudioPlayer.global.ensureInitialized();
+        try {
+          await AudioPlayer.global.ensureInitialized();
+        } on Object {
+          // Continue even if global init reports an error.
+        }
         await SoundboardService.instance.initialize();
       }
       _initialized = true;
     } on Object {
       BugReportService.instance.record('AUDIO', 'initialize failed');
-      // Audio is optional; a missing plugin must never stop the app.
       _initialized = true;
     } finally {
       _initializing = null;
@@ -174,25 +232,35 @@ class GameAudioService {
     await initialize();
     if (kIsWeb) {
       try {
-        final player = await _ensureWebSfxPlayer();
-        await player.stop();
-        await player.play(AssetSource('audio/$asset.wav'), volume: volume);
+        await _ensureWebSfxPool();
+        if (_webSfxPool.isEmpty) return;
+        final idx = _webPoolCursor++ % _webSfxPool.length;
+        final player = _webSfxPool[idx];
+        await _enqueue(player, () async {
+          await player.stop();
+          await player.play(AssetSource('audio/$asset.wav'), volume: volume);
+        });
       } on Object {
         // A missing platform plugin must never break a match.
       }
       return;
     }
-    final player = _sfxPlayers[asset];
-    if (player == null) return;
-    try {
-      // Dedicated low-latency players keep their preloaded source intact; we
-      // never swap URLs on a SoundPool player.
+    final pool = _sfxPools.putIfAbsent(asset, () => <AudioPlayer>[]);
+    if (pool.isEmpty) {
+      final created = await _createNativeSfxPlayer(asset, slot: 0);
+      if (created != null) pool.add(created);
+    }
+    if (pool.isEmpty) return;
+    final cursor = _sfxPoolCursor[asset] ?? 0;
+    final player = pool[cursor % pool.length];
+    _sfxPoolCursor[asset] = cursor + 1;
+    await _enqueue(player, () async {
+      // Dedicated low-latency pooled players keep their preloaded source intact;
+      // serialization prevents desiredState stop/resume races on rapid taps.
       await player.stop();
       await player.setVolume(volume);
       await player.resume();
-    } on Object {
-      // A missing platform plugin must never break a match.
-    }
+    });
   }
 
   // Tactile controls -------------------------------------------------------
@@ -483,8 +551,8 @@ class GameAudioService {
     _pausedByLifecycle = false;
     _inRoom = false;
     _roleIsHost = false;
-    _userMusic = true;
-    _hostMusicChoice = true;
+    _userMusic = false;
+    _hostMusicChoice = false;
     _guestMusicChoice = false;
     enabled = true;
     _syncMusicNotifier();
@@ -493,12 +561,18 @@ class GameAudioService {
   Future<void> dispose() async {
     _resetDuckState();
     _musicStarted = false;
-    for (final player in _sfxPlayers.values) {
+    for (final pool in _sfxPools.values) {
+      for (final player in pool) {
+        await player.dispose();
+      }
+    }
+    _sfxPools.clear();
+    _sfxPoolCursor.clear();
+    for (final player in _webSfxPool) {
       await player.dispose();
     }
-    _sfxPlayers.clear();
-    await _webSfxPlayer?.dispose();
-    _webSfxPlayer = null;
+    _webSfxPool.clear();
+    _playQueue.clear();
     await _panic?.dispose();
     _panic = null;
     await _music?.dispose();

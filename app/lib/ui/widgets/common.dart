@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:collection';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import '../../core/audio/game_audio_service.dart';
 import '../../core/models/models.dart';
 import '../../core/avatars.dart';
 import '../../core/theme/responsive_game_layout.dart';
@@ -44,12 +46,16 @@ class PrimaryButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.busy = false,
+    this.sound = true,
+    this.haptic = true,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
   final bool busy;
+  final bool sound;
+  final bool haptic;
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +64,13 @@ class PrimaryButton extends StatelessWidget {
     return SizedBox(
       height: layout.controlHeight,
       child: FilledButton(
-        onPressed: busy ? null : onPressed,
+        onPressed: busy || onPressed == null
+            ? null
+            : () {
+                if (sound) unawaited(GameAudioService.instance.tap());
+                if (haptic) unawaited(GameHaptics.instance.selection());
+                onPressed!.call();
+              },
         style: FilledButton.styleFrom(
           backgroundColor: colors.accent,
           foregroundColor: colors.onAccent,
@@ -103,11 +115,15 @@ class SecondaryButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.icon,
+    this.sound = true,
+    this.haptic = true,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
+  final bool sound;
+  final bool haptic;
 
   @override
   Widget build(BuildContext context) {
@@ -116,7 +132,13 @@ class SecondaryButton extends StatelessWidget {
     return SizedBox(
       height: layout.controlHeight,
       child: OutlinedButton(
-        onPressed: onPressed,
+        onPressed: onPressed == null
+            ? null
+            : () {
+                if (sound) unawaited(GameAudioService.instance.tap());
+                if (haptic) unawaited(GameHaptics.instance.selection());
+                onPressed!.call();
+              },
         style: OutlinedButton.styleFrom(
           foregroundColor: colors.ink,
           side: BorderSide(color: colors.hairline),

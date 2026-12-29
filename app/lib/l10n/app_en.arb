@@ -877,7 +877,7 @@
   "soundCrickets": "Crickets",
   "soundSadTrombone": "Sad Trombone",
   "soundDrumroll": "Drumroll",
-  "soundLaughTrack": "Laugh Track",
+  "soundLaughTrack": "Ba-Dum-Tss!",
   "soundPlayedToast": "{name} played {sound}",
   "firewallTitle": "Could not connect directly",
   "firewallBody": "Direct peer-to-peer connection was blocked by the network. Pick a free option below:",

@@ -103,16 +103,11 @@ class _GameButtonState extends State<GameButton> {
             ? (_) {
                 setState(() => _pressed = true);
                 if (widget.sound) {
-                  unawaited(GameAudioService.instance.tapDown());
+                  unawaited(GameAudioService.instance.tap());
                 }
               }
             : null,
-        onTapUp: _enabled
-            ? (_) {
-                setState(() => _pressed = false);
-                if (widget.sound) unawaited(GameAudioService.instance.tapUp());
-              }
-            : null,
+        onTapUp: _enabled ? (_) => setState(() => _pressed = false) : null,
         onTapCancel: _enabled ? () => setState(() => _pressed = false) : null,
         onTap: _enabled
             ? () {

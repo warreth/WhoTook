@@ -119,7 +119,7 @@ void main() {
       'Crickets',
       'Sad Trombone',
       'Drumroll',
-      'Laugh Track',
+      'Ba-Dum-Tss!',
     ]) {
       expect(find.text(label), findsOneWidget);
     }

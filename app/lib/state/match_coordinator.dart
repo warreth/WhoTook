@@ -838,6 +838,7 @@ class MatchCoordinator {
     'wrong_owner' => _l10n.errorWrongOwner,
     'no_unplayed_photo' => _l10n.errorNoUnplayedPhoto,
     'empty_caption' => _l10n.errorEmptyCaption,
+    'empty_drawing' => _l10n.sabotageDrawFirst,
     'caption_too_long' => _l10n.errorCaptionTooLong,
     'already_guessed' => _l10n.errorAlreadyGuessed,
     'already_voted' => _l10n.errorAlreadyVoted,
@@ -924,6 +925,9 @@ class MatchCoordinator {
   int _extensionGeneration = 0;
   bool _disposed = false;
   bool _roundFinishing = false;
+  Duration get roomSoundRemaining =>
+      _roomSoundGate.remaining(SoundboardGate.globalKey);
+
   final SoundboardGate _roomSoundGate = SoundboardGate();
   final Set<String> _recentlySeenAssetIds = <String>{};
 
@@ -1386,9 +1390,9 @@ class MatchCoordinator {
       return;
     }
     final players = _engine?.players ?? _state.players;
-    final scores = <String, int>{
-      for (final p in players) p.id: p.score,
-    };
+    final scores = _state.phase == RoundPhase.podium
+        ? const <String, int>{}
+        : <String, int>{for (final p in players) p.id: p.score};
     await _lastRooms.remember(
       LastRoom(
         inviteUrl: inviteUrl,
@@ -1585,6 +1589,12 @@ class MatchCoordinator {
         entry.value,
       );
     }
+    for (final entry in _engine?.deck ?? const <DeckEntry>[]) {
+      final bytes = entry.photo.bytes;
+      if (bytes != null && bytes.isNotEmpty) {
+        PhotoMemoryCache.instance.put(entry.photo.photoId, bytes);
+      }
+    }
     for (final entry in _memePhotoBytes.entries) {
       if (entry.value.isNotEmpty) {
         PhotoMemoryCache.instance.put(entry.key, entry.value);
@@ -1603,7 +1613,8 @@ class MatchCoordinator {
         nextEntry.mode == GameMode.photoSabotage) {
       return;
     }
-    final bytes = nextEntry.photo.bytes;
+    final bytes =
+        nextEntry.photo.bytes ?? _photoBytesFor(nextEntry.photo.photoId);
     if (bytes == null || bytes.isEmpty) return;
     PhotoMemoryCache.instance.put(nextEntry.photo.photoId, bytes);
     await _sendRoundPhoto(transport, nextEntry.photo.photoId, bytes);
@@ -1700,7 +1711,9 @@ class MatchCoordinator {
     final phase = _state.phase;
     final entry = engine.currentEntry;
     final activeId = entry?.photo.photoId;
-    final activeBytes = entry?.photo.bytes;
+    final activeBytes = activeId == null
+        ? null
+        : (entry?.photo.bytes ?? _photoBytesFor(activeId));
     final sentChunkIds = <String>{};
     if (activeId != null && sentChunkIds.add(activeId)) {
       await _sendPhotoChunks(clientId, activeId, activeBytes);
@@ -1778,9 +1791,8 @@ class MatchCoordinator {
             )
           : null,
       'memeAssignment': assignment?.toJson(),
-      'memePhotoBase64': engine.memeAssignmentPhoto(playerId)?.bytes == null
-          ? null
-          : base64Encode(engine.memeAssignmentPhoto(playerId)!.bytes!),
+      'memePhotoBase64': null,
+      'extensionApproved': engine.hasExtensionSubmission(playerId),
       'memeSwapsLeft': engine.memeSwapsLeft(playerId),
       'memeSubmitted': engine.hasMeme(playerId),
       'memeCards': memeCards.map((card) => card.toJson()).toList(),
@@ -2063,6 +2075,10 @@ class MatchCoordinator {
               payload: <String, dynamic>{'playerId': playerId, 'resumed': true},
             ),
           );
+          if (engine.phase == RoundPhase.captionWriting &&
+              engine.memeAssignmentFor(playerId) == null) {
+            engine.ensureMemeAssignment(playerId);
+          }
           await _sendRejoinState(clientId, playerId);
           await _sendVersionWarnings();
           return;
@@ -2941,7 +2957,7 @@ class MatchCoordinator {
     _memeTallyTimer?.cancel();
     _memeTallying = false;
 
-    final bytes = entry.photo.bytes;
+    final bytes = entry.photo.bytes ?? _photoBytesFor(entry.photo.photoId);
     final isMemeRound =
         entry.mode == GameMode.makeItMeme ||
         entry.mode == GameMode.photoSabotage;
@@ -4874,8 +4890,7 @@ class MatchCoordinator {
         result[player.id] = _state.connectionMode ?? ConnectionMode.localLan;
       } else if (hostTransport.isRelayed(clientId)) {
         result[player.id] = ConnectionMode.webrtcTurn;
-      } else if (clientId.startsWith('webrtc:') ||
-          clientId.startsWith('online:')) {
+      } else if (!clientId.startsWith('c_lan')) {
         result[player.id] = ConnectionMode.webrtcP2p;
       } else {
         result[player.id] = ConnectionMode.localLan;
@@ -4920,18 +4935,34 @@ class MatchCoordinator {
   }
 
   Future<void> joinMatch(String rawInvite) async {
+    _stopHeartbeat();
+    _stopClientPhaseTicker();
+    _clientExtendTicker?.cancel();
+    _clientExtendTicker = null;
+    _clientReadyRetry?.cancel();
+    _clientReadyRetry = null;
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+    _migrationDelayTimer?.cancel();
+    _migrationDelayTimer = null;
+    _clientRoundPhotos.clear();
+    _memePhotoBytes.clear();
+    _assembledHostBytes.clear();
+    _photoRequestAttempts.clear();
+    _assemblers.clear();
+    _roomSoundGate.clear();
     PhotoMemoryCache.instance.clear();
     _pendingInviteUrl = null;
     _pendingRoomId = null;
     _pendingPlayerId = null;
     _pendingPlayerToken = null;
     _emit(
-      _state.copyWith(
+      MatchUiState(
+        localPlayerId: _state.localPlayerId,
         loadingMessage: _l10n.loadingJoining,
-        firewallPrompt: false,
-        clearFirewallError: true,
-        clearTurnLimitNotice: true,
-        clearError: true,
+        blockedPlayerIds: _state.blockedPlayerIds,
+        blockedPlayerNames: _state.blockedPlayerNames,
+        hiddenPhotoIds: _state.hiddenPhotoIds,
       ),
     );
     final InvitePayload invite;
@@ -5844,6 +5875,9 @@ class MatchCoordinator {
             hostDeciding: payload['hostDeciding'] as bool? ?? false,
             screenshotAlerts: alerts,
             extensionSecondsLeft: payload['extensionSecondsLeft'] as int? ?? 0,
+            extensionApproved:
+                payload['extensionApproved'] as bool? ??
+                _state.extensionApproved,
             inviteUrl: (syncedInviteUrl != null && syncedInviteUrl.isNotEmpty)
                 ? syncedInviteUrl
                 : _state.inviteUrl,
@@ -6049,12 +6083,25 @@ class MatchCoordinator {
             clearReveal: true,
           ),
         );
+        final startRoomId = _state.roomId;
         final permission = await _photos.requestPermission();
+        if (_disposed ||
+            _leaving ||
+            _state.roomId != startRoomId ||
+            _state.phase != RoundPhase.preparing) {
+          return;
+        }
         if (permission == PermissionState.denied) {
           _emit(_state.copyWith(errorMessage: _l10n.errorPhotoAccessClient));
           return;
         }
         final drawn = await _drawClientCandidates(needed);
+        if (_disposed ||
+            _leaving ||
+            _state.roomId != startRoomId ||
+            _state.phase != RoundPhase.preparing) {
+          return;
+        }
         _emit(
           _state.copyWith(
             candidates: drawn,
@@ -6071,11 +6118,16 @@ class MatchCoordinator {
       case WireType.photoRequest:
         final photoId = payload['photoId'] as String?;
         if (photoId == null || photoId.isEmpty) return;
-        Uint8List? localBytes;
-        for (final candidate in _state.candidates) {
-          if (candidate.photoId == photoId && candidate.bytes != null) {
-            localBytes = candidate.bytes;
-            break;
+        Uint8List? localBytes = PhotoMemoryCache.instance.bytesFor(photoId);
+        if (localBytes == null) {
+          for (final candidate in <PhotoCandidate>[
+            ..._state.candidates,
+            ..._state.extensionCandidates,
+          ]) {
+            if (candidate.photoId == photoId && candidate.bytes != null) {
+              localBytes = candidate.bytes;
+              break;
+            }
           }
         }
         localBytes ??= _memePhotoBytes[photoId] ?? _clientRoundPhotos[photoId];
@@ -6426,6 +6478,8 @@ class MatchCoordinator {
             pendingPlayerIds: const <String>[],
             topMemes: topMemes,
             remainingMs: 0,
+            memeTallying: false,
+            clearMemeFocus: true,
           ),
         );
       case WireType.screenshotAlert:
@@ -6439,11 +6493,16 @@ class MatchCoordinator {
           playerName: payload['playerName'] as String? ?? '',
           atMs: atMs,
         );
+        final nextAlerts = <ScreenshotBanner>[
+          ..._state.screenshotAlerts,
+          banner,
+        ];
+        final capped = nextAlerts.length > 8
+            ? nextAlerts.sublist(nextAlerts.length - 8)
+            : nextAlerts;
         _emit(
           _state.copyWith(
-            screenshotAlerts: List<ScreenshotBanner>.unmodifiable(
-              <ScreenshotBanner>[..._state.screenshotAlerts, banner],
-            ),
+            screenshotAlerts: List<ScreenshotBanner>.unmodifiable(capped),
           ),
         );
       case WireType.extendPrepare:
@@ -6467,7 +6526,14 @@ class MatchCoordinator {
           ),
         );
         _startClientExtendTicker(timeoutMs);
+        final extendRoomId = _state.roomId;
         final permission = await _photos.requestPermission();
+        if (_disposed ||
+            _leaving ||
+            _state.roomId != extendRoomId ||
+            _state.phase != RoundPhase.extendPrompt) {
+          return;
+        }
         if (permission == PermissionState.denied) {
           _emit(_state.copyWith(errorMessage: _l10n.errorPhotoAccessClient));
           return;
@@ -6475,6 +6541,12 @@ class MatchCoordinator {
         final drawn = await _drawClientCandidates(
           payload['extraPhotos'] as int? ?? 3,
         );
+        if (_disposed ||
+            _leaving ||
+            _state.roomId != extendRoomId ||
+            _state.phase != RoundPhase.extendPrompt) {
+          return;
+        }
         _emit(_state.copyWith(extensionCandidates: drawn));
       case WireType.gamePodium:
         _stopClientPhaseTicker();
@@ -6516,9 +6588,18 @@ class MatchCoordinator {
           _emit(_state.copyWith(plantUsed: true));
         }
       case WireType.errorNotice:
+        final code = payload['code'] as String? ?? '';
+        final resetMeme =
+            code == 'empty_caption' ||
+            code == 'caption_too_long' ||
+            code == 'empty_drawing' ||
+            code == 'no_photo';
+        final resetPlant = code == 'plant_closed';
         _emit(
           _state.copyWith(
-            errorMessage: _engineCode(payload['code'] as String? ?? ''),
+            errorMessage: _engineCode(code),
+            memeSubmitted: resetMeme ? false : _state.memeSubmitted,
+            plantUsed: resetPlant ? false : _state.plantUsed,
           ),
         );
     }
@@ -7024,25 +7105,35 @@ class MatchCoordinator {
     final httpScheme = uri.scheme == 'wss'
         ? 'https'
         : (uri.scheme == 'ws' ? 'http' : uri.scheme);
+    final basePath = uri.path.replaceAll(RegExp(r'/+$'), '');
     final endpoint = uri.replace(
       scheme: httpScheme,
-      path: '/api/v1/code',
+      path: '$basePath/api/v1/code',
       query: null,
     );
-    try {
-      await http
-          .post(
-            endpoint,
-            headers: const <String, String>{'Content-Type': 'application/json'},
-            body: jsonEncode(<String, String>{
-              'roomId': roomId,
-              'token': secret,
-              'inviteUrl': inviteUrl,
-            }),
-          )
-          .timeout(const Duration(seconds: 5));
-    } on Object {
-      // Offline LAN rooms work fine without server registration.
+    final body = jsonEncode(<String, String>{
+      'roomId': roomId,
+      'token': secret,
+      'inviteUrl': inviteUrl,
+    });
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        final response = await http
+            .post(
+              endpoint,
+              headers: const <String, String>{
+                'Content-Type': 'application/json',
+              },
+              body: body,
+            )
+            .timeout(const Duration(seconds: 5));
+        if (response.statusCode >= 200 && response.statusCode < 300) return;
+      } on Object {
+        // Offline LAN rooms work fine without server registration.
+      }
+      if (attempt == 0) {
+        await Future<void>.delayed(const Duration(milliseconds: 1500));
+      }
     }
   }
 
@@ -7052,7 +7143,7 @@ class MatchCoordinator {
     String rawCode, {
     String? signalingUrl,
   }) async {
-    final code = rawCode.trim().toUpperCase();
+    final code = rawCode.replaceAll(RegExp(r'[\s-]+'), '').toUpperCase();
     if (!RegExp(r'^[A-Z0-9]{4,8}$').hasMatch(code)) return null;
     final sig = (signalingUrl != null && signalingUrl.trim().isNotEmpty)
         ? signalingUrl.trim()
@@ -7062,9 +7153,10 @@ class MatchCoordinator {
     final httpScheme = uri.scheme == 'wss'
         ? 'https'
         : (uri.scheme == 'ws' ? 'http' : uri.scheme);
+    final basePath = uri.path.replaceAll(RegExp(r'/+$'), '');
     final endpoint = uri.replace(
       scheme: httpScheme,
-      path: '/api/v1/code/$code',
+      path: '$basePath/api/v1/code/$code',
       query: null,
     );
     try {

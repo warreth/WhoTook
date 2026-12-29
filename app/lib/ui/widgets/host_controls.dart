@@ -20,7 +20,18 @@ class HostControlsButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final coordinator = ref.read(matchCoordinatorProvider);
-    final state = ref.watch(matchStateProvider).value ?? coordinator.state;
+    ref.watch(
+      matchStateProvider.select(
+        (s) => (
+          s.value?.phase,
+          s.value?.isHosting,
+          s.value?.roomId,
+          s.value?.inviteUrl,
+          s.value?.players.length,
+        ),
+      ),
+    );
+    final state = ref.read(matchStateProvider).value ?? coordinator.state;
     final canSkip =
         state.isHosting &&
         switch (state.phase) {

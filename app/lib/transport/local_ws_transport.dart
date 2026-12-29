@@ -181,6 +181,8 @@ class LocalWsHostTransport implements HostTransport {
   final StreamController<HostIncomingMessage> _messages =
       StreamController<HostIncomingMessage>.broadcast();
   final Map<String, WebSocket> _sockets = <String, WebSocket>{};
+  final Map<String, StreamSubscription<dynamic>> _socketSubs =
+      <String, StreamSubscription<dynamic>>{};
   final List<StreamSubscription<dynamic>> _subscriptions =
       <StreamSubscription<dynamic>>[];
 
@@ -274,38 +276,40 @@ class LocalWsHostTransport implements HostTransport {
     final peerId = 'c_lan${_nextPeer++}';
     _sockets[peerId] = socket;
 
-    _subscriptions.add(
-      socket.listen(
-        (data) {
-          final byteLength = data is String
-              ? utf8.encode(data).length
-              : (data is List<int> ? data.length : 0);
-          if (byteLength > maxFrameBytes) {
-            socket.close(4400, 'message too large');
-            return;
+    _socketSubs[peerId] = socket.listen(
+      (data) {
+        final byteLength = data is String
+            ? utf8.encode(data).length
+            : (data is List<int> ? data.length : 0);
+        if (byteLength > maxFrameBytes) {
+          socket.close(4400, 'message too large');
+          return;
+        }
+        final String raw;
+        try {
+          raw = data is String ? data : _decodeBytes(data);
+          final message = WireMessage.decode(raw);
+          if (!_messages.isClosed) {
+            _messages.add(
+              HostIncomingMessage(clientId: peerId, message: message),
+            );
           }
-          final String raw;
-          try {
-            raw = data is String ? data : _decodeBytes(data);
-            final message = WireMessage.decode(raw);
-            if (!_messages.isClosed) {
-              _messages.add(
-                HostIncomingMessage(clientId: peerId, message: message),
-              );
-            }
-          } on Object {
-            socket.close(4400, 'bad frame');
-          }
-        },
-        onDone: () => _dropPeer(peerId),
-        onError: (Object _) => _dropPeer(peerId),
-        cancelOnError: true,
-      ),
+        } on Object {
+          socket.close(4400, 'bad frame');
+        }
+      },
+      onDone: () => _dropPeer(peerId),
+      onError: (Object _) => _dropPeer(peerId),
+      cancelOnError: true,
     );
     if (!_connected.isClosed) _connected.add(peerId);
   }
 
   void _dropPeer(String peerId) {
+    final sub = _socketSubs.remove(peerId);
+    if (sub != null) {
+      unawaited(sub.cancel());
+    }
     if (_sockets.remove(peerId) == null) return;
     if (!_disconnected.isClosed) _disconnected.add(peerId);
   }

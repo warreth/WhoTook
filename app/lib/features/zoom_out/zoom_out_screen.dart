@@ -271,27 +271,36 @@ class _ZoomPhoto extends StatelessWidget {
                                 ),
                               ),
                             )
-                          : Transform.scale(
+                          : AnimatedScale(
                               scale: scale,
+                              duration: const Duration(milliseconds: 110),
+                              curve: Curves.linear,
                               alignment: Alignment(
                                 anchorX * 2 - 1,
                                 anchorY * 2 - 1,
                               ),
-                              child: Image.memory(
-                                bytes,
-                                key: ValueKey<String>('zoom-$photoId'),
-                                fit: BoxFit.cover,
-                                width: side,
-                                height: side,
-                                gaplessPlayback: true,
-                                semanticLabel: l10n.gamePhoto,
-                                errorBuilder: (_, _, _) => ColoredBox(
-                                  color: colors.raised,
-                                  child: Center(
-                                    child: Icon(
-                                      Icons.broken_image_outlined,
-                                      size: 36,
-                                      color: colors.ink3,
+                              child: RepaintBoundary(
+                                child: Image(
+                                  image:
+                                      (photoId.isNotEmpty
+                                          ? PhotoMemoryCache.instance
+                                                .providerFor(photoId)
+                                          : null) ??
+                                      MemoryImage(bytes),
+                                  key: ValueKey<String>('zoom-$photoId'),
+                                  fit: BoxFit.cover,
+                                  width: side,
+                                  height: side,
+                                  gaplessPlayback: true,
+                                  semanticLabel: l10n.gamePhoto,
+                                  errorBuilder: (_, _, _) => ColoredBox(
+                                    color: colors.raised,
+                                    child: Center(
+                                      child: Icon(
+                                        Icons.broken_image_outlined,
+                                        size: 36,
+                                        color: colors.ink3,
+                                      ),
                                     ),
                                   ),
                                 ),

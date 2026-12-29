@@ -16,12 +16,22 @@ class FirewallPromptOverlay extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final coordinator = ref.read(matchCoordinatorProvider);
-    final state = ref.watch(matchStateProvider).value ?? coordinator.state;
-    if (!state.firewallPrompt) return const SizedBox.shrink();
+    final show = ref.watch(
+      matchStateProvider.select((s) => s.value?.firewallPrompt ?? false),
+    );
+    if (!show) return const SizedBox.shrink();
+    final state = ref.watch(
+      matchStateProvider.select(
+        (s) => (
+          s.value?.firewallRelayErrorCode,
+          s.value?.turnLimitNotice,
+        ),
+      ),
+    );
     final colors = WhoTookColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final l10n = context.l10n;
-    final relayCode = state.firewallRelayErrorCode ?? state.turnLimitNotice?.reason;
+    final relayCode = state.$1 ?? state.$2?.reason;
     final dailyQuotaReached = relayCode == 'DAILY_TURN_LIMIT_REACHED';
     final globalQuotaReached = relayCode == 'GLOBAL_TURN_LIMIT_REACHED';
     final rateLimited = relayCode == 'rate_limited';
@@ -47,7 +57,7 @@ class FirewallPromptOverlay extends ConsumerWidget {
         ? l10n.firewallRelayDownBody
         : l10n.firewallBody;
 
-    final retryAt = state.turnLimitNotice?.retryAtUtc;
+    final retryAt = state.$2?.retryAtUtc;
     final resetTime =
         (dailyQuotaReached || globalQuotaReached || rateLimited) &&
                 retryAt != null

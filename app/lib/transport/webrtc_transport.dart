@@ -134,9 +134,22 @@ Future<void> _sendWithBackpressure(
   }
 }
 
-Future<void> _tryRestartIce(RTCPeerConnection peer) async {
+Future<void> _tryRestartIce(
+  RTCPeerConnection peer, {
+  void Function(String type, Map<String, dynamic> payload)? sendOffer,
+}) async {
   try {
     await peer.restartIce();
+    if (sendOffer != null) {
+      final offer = await peer.createOffer(<String, dynamic>{
+        'iceRestart': true,
+      });
+      await peer.setLocalDescription(offer);
+      sendOffer('offer', <String, dynamic>{
+        'sdp': offer.sdp,
+        'type': offer.type,
+      });
+    }
   } on Object {
     // Some platform implementations or closed states reject ICE restart.
   }
@@ -665,6 +678,7 @@ class WebRtcHostTransport implements HostTransport {
   final StreamController<HostIncomingMessage> _messages =
       StreamController<HostIncomingMessage>.broadcast();
   final Map<String, WebRtcHostPeer> _peers = <String, WebRtcHostPeer>{};
+  final Map<String, int> _peerGenerations = <String, int>{};
 
   WebSocketChannel? _signaling;
   StreamSubscription<dynamic>? _signalingSub;
@@ -813,17 +827,19 @@ class WebRtcHostTransport implements HostTransport {
       case 'peer_joined':
         final peerId = frame['peerId'] as String?;
         if (peerId == null) return;
+        final gen = (_peerGenerations[peerId] ?? 0) + 1;
+        _peerGenerations[peerId] = gen;
         final existing = _peers.remove(peerId);
         if (existing != null) await existing.close();
         final config = await _ensureIce();
-        if (_closed) return;
+        if (_closed || _peerGenerations[peerId] != gen) return;
         final peer = _createPeer(peerId, config);
         _peers[peerId] = peer;
         try {
           await peer.createOffer();
         } finally {
-          if (_closed) {
-            _peers.remove(peerId);
+          if (_closed || _peerGenerations[peerId] != gen) {
+            if (_peers[peerId] == peer) _peers.remove(peerId);
             await peer.close();
           }
         }
@@ -1043,7 +1059,7 @@ class WebRtcHostPeer {
       if (_closedNotified) return;
       if (!_iceRestartAttempted) {
         _iceRestartAttempted = true;
-        unawaited(_tryRestartIce(peer));
+        unawaited(_tryRestartIce(peer, sendOffer: sendSignal));
       }
       _disconnectGrace ??= Timer(const Duration(seconds: 8), _notifyClosed);
     }
@@ -1176,10 +1192,8 @@ class WebRtcClientTransport extends _WebRtcTransportBase
   final List<RTCIceCandidate> _pendingRemoteIce = <RTCIceCandidate>[];
 
   @override
-  ConnectionMode get mode {
-    if (_config?.turnAllowed == true) return ConnectionMode.webrtcTurn;
-    return ConnectionMode.webrtcP2p;
-  }
+  ConnectionMode get mode =>
+      _usesRelay ? ConnectionMode.webrtcTurn : ConnectionMode.webrtcP2p;
 
   @override
   Future<void> connect() async {
@@ -1198,6 +1212,13 @@ class WebRtcClientTransport extends _WebRtcTransportBase
         usedToday: _config!.usedToday,
         retryAtUtc: _config!.retryAtUtc ?? DateTime.now().toUtc(),
       );
+    } else if (_config!.dailyLimit > 0) {
+      _turnNotice = TurnLimitNotice(
+        reason: '',
+        dailyLimit: _config!.dailyLimit,
+        usedToday: _config!.usedToday,
+        retryAtUtc: _config!.retryAtUtc ?? DateTime.now().toUtc(),
+      );
     }
     await openSignaling();
     if (_disposed) return;
@@ -1205,7 +1226,9 @@ class WebRtcClientTransport extends _WebRtcTransportBase
       iceTimeout,
       onTimeout: () {
         final notice = _turnNotice;
-        if (notice != null) throw TurnQuotaBlockedException(notice);
+        if (notice != null && notice.reason.isNotEmpty) {
+          throw TurnQuotaBlockedException(notice);
+        }
         final reason = _config?.reason;
         if (reason == 'TURN_NOT_CONFIGURED' || reason == 'TURN_UNAVAILABLE') {
           throw const TransportException(
