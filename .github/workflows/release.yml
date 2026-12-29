@@ -503,7 +503,8 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: party.whotook.app
           releaseFiles: dist/WhoTook-${{ needs.android.outputs.version }}.aab
-          track: ${{ needs.gate.outputs.beta == 'true' && 'internal' || 'production' }}
+          # Switch 'alpha' back to 'production' once Play Production access is approved after the 14-day closed test.
+          track: ${{ needs.gate.outputs.beta == 'true' && 'internal' || 'alpha' }}
           status: completed
           releaseName: ${{ needs.android.outputs.version }}
 
