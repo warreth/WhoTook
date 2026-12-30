@@ -852,7 +852,7 @@ class _ModeTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadii.rCard),
           boxShadow: <BoxShadow>[
             BoxShadow(
-              color: selected ? GamePalette.onGold : colors.ink,
+              color: selected ? GamePalette.onGold : colors.shadow,
               offset: const Offset(0, 4),
               blurRadius: 0,
             ),

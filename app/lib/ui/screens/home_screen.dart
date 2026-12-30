@@ -67,7 +67,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final l10n = context.l10n;
     final coordinator = ref.read(matchCoordinatorProvider);
     final state = ref.watch(matchStateProvider).value ?? coordinator.state;
-    final wide = MediaQuery.sizeOf(context).width >= 680;
+    final size = MediaQuery.sizeOf(context);
+    final wide = size.width >= 680 && size.height >= 420;
     final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     final actions = _HomeActions(
       state: state,

@@ -44,6 +44,7 @@ class SabotageScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
+      resizeToAvoidBottomInset: false,
       body: GameBackdrop(
         mode: GameMode.photoSabotage,
         child: SafeArea(
@@ -675,11 +676,7 @@ class _SabotageEditorState extends ConsumerState<_SabotageEditor> {
             onAddSticker: _addSticker,
             onUndo: _undo,
             onClear: _clear,
-            onSwap: () {
-              _clear();
-              _history.clear();
-              widget.onSwap();
-            },
+            onSwap: () => widget.onSwap(),
             onSend: () => _send(),
           ),
         ],
@@ -1693,12 +1690,20 @@ class _SabotageRevealState extends ConsumerState<_SabotageReveal> {
     }
     final winner = reveal.entries.first;
     final winnerBytes = PhotoMemoryCache.instance.bytesFor(winner.photoId);
-    if (winnerBytes == null &&
-        winner.photoId.isNotEmpty &&
-        _requestedPhotoIds.add(winner.photoId)) {
+    final missingIds = <String>[
+      for (final entry in reveal.entries)
+        if (entry.photoId.isNotEmpty &&
+            PhotoMemoryCache.instance.bytesFor(entry.photoId) == null &&
+            _requestedPhotoIds.add(entry.photoId))
+          entry.photoId,
+    ];
+    if (missingIds.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        ref.read(matchCoordinatorProvider).requestPhoto(winner.photoId);
+        final coord = ref.read(matchCoordinatorProvider);
+        for (final id in missingIds) {
+          coord.requestPhoto(id);
+        }
       });
     }
     final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;

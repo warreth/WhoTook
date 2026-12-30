@@ -44,7 +44,12 @@ class HostControlsButton extends ConsumerWidget {
           _ => false,
         };
     final hostOthers = state.players
-        .where((player) => player.id != 'host' && player.connected)
+        .where(
+          (player) =>
+              !player.isHost &&
+              player.id != state.localPlayerId &&
+              player.connected,
+        )
         .toList();
     final blockableOthers = state.players
         .where((player) => player.id != state.localPlayerId)
@@ -186,6 +191,8 @@ class HostControlsButton extends ConsumerWidget {
     MatchCoordinator coordinator,
   ) async {
     final l10n = context.l10n;
+    final expectedRound = coordinator.state.currentRound;
+    final expectedPhase = coordinator.state.phase;
     final skip = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -203,7 +210,11 @@ class HostControlsButton extends ConsumerWidget {
         ],
       ),
     );
-    if (skip == true) await coordinator.skipRound();
+    if (skip == true &&
+        coordinator.state.currentRound == expectedRound &&
+        coordinator.state.phase == expectedPhase) {
+      await coordinator.skipRound();
+    }
   }
 
   Future<void> _pickPlayer(

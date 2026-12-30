@@ -226,7 +226,8 @@ class _CountdownView extends StatelessWidget {
     final l10n = context.l10n;
     final syncing = syncTotal > 0;
     return Center(
-      child: Semantics(
+      child: SingleChildScrollView(
+        child: Semantics(
         liveRegion: true,
         label: syncing ? l10n.syncingVaults : l10n.countdown,
         value: syncing
@@ -329,6 +330,7 @@ class _CountdownView extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }
@@ -472,9 +474,11 @@ class _GuessGrid extends StatelessWidget {
       );
     }
     final grid = Column(mainAxisSize: MainAxisSize.min, children: rows);
-    if (options.length > 6) {
+    final maxGridHeight =
+        (MediaQuery.sizeOf(context).height * 0.34).clamp(120.0, 260.0);
+    if (options.length > 6 || maxGridHeight < 180.0) {
       return ConstrainedBox(
-        constraints: const BoxConstraints(maxHeight: 240),
+        constraints: BoxConstraints(maxHeight: maxGridHeight),
         child: SingleChildScrollView(child: grid),
       );
     }

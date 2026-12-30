@@ -54,6 +54,7 @@ class _MatchRootState extends ConsumerState<MatchRoot>
   Timer? _splashTimer;
   bool _showSplash = false;
   String? _audioRoomKey;
+  String? _routeGuardKey;
   String? _diagnosticKey;
   Size? _lastScreenSize;
   AppSettings? _lastSettings;
@@ -214,9 +215,20 @@ class _MatchRootState extends ConsumerState<MatchRoot>
       SoundboardService.instance.enabled = settings.soundEnabled;
       GameHaptics.instance.enabled = settings.hapticsEnabled;
     }
+    final routeGuardKey = '${state.roomId}:${state.phase.name}';
+    if (_routeGuardKey != null && _routeGuardKey != routeGuardKey) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final nav = Navigator.maybeOf(context);
+        if (nav != null && nav.canPop()) {
+          nav.popUntil((route) => route.isFirst);
+        }
+      });
+    }
+    _routeGuardKey = routeGuardKey;
     final audioRoomKey = state.roomId == null
         ? null
-        : '${state.roomId}:${state.isHosting}';
+        : '${state.roomId}:${state.isHosting}:${state.connectionMode?.name}';
     if (audioRoomKey != _audioRoomKey) {
       _audioRoomKey = audioRoomKey;
       unawaited(

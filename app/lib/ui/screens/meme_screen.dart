@@ -460,7 +460,7 @@ class _MemeEditor extends StatelessWidget {
                   duration: const Duration(milliseconds: 180),
                   curve: Curves.easeOutCubic,
                   height: canvasHeight,
-                  child: canvasWidget,
+                  child: Center(child: canvasWidget),
                 ),
                 const SizedBox(height: 5),
                 MemeTemplatePicker(selected: template, onSelected: onTemplate),

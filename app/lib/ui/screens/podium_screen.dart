@@ -637,36 +637,54 @@ class _ReviewPromptCardState extends ConsumerState<_ReviewPromptCard> {
           BoxShadow(color: colors.shadow, offset: const Offset(0, 3)),
         ],
       ),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          const Icon(Icons.star_rounded, color: GamePalette.goldDeep, size: 28),
-          const SizedBox(width: AppSpacing.s12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  l10n.reviewPromptTitle,
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
-                    color: colors.ink,
-                  ),
+          Row(
+            children: <Widget>[
+              const Icon(
+                Icons.star_rounded,
+                color: GamePalette.goldDeep,
+                size: 28,
+              ),
+              const SizedBox(width: AppSpacing.s12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      l10n.reviewPromptTitle,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                        color: colors.ink,
+                      ),
+                    ),
+                    Text(
+                      l10n.reviewPromptBody,
+                      style: TextStyle(fontSize: 11.5, color: colors.ink2),
+                    ),
+                  ],
                 ),
-                Text(
-                  l10n.reviewPromptBody,
-                  style: TextStyle(fontSize: 11.5, color: colors.ink2),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-          TextButton(
-            onPressed: () => unawaited(_dismiss()),
-            child: Text(l10n.notNow),
-          ),
-          FilledButton(
-            onPressed: () => unawaited(_openReview()),
-            child: Text(l10n.leaveReview),
+          const SizedBox(height: AppSpacing.s8),
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: AppSpacing.s8,
+            runSpacing: AppSpacing.s4,
+            children: <Widget>[
+              TextButton(
+                onPressed: () => unawaited(_dismiss()),
+                child: Text(l10n.notNow),
+              ),
+              FilledButton(
+                onPressed: () => unawaited(_openReview()),
+                child: Text(l10n.leaveReview),
+              ),
+            ],
           ),
         ],
       ),
@@ -860,13 +878,52 @@ class _PodiumActions extends StatelessWidget {
   }
 }
 
-class _TopMemesSection extends StatelessWidget {
+class _TopMemesSection extends ConsumerStatefulWidget {
   const _TopMemesSection({required this.state});
 
   final MatchUiState state;
 
   @override
+  ConsumerState<_TopMemesSection> createState() => _TopMemesSectionState();
+}
+
+class _TopMemesSectionState extends ConsumerState<_TopMemesSection> {
+  final Set<String> _requestedPhotoIds = <String>{};
+
+  void _requestMissing() {
+    final missing = <String>[
+      for (final meme in widget.state.topMemes)
+        if (meme.photoBase64.isEmpty &&
+            meme.photoId.isNotEmpty &&
+            !PhotoMemoryCache.instance.hasPhoto(meme.photoId) &&
+            _requestedPhotoIds.add(meme.photoId))
+          meme.photoId,
+    ];
+    if (missing.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final coord = ref.read(matchCoordinatorProvider);
+      for (final id in missing) {
+        coord.requestPhoto(id);
+      }
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _requestMissing();
+  }
+
+  @override
+  void didUpdateWidget(covariant _TopMemesSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _requestMissing();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final state = widget.state;
     final colors = WhoTookColors.of(context);
     final l10n = context.l10n;
     return Column(

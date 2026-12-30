@@ -90,6 +90,18 @@ void main() {
         greaterThanOrEqualTo(4.5),
         reason: '${theme.wireId} tertiary text on bg',
       );
+      expect(
+        _ratio(palette.accent, palette.card),
+        greaterThanOrEqualTo(4.5),
+        reason: '${theme.wireId} accent on card',
+      );
+      if (!theme.isClassic) {
+        expect(
+          _ratio(palette.accent, palette.raised),
+          greaterThanOrEqualTo(4.5),
+          reason: '${theme.wireId} accent on raised',
+        );
+      }
     }
   });
 

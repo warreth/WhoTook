@@ -329,25 +329,34 @@ class _StaticThemeScenePainter extends CustomPainter {
   }
 
   void _paintWinterScene(Canvas canvas, Size size) {
-    // Northern-lights aurora ribbons.
+    // Twinkling alpine night sky stars.
+    final starRng = math.Random(1225);
+    final starPaint = Paint()..color = const Color(0xFFFFF8E7).withValues(alpha: 0.42);
+    for (var i = 0; i < 34; i++) {
+      final sx = starRng.nextDouble() * size.width;
+      final sy = starRng.nextDouble() * size.height * 0.50;
+      canvas.drawCircle(Offset(sx, sy), 0.9 + starRng.nextDouble() * 1.4, starPaint);
+    }
+
+    // Layered northern-lights aurora curtains.
     final auroraA = Path()
-      ..moveTo(0, size.height * 0.24)
+      ..moveTo(0, size.height * 0.22)
       ..cubicTo(
         size.width * 0.28,
-        size.height * 0.08,
+        size.height * 0.04,
         size.width * 0.65,
         size.height * 0.34,
         size.width,
-        size.height * 0.14,
+        size.height * 0.12,
       )
-      ..lineTo(size.width, size.height * 0.30)
+      ..lineTo(size.width, size.height * 0.32)
       ..cubicTo(
         size.width * 0.65,
-        size.height * 0.46,
+        size.height * 0.50,
         size.width * 0.28,
         size.height * 0.20,
         0,
-        size.height * 0.36,
+        size.height * 0.38,
       )
       ..close();
     canvas.drawPath(
@@ -356,81 +365,155 @@ class _StaticThemeScenePainter extends CustomPainter {
         ..shader = const LinearGradient(
           colors: <Color>[
             Color(0x004ADE80),
-            Color(0x3656C596),
-            Color(0x28F2C14E),
+            Color(0x4656C596),
+            Color(0x36F2C14E),
+            Color(0x2867E8F9),
+            Color(0x0056C596),
+          ],
+        ).createShader(Offset.zero & size),
+    );
+    final auroraB = Path()
+      ..moveTo(0, size.height * 0.34)
+      ..cubicTo(
+        size.width * 0.38,
+        size.height * 0.22,
+        size.width * 0.72,
+        size.height * 0.46,
+        size.width,
+        size.height * 0.26,
+      )
+      ..lineTo(size.width, size.height * 0.42)
+      ..cubicTo(
+        size.width * 0.72,
+        size.height * 0.56,
+        size.width * 0.38,
+        size.height * 0.32,
+        0,
+        size.height * 0.48,
+      )
+      ..close();
+    canvas.drawPath(
+      auroraB,
+      Paint()
+        ..shader = const LinearGradient(
+          colors: <Color>[
+            Color(0x0056C596),
+            Color(0x2834D399),
+            Color(0x24F25C54),
             Color(0x0056C596),
           ],
         ).createShader(Offset.zero & size),
     );
 
-    // Snow-dusted pine tree silhouettes at bottom.
-    final treePaint = Paint()..color = const Color(0xFF0A1D19).withValues(alpha: 0.72);
-    final snowCapPaint = Paint()..color = Colors.white.withValues(alpha: 0.28);
-    final treeCount = (size.width / 82).ceil().clamp(4, 12);
+    // Soft rolling snowdrifts behind pine forest.
+    final farDrift = Path()
+      ..moveTo(0, size.height * 0.88)
+      ..quadraticBezierTo(size.width * 0.30, size.height * 0.80, size.width * 0.62, size.height * 0.87)
+      ..quadraticBezierTo(size.width * 0.84, size.height * 0.92, size.width, size.height * 0.83)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(farDrift, Paint()..color = const Color(0x26EAF6F4));
+
+    // Tiered snow-dusted pine tree forest silhouette at bottom.
+    final treePaint = Paint()..color = const Color(0xFF0A1D19).withValues(alpha: 0.78);
+    final snowCapPaint = Paint()..color = Colors.white.withValues(alpha: 0.34);
+    final treeCount = (size.width / 74).ceil().clamp(5, 14);
     for (var i = 0; i < treeCount; i++) {
       final cx = size.width * ((i + 0.5) / treeCount);
-      final h = 58.0 + (i % 3) * 20.0;
-      final w = 36.0 + (i % 2) * 14.0;
+      final h = 62.0 + (i % 3) * 24.0;
+      final w = 38.0 + (i % 2) * 14.0;
       final base = size.height;
-      final tree = Path()
-        ..moveTo(cx, base - h)
-        ..lineTo(cx + w * 0.55, base)
-        ..lineTo(cx - w * 0.55, base)
+      // Lower tier
+      final low = Path()
+        ..moveTo(cx, base - h * 0.72)
+        ..lineTo(cx + w * 0.62, base)
+        ..lineTo(cx - w * 0.62, base)
         ..close();
-      canvas.drawPath(tree, treePaint);
+      canvas.drawPath(low, treePaint);
+      // Upper tier
+      final top = Path()
+        ..moveTo(cx, base - h)
+        ..lineTo(cx + w * 0.44, base - h * 0.42)
+        ..lineTo(cx - w * 0.44, base - h * 0.42)
+        ..close();
+      canvas.drawPath(top, treePaint);
       final cap = Path()
         ..moveTo(cx, base - h)
-        ..lineTo(cx + w * 0.22, base - h * 0.62)
-        ..lineTo(cx, base - h * 0.70)
-        ..lineTo(cx - w * 0.22, base - h * 0.62)
+        ..lineTo(cx + w * 0.22, base - h * 0.66)
+        ..lineTo(cx, base - h * 0.73)
+        ..lineTo(cx - w * 0.22, base - h * 0.66)
         ..close();
       canvas.drawPath(cap, snowCapPaint);
     }
 
-    // Scalloped pine garland + glossy hanging ornaments along top edge.
+    // Scalloped pine garland + holly berries + glossy hanging ornaments along top edge.
     final garland = Path()
       ..moveTo(0, 10)
-      ..quadraticBezierTo(size.width * 0.25, 42, size.width * 0.5, 16)
-      ..quadraticBezierTo(size.width * 0.75, 42, size.width, 10);
+      ..quadraticBezierTo(size.width * 0.25, 44, size.width * 0.5, 16)
+      ..quadraticBezierTo(size.width * 0.75, 44, size.width, 10);
     canvas.drawPath(
       garland,
       Paint()
-        ..color = const Color(0xFF2D6A4F).withValues(alpha: 0.85)
+        ..color = const Color(0xFF2D6A4F).withValues(alpha: 0.90)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 6.0
+        ..strokeWidth = 6.5
         ..strokeCap = StrokeCap.round,
     );
     canvas.drawPath(
       garland,
       Paint()
-        ..color = const Color(0xFFF2C14E).withValues(alpha: 0.45)
+        ..color = const Color(0xFFF2C14E).withValues(alpha: 0.50)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.6,
     );
     final cordPaint = Paint()
-      ..color = const Color(0xFFF2C14E).withValues(alpha: 0.6)
+      ..color = const Color(0xFFF2C14E).withValues(alpha: 0.65)
       ..strokeWidth = 1.3;
-    final shinePaint = Paint()..color = Colors.white.withValues(alpha: 0.55);
+    final shinePaint = Paint()..color = Colors.white.withValues(alpha: 0.62);
+    final berryPaint = Paint()..color = const Color(0xFFF25C54).withValues(alpha: 0.90);
     for (var i = 1; i <= 5; i++) {
       final t = i / 6.0;
       final x = size.width * t;
-      final y = 30.0 + (i.isEven ? 12.0 : 4.0);
-      canvas.drawLine(Offset(x, y - 16), Offset(x, y - 7), cordPaint);
-      final bauble = i.isOdd ? const Color(0xFFD64545) : const Color(0xFFF2C14E);
+      final y = 32.0 + (i.isEven ? 12.0 : 4.0);
+      canvas.drawLine(Offset(x, y - 18), Offset(x, y - 8), cordPaint);
+      // Mini holly cluster near garland knot.
+      canvas.drawCircle(Offset(x - 3, y - 17), 2.4, berryPaint);
+      canvas.drawCircle(Offset(x + 3, y - 17), 2.4, berryPaint);
+      final bauble = i.isOdd ? const Color(0xFFF25C54) : const Color(0xFFF2C14E);
       canvas.drawCircle(
         Offset(x, y),
-        8.5,
-        Paint()..color = bauble.withValues(alpha: 0.85),
+        9.0,
+        Paint()..color = bauble.withValues(alpha: 0.88),
       );
-      canvas.drawCircle(Offset(x - 2.6, y - 2.6), 2.3, shinePaint);
+      canvas.drawCircle(Offset(x - 2.8, y - 2.8), 2.5, shinePaint);
     }
   }
 
   void _paintCyberScene(Canvas canvas, Size size) {
     final horizonY = size.height * 0.56;
+    // Deep cyber sky stars.
+    final starRng = math.Random(2077);
+    final starPaint = Paint()..color = const Color(0xFFF5E9FF).withValues(alpha: 0.48);
+    for (var i = 0; i < 30; i++) {
+      final sx = starRng.nextDouble() * size.width;
+      final sy = starRng.nextDouble() * horizonY * 0.82;
+      canvas.drawCircle(Offset(sx, sy), 0.9 + starRng.nextDouble() * 1.2, starPaint);
+    }
     // Retro synthwave sun disc sliced with horizontal scanlines.
-    final sunR = math.min(size.width * 0.28, 128.0);
-    final sunCenter = Offset(size.width * 0.5, horizonY - sunR * 0.22);
+    final sunR = math.min(size.width * 0.28, 132.0);
+    final sunCenter = Offset(size.width * 0.5, horizonY - sunR * 0.20);
+    canvas.drawCircle(
+      sunCenter,
+      sunR * 1.45,
+      Paint()
+        ..shader = RadialGradient(
+          colors: <Color>[
+            const Color(0x44FF2E97),
+            const Color(0x00FF2E97),
+          ],
+        ).createShader(Rect.fromCircle(center: sunCenter, radius: sunR * 1.45)),
+    );
     canvas.save();
     canvas.clipPath(
       Path()..addOval(Rect.fromCircle(center: sunCenter, radius: sunR)),
@@ -442,16 +525,16 @@ class _StaticThemeScenePainter extends CustomPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: <Color>[
-            Color(0x99FFE066),
-            Color(0x99FF5D8F),
-            Color(0x99FF2E97),
+            Color(0xAAFFE066),
+            Color(0xAAFF5D8F),
+            Color(0xAAFF2E97),
           ],
         ).createShader(Rect.fromCircle(center: sunCenter, radius: sunR)),
     );
-    final slicePaint = Paint()..color = skin.base.withValues(alpha: 0.85);
+    final slicePaint = Paint()..color = skin.base.withValues(alpha: 0.88);
     for (var i = 0; i < 6; i++) {
-      final sy = sunCenter.dy + sunR * (0.10 + i * 0.14);
-      final h = 2.0 + i * 1.4;
+      final sy = sunCenter.dy + sunR * (0.08 + i * 0.14);
+      final h = 2.2 + i * 1.5;
       canvas.drawRect(
         Rect.fromLTWH(sunCenter.dx - sunR, sy, sunR * 2, h),
         slicePaint,
@@ -459,27 +542,49 @@ class _StaticThemeScenePainter extends CustomPainter {
     }
     canvas.restore();
 
-    // Glowing horizon neon grid.
+    // Jagged Outrun mountain range silhouette along horizon.
+    final peaks = Path()
+      ..moveTo(0, horizonY)
+      ..lineTo(size.width * 0.12, horizonY - 46)
+      ..lineTo(size.width * 0.24, horizonY - 14)
+      ..lineTo(size.width * 0.36, horizonY - 58)
+      ..lineTo(size.width * 0.48, horizonY - 10)
+      ..lineTo(size.width * 0.60, horizonY - 48)
+      ..lineTo(size.width * 0.74, horizonY - 18)
+      ..lineTo(size.width * 0.88, horizonY - 62)
+      ..lineTo(size.width, horizonY - 16)
+      ..lineTo(size.width, horizonY)
+      ..close();
+    canvas.drawPath(peaks, Paint()..color = const Color(0xFF140533).withValues(alpha: 0.85));
+    canvas.drawPath(
+      peaks,
+      Paint()
+        ..color = skin.shapeB.withValues(alpha: 0.45)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6,
+    );
+
+    // Glowing horizon neon highway grid.
     final gridPaint = Paint()
-      ..color = skin.shapeB.withValues(alpha: 0.26)
-      ..strokeWidth = 1.2;
+      ..color = skin.shapeB.withValues(alpha: 0.30)
+      ..strokeWidth = 1.25;
     canvas.drawLine(
       Offset(0, horizonY),
       Offset(size.width, horizonY),
       Paint()
-        ..color = skin.shapeA.withValues(alpha: 0.55)
-        ..strokeWidth = 2.2,
+        ..color = skin.shapeA.withValues(alpha: 0.70)
+        ..strokeWidth = 2.6,
     );
-    for (var i = 1; i <= 8; i++) {
-      final t = math.pow(i / 8.0, 1.55).toDouble();
+    for (var i = 1; i <= 9; i++) {
+      final t = math.pow(i / 9.0, 1.55).toDouble();
       final y = horizonY + (size.height - horizonY) * t;
       canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
     }
     final vp = Offset(size.width * 0.5, horizonY - 22);
     for (var i = -6; i <= 6; i++) {
-      final bx = size.width * 0.5 + i * (size.width / 8.5);
+      final bx = size.width * 0.5 + i * (size.width / 8.0);
       canvas.drawLine(
-        Offset(vp.dx + (bx - vp.dx) * 0.22, horizonY),
+        Offset(vp.dx + (bx - vp.dx) * 0.20, horizonY),
         Offset(bx, size.height),
         gridPaint,
       );
@@ -491,103 +596,138 @@ class _StaticThemeScenePainter extends CustomPainter {
     // Star-studded cobalt sky.
     final rng = math.Random(1984);
     final starPaint = Paint()..color = Colors.white.withValues(alpha: 0.55);
-    for (var i = 0; i < 36; i++) {
+    for (var i = 0; i < 42; i++) {
       final sx = rng.nextDouble() * size.width;
       final sy = rng.nextDouble() * horizonY;
       final r = 0.8 + rng.nextDouble() * 1.4;
       canvas.drawCircle(Offset(sx, sy), r, starPaint);
     }
+    // Subtle retro CRT horizontal scanlines.
+    final scan = Paint()
+      ..color = Colors.black.withValues(alpha: 0.08)
+      ..strokeWidth = 1.0;
+    for (var y = 0.0; y < size.height; y += 6.0) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), scan);
+    }
     // Horizon glow strip + crisp perspective arcade floor grid.
     canvas.drawRect(
-      Rect.fromLTWH(0, horizonY - 12, size.width, 24),
+      Rect.fromLTWH(0, horizonY - 14, size.width, 28),
       Paint()
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: <Color>[
             skin.shapeB.withValues(alpha: 0),
-            skin.shapeB.withValues(alpha: 0.22),
+            skin.shapeB.withValues(alpha: 0.28),
             skin.shapeA.withValues(alpha: 0),
           ],
-        ).createShader(Rect.fromLTWH(0, horizonY - 12, size.width, 24)),
+        ).createShader(Rect.fromLTWH(0, horizonY - 14, size.width, 28)),
     );
     final gridPaint = Paint()
-      ..color = skin.shapeA.withValues(alpha: 0.22)
-      ..strokeWidth = 1.2;
-    for (var i = 0; i <= 7; i++) {
-      final t = math.pow(i / 7.0, 1.4).toDouble();
+      ..color = skin.shapeA.withValues(alpha: 0.26)
+      ..strokeWidth = 1.25;
+    for (var i = 0; i <= 8; i++) {
+      final t = math.pow(i / 8.0, 1.4).toDouble();
       final y = horizonY + (size.height - horizonY) * t;
       canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
     }
     for (var i = -5; i <= 5; i++) {
-      final bx = size.width * 0.5 + i * (size.width / 7.5);
+      final bx = size.width * 0.5 + i * (size.width / 7.2);
       canvas.drawLine(
-        Offset(size.width * 0.5 + (bx - size.width * 0.5) * 0.28, horizonY),
+        Offset(size.width * 0.5 + (bx - size.width * 0.5) * 0.26, horizonY),
         Offset(bx, size.height),
         gridPaint,
       );
     }
+    // Subtle pixel invader accents floating in the upper sky.
+    final invPaint = Paint()..color = skin.shapeB.withValues(alpha: 0.26);
+    for (final origin in <Offset>[
+      Offset(size.width * 0.14, size.height * 0.22),
+      Offset(size.width * 0.80, size.height * 0.18),
+    ]) {
+      for (final p in const <Offset>[
+        Offset(0, 0), Offset(4, 0), Offset(16, 0), Offset(20, 0),
+        Offset(4, 4), Offset(8, 4), Offset(12, 4), Offset(16, 4),
+        Offset(0, 8), Offset(8, 8), Offset(12, 8), Offset(20, 8),
+        Offset(0, 12), Offset(4, 12), Offset(8, 12), Offset(12, 12), Offset(16, 12), Offset(20, 12),
+      ]) {
+        canvas.drawRect(Rect.fromLTWH(origin.dx + p.dx, origin.dy + p.dy, 3.2, 3.2), invPaint);
+      }
+    }
   }
 
   void _paintHalloweenScene(Canvas canvas, Size size) {
+    // Eerie purple ground mist halo.
+    final mistCenter = Offset(size.width * 0.5, size.height * 0.78);
+    canvas.drawCircle(
+      mistCenter,
+      size.width * 0.65,
+      Paint()
+        ..shader = RadialGradient(
+          colors: <Color>[
+            const Color(0xFF9D4EDD).withValues(alpha: 0.28),
+            const Color(0xFF9D4EDD).withValues(alpha: 0),
+          ],
+        ).createShader(Rect.fromCircle(center: mistCenter, radius: size.width * 0.65)),
+    );
     // Crescent moon using PathOperation.difference — zero saveLayer overhead!
     final moonCenter = Offset(size.width * 0.82, 74);
     canvas.drawCircle(
       moonCenter,
-      54,
+      62,
       Paint()
         ..shader = RadialGradient(
           colors: <Color>[
-            const Color(0xFFFFB703).withValues(alpha: 0.36),
+            const Color(0xFFFFB703).withValues(alpha: 0.42),
             const Color(0xFFFFB703).withValues(alpha: 0),
           ],
-        ).createShader(Rect.fromCircle(center: moonCenter, radius: 54)),
+        ).createShader(Rect.fromCircle(center: moonCenter, radius: 62)),
     );
     final outer = Path()
-      ..addOval(Rect.fromCircle(center: moonCenter, radius: 22));
+      ..addOval(Rect.fromCircle(center: moonCenter, radius: 24));
     final inner = Path()
       ..addOval(
-        Rect.fromCircle(center: moonCenter.translate(-9, -6), radius: 20),
+        Rect.fromCircle(center: moonCenter.translate(-10, -6), radius: 21),
       );
     final crescent = Path.combine(PathOperation.difference, outer, inner);
     canvas.drawPath(
       crescent,
-      Paint()..color = const Color(0xFFFFE599).withValues(alpha: 0.85),
+      Paint()..color = const Color(0xFFFFE599).withValues(alpha: 0.90),
     );
 
     // Layered eerie rolling hills silhouette at bottom.
     final farHill = Path()
-      ..moveTo(0, size.height * 0.84)
+      ..moveTo(0, size.height * 0.82)
       ..quadraticBezierTo(
         size.width * 0.28,
-        size.height * 0.74,
+        size.height * 0.72,
         size.width * 0.56,
-        size.height * 0.83,
+        size.height * 0.82,
       )
       ..quadraticBezierTo(
         size.width * 0.82,
-        size.height * 0.90,
+        size.height * 0.89,
         size.width,
-        size.height * 0.78,
+        size.height * 0.76,
       )
       ..lineTo(size.width, size.height)
       ..lineTo(0, size.height)
       ..close();
     canvas.drawPath(
       farHill,
-      Paint()..color = const Color(0xFF1E0D36).withValues(alpha: 0.78),
+      Paint()..color = const Color(0xFF1E0D36).withValues(alpha: 0.82),
     );
     final nearHill = Path()
       ..moveTo(0, size.height * 0.90)
       ..quadraticBezierTo(
         size.width * 0.38,
-        size.height * 0.96,
+        size.height * 0.95,
         size.width * 0.68,
-        size.height * 0.86,
+        size.height * 0.85,
       )
       ..quadraticBezierTo(
         size.width * 0.86,
-        size.height * 0.82,
+        size.height * 0.81,
         size.width,
         size.height * 0.89,
       )
@@ -596,46 +736,115 @@ class _StaticThemeScenePainter extends CustomPainter {
       ..close();
     canvas.drawPath(
       nearHill,
-      Paint()..color = const Color(0xFF0A0412).withValues(alpha: 0.86),
+      Paint()..color = const Color(0xFF0A0412).withValues(alpha: 0.90),
     );
+    // Glowing jack-o'-lanterns peeking over the dark hill.
+    final glowEye = Paint()..color = const Color(0xFFFFF3B0).withValues(alpha: 0.92);
+    for (final pt in <Offset>[
+      Offset(size.width * 0.16, size.height * 0.90),
+      Offset(size.width * 0.82, size.height * 0.87),
+    ]) {
+      canvas.drawCircle(pt, 22, Paint()..color = const Color(0x28FF7A1A));
+      canvas.drawOval(
+        Rect.fromCenter(center: pt, width: 28, height: 20),
+        Paint()..color = const Color(0xCCFF7A1A),
+      );
+      canvas.drawRect(
+        Rect.fromLTWH(pt.dx - 2, pt.dy - 14, 4, 6),
+        Paint()..color = const Color(0xFF2B6B2E),
+      );
+      canvas.drawCircle(pt.translate(-5.5, -2.5), 2.5, glowEye);
+      canvas.drawCircle(pt.translate(5.5, -2.5), 2.5, glowEye);
+    }
   }
 
   void _paintSummerScene(Canvas canvas, Size size) {
-    // Radiant top-left golden sun + subtle sunlit beams.
+    // Radiant top-left golden sun + warm god-rays.
     final sun = Offset(size.width * 0.16, 62);
+    final rayPaint = Paint()..color = const Color(0x28FFE66D);
+    for (var i = 0; i < 8; i++) {
+      final a = i * (math.pi / 4);
+      final ray = Path()
+        ..moveTo(sun.dx, sun.dy)
+        ..lineTo(sun.dx + math.cos(a - 0.12) * 190, sun.dy + math.sin(a - 0.12) * 190)
+        ..lineTo(sun.dx + math.cos(a + 0.12) * 190, sun.dy + math.sin(a + 0.12) * 190)
+        ..close();
+      canvas.drawPath(ray, rayPaint);
+    }
     canvas.drawCircle(
       sun,
-      96,
+      104,
       Paint()
         ..shader = RadialGradient(
           colors: <Color>[
-            const Color(0xFFFFE66D).withValues(alpha: 0.65),
-            const Color(0xFFFFB703).withValues(alpha: 0.20),
+            const Color(0xFFFFE66D).withValues(alpha: 0.72),
+            const Color(0xFFFFB703).withValues(alpha: 0.22),
             const Color(0xFFFFE66D).withValues(alpha: 0),
           ],
           stops: const <double>[0, 0.45, 1],
-        ).createShader(Rect.fromCircle(center: sun, radius: 96)),
+        ).createShader(Rect.fromCircle(center: sun, radius: 104)),
     );
     canvas.drawCircle(
       sun,
-      24,
-      Paint()..color = const Color(0xFFFFF3B0).withValues(alpha: 0.85),
+      26,
+      Paint()..color = const Color(0xFFFFF3B0).withValues(alpha: 0.90),
     );
 
+    // Subtle palm-frond silhouette curving in from top-right corner.
+    final frondPaint = Paint()..color = const Color(0xFF135E4B).withValues(alpha: 0.20);
+    for (var i = 0; i < 5; i++) {
+      final angle = 1.7 + i * 0.24;
+      final tip = Offset(
+        size.width + 10 + math.cos(angle) * 125,
+        -10 + math.sin(angle) * 125,
+      );
+      final frond = Path()
+        ..moveTo(size.width + 10, -10)
+        ..quadraticBezierTo(
+          (size.width + tip.dx) * 0.5 - 12,
+          tip.dy * 0.5 + 14,
+          tip.dx,
+          tip.dy,
+        )
+        ..quadraticBezierTo(
+          (size.width + tip.dx) * 0.5 + 10,
+          tip.dy * 0.5 - 10,
+          size.width + 10,
+          -10,
+        )
+        ..close();
+      canvas.drawPath(frond, frondPaint);
+    }
+
     // Coastal turquoise sea horizon band.
-    final seaTop = size.height * 0.80;
+    final seaTop = size.height * 0.79;
     canvas.drawRect(
       Rect.fromLTWH(0, seaTop, size.width, size.height - seaTop),
       Paint()
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: <Color>[Color(0x5500B4D8), Color(0x660077B6)],
+          colors: <Color>[Color(0x6600B4D8), Color(0x770077B6)],
         ).createShader(Rect.fromLTWH(0, seaTop, size.width, size.height - seaTop)),
     );
   }
 
   void _paintPubScene(Canvas canvas, Size size) {
+    // Cozy warm fireplace amber glow rising from bottom center.
+    final fire = Offset(size.width * 0.5, size.height * 0.96);
+    canvas.drawCircle(
+      fire,
+      size.width * 0.72,
+      Paint()
+        ..shader = RadialGradient(
+          colors: <Color>[
+            const Color(0x38FF9F1C),
+            const Color(0x18E07A2B),
+            const Color(0x00FF9F1C),
+          ],
+          stops: const <double>[0, 0.45, 1],
+        ).createShader(Rect.fromCircle(center: fire, radius: size.width * 0.72)),
+    );
     // Warm overhead Edison festoon string-light wire & soft amber light cones.
     final wire = Path()
       ..moveTo(0, 18)
@@ -644,11 +853,11 @@ class _StaticThemeScenePainter extends CustomPainter {
     canvas.drawPath(
       wire,
       Paint()
-        ..color = skin.shapeA.withValues(alpha: 0.42)
+        ..color = skin.shapeA.withValues(alpha: 0.48)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.0,
     );
-    final bulbCore = Paint()..color = const Color(0xFFFFEEB3).withValues(alpha: 0.90);
+    final bulbCore = Paint()..color = const Color(0xFFFFEEB3).withValues(alpha: 0.92);
     for (var i = 1; i <= 7; i++) {
       final t = i / 8.0;
       final x = size.width * t;
@@ -657,22 +866,41 @@ class _StaticThemeScenePainter extends CustomPainter {
       final bulb = Offset(x, arcY + 4);
       canvas.drawCircle(
         bulb,
-        24,
+        30,
         Paint()
           ..shader = RadialGradient(
             colors: <Color>[
-              const Color(0xFFFFC857).withValues(alpha: 0.42),
-              const Color(0xFFFFC857).withValues(alpha: 0),
+              const Color(0x4CFFCC66),
+              const Color(0x00FFC857),
             ],
-          ).createShader(Rect.fromCircle(center: bulb, radius: 24)),
+          ).createShader(Rect.fromCircle(center: bulb, radius: 30)),
       );
-      canvas.drawCircle(bulb, 4.0, bulbCore);
+      canvas.drawCircle(bulb, 4.4, bulbCore);
     }
   }
 
   void _paintRetroScene(Canvas canvas, Size size) {
+    // Classic diagonal 5-color Kodak/Polaroid rainbow stripe behind the sheet.
+    const stripes = <Color>[
+      Color(0xFFE63946),
+      Color(0xFFF4A261),
+      Color(0xFFE9C46A),
+      Color(0xFF2A9D8F),
+      Color(0xFF457B9D),
+    ];
+    canvas.save();
+    canvas.translate(size.width * 0.5, size.height * 0.52);
+    canvas.rotate(-0.42);
+    final diagLen = size.width + size.height;
+    for (var i = 0; i < stripes.length; i++) {
+      canvas.drawRect(
+        Rect.fromLTWH(-diagLen * 0.5, -40.0 + i * 16.0, diagLen, 16.0),
+        Paint()..color = stripes[i].withValues(alpha: 0.14),
+      );
+    }
+    canvas.restore();
     // Subtle vintage film-strip sprocket holes down left and right edges.
-    final sprocketPaint = Paint()..color = skin.shapeA.withValues(alpha: 0.14);
+    final sprocketPaint = Paint()..color = skin.shapeA.withValues(alpha: 0.16);
     for (var y = 26.0; y < size.height; y += 44.0) {
       canvas.drawRRect(
         RRect.fromRectAndRadius(
@@ -691,7 +919,7 @@ class _StaticThemeScenePainter extends CustomPainter {
     }
     // Crisp analog viewfinder corner ticks.
     final tick = Paint()
-      ..color = skin.shapeA.withValues(alpha: 0.28)
+      ..color = skin.shapeA.withValues(alpha: 0.30)
       ..strokeWidth = 2.6
       ..strokeCap = StrokeCap.square;
     const m = 24.0;
@@ -1006,13 +1234,35 @@ class _AnimatedThemeParticlesPainter extends CustomPainter {
   void _snowflake(Canvas canvas, Color color, double r) {
     _stroke
       ..color = color
-      ..strokeWidth = 1.6
+      ..strokeWidth = 1.5
       ..strokeCap = StrokeCap.round;
     for (var i = 0; i < 3; i++) {
       final a = i * math.pi / 3;
-      final dx = math.cos(a) * r;
-      final dy = math.sin(a) * r;
+      final cx = math.cos(a);
+      final sy = math.sin(a);
+      final dx = cx * r;
+      final dy = sy * r;
       canvas.drawLine(Offset(-dx, -dy), Offset(dx, dy), _stroke);
+      // Tiny crystal branches on larger flakes.
+      if (r >= 8.0) {
+        for (final sign in const <double>[-1.0, 1.0]) {
+          final bx = cx * r * 0.56 * sign;
+          final by = sy * r * 0.56 * sign;
+          final bl = r * 0.30;
+          final a1 = a + 0.72;
+          final a2 = a - 0.72;
+          canvas.drawLine(
+            Offset(bx, by),
+            Offset(bx + math.cos(a1) * bl * sign, by + math.sin(a1) * bl * sign),
+            _stroke,
+          );
+          canvas.drawLine(
+            Offset(bx, by),
+            Offset(bx + math.cos(a2) * bl * sign, by + math.sin(a2) * bl * sign),
+            _stroke,
+          );
+        }
+      }
     }
   }
 

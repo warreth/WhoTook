@@ -105,12 +105,18 @@ class _SoundboardPillState extends ConsumerState<SoundboardPill> {
           s.value?.roomId,
           s.value?.phase,
           s.value?.lastSoundEffect?.atMs,
+          s.value?.waitingForMatch ?? false,
         ),
       ),
     );
     final roomId = slice.$1;
     final phase = slice.$2;
-    if (roomId == null || phase == null || !_showsOn(phase)) {
+    final waitingForMatch = slice.$4;
+    if (roomId == null ||
+        phase == null ||
+        waitingForMatch ||
+        !_showsOn(phase)) {
+      _expanded = false;
       return const SizedBox.shrink();
     }
     final state = ref.read(matchStateProvider).value;
@@ -122,21 +128,21 @@ class _SoundboardPillState extends ConsumerState<SoundboardPill> {
       });
     }
     final waiting = remaining > Duration.zero;
-    final compact = phase != RoundPhase.lobby && phase != RoundPhase.podium;
+    final compact = phase != RoundPhase.podium;
     return SafeArea(
       child: Align(
-        alignment: Alignment.bottomRight,
+        alignment: Alignment.topRight,
         child: Padding(
           padding: EdgeInsets.fromLTRB(
             AppSpacing.s12,
-            0,
+            compact ? 56 : AppSpacing.s12,
             AppSpacing.s12,
-            compact ? 16 : 96,
+            0,
           ),
           child: AnimatedSize(
             duration: const Duration(milliseconds: 180),
             curve: Curves.easeOut,
-            alignment: Alignment.bottomRight,
+            alignment: Alignment.topRight,
             child: _expanded
                 ? _SoundboardPanel(
                     l10n: l10n,
@@ -157,7 +163,6 @@ class _SoundboardPillState extends ConsumerState<SoundboardPill> {
   }
 
   bool _showsOn(RoundPhase phase) => switch (phase) {
-    RoundPhase.lobby ||
     RoundPhase.countdown ||
     RoundPhase.guessing ||
     RoundPhase.reveal ||
@@ -165,7 +170,7 @@ class _SoundboardPillState extends ConsumerState<SoundboardPill> {
     RoundPhase.captionVoting ||
     RoundPhase.captionReveal ||
     RoundPhase.podium => true,
-    RoundPhase.preparing || RoundPhase.extendPrompt => false,
+    RoundPhase.lobby || RoundPhase.preparing || RoundPhase.extendPrompt => false,
   };
 }
 

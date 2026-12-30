@@ -22,13 +22,27 @@ Matcher throwsInvalidInvite([String? reasonPart]) => throwsA(
 
 void main() {
   group('encodeInviteUrl', () {
-    test('puts the payload in the URL fragment', () {
+    test('puts the compact v2 payload in the URL fragment', () {
       final url = encodeInviteUrl(sample);
-      expect(url.startsWith('https://whotook.party/j#'), isTrue);
+      expect(url.startsWith('https://whotook.party/j#2.'), isTrue);
       final fragment = url.split('#').last;
       expect(fragment, isNotEmpty);
-      // base64url only, so the QR stays inside the alphanumeric mode.
-      expect(RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(fragment), isTrue);
+      expect(fragment.startsWith('2.k8m2p9x4.${sample.secret}'), isTrue);
+    });
+
+    test('produces short self-contained URLs for typical rooms', () {
+      const typical = InvitePayload(
+        roomId: '6HTRHM',
+        hostId: 'host',
+        secret: 'SFRS0MrK3jKRnarB',
+        signalingUrl: 'https://signal.whotook.party',
+        hostName: 'laptop',
+      );
+      final v2 = encodeInviteUrl(typical);
+      final v1 = encodeInviteUrlV1(typical);
+      expect(v2, 'https://whotook.party/j#2.6HTRHM.SFRS0MrK3jKRnarB~n=laptop');
+      expect(v2.length, lessThan(90));
+      expect(v2.length, lessThan(v1.length ~/ 2));
     });
 
     test('honours a custom base url', () {
@@ -36,11 +50,11 @@ void main() {
         sample,
         baseUrl: 'https://party.example.org/j',
       );
-      expect(url.startsWith('https://party.example.org/j#'), isTrue);
+      expect(url.startsWith('https://party.example.org/j#2.'), isTrue);
     });
 
-    test('keeps the documented JSON field names', () {
-      final url = encodeInviteUrl(sample);
+    test('keeps the documented JSON field names in legacy v1', () {
+      final url = encodeInviteUrlV1(sample);
       final json = jsonDecode(
         utf8.decode(base64Url.decode(base64Url.normalize(url.split('#').last))),
       ) as Map<String, dynamic>;
@@ -55,14 +69,33 @@ void main() {
   });
 
   group('tryParseInvite', () {
-    test('roundtrips the canonical invite URL', () {
+    test('roundtrips the canonical v2 invite URL', () {
       final parsed = tryParseInvite(encodeInviteUrl(sample));
       expect(parsed.roomId, 'k8m2p9x4');
       expect(parsed.hostId, 'h_9a1f');
       expect(parsed.secret, sample.secret);
       expect(parsed.lanEndpoints, <String>['192.168.1.42:8765']);
-      expect(parsed.signalingUrl, 'wss://signal.whotook.party');
+      expect(parsed.signalingUrl, InvitePayload.defaultSignalingUrl);
       expect(parsed.hostName, 'Lotte');
+      expect(parsed.version, 2);
+    });
+
+    test('escapes tilde inside hostName cleanly', () {
+      const weird = InvitePayload(
+        roomId: '6HTRHM',
+        hostId: 'host',
+        secret: 'SFRS0MrK3jKRnarB',
+        hostName: 'Warre~1',
+      );
+      final parsed = tryParseInvite(encodeInviteUrl(weird));
+      expect(parsed.hostName, 'Warre~1');
+    });
+
+    test('stays backwards compatible with legacy v1 base64url invites', () {
+      final parsed = tryParseInvite(encodeInviteUrlV1(sample));
+      expect(parsed.roomId, 'k8m2p9x4');
+      expect(parsed.hostId, 'h_9a1f');
+      expect(parsed.secret, sample.secret);
       expect(parsed.version, 1);
     });
 
@@ -86,10 +119,10 @@ void main() {
     });
 
     test('accepts a raw base64 body and raw JSON', () {
-      final body = encodeInviteUrl(sample).split('#').last;
+      final body = encodeInviteUrlV1(sample).split('#').last;
       expect(tryParseInvite(body).roomId, 'k8m2p9x4');
 
-      final json = jsonEncode(sample.toJson());
+      final json = jsonEncode(<String, dynamic>{...sample.toJson(), 'v': 1});
       final fromJson = tryParseInvite(json);
       expect(fromJson.roomId, 'k8m2p9x4');
       expect(fromJson.secret, sample.secret);
@@ -99,7 +132,7 @@ void main() {
     });
 
     test('tolerates surrounding whitespace and missing padding', () {
-      final body = encodeInviteUrl(sample).split('#').last;
+      final body = encodeInviteUrlV1(sample).split('#').last;
       expect(body.contains('='), isFalse);
       expect(tryParseInvite('  $body\n').roomId, 'k8m2p9x4');
       expect(tryParseInvite('$body==').roomId, 'k8m2p9x4');
@@ -113,7 +146,7 @@ void main() {
       );
       final parsed = tryParseInvite(encodeInviteUrl(minimal));
       expect(parsed.lanEndpoints, isEmpty);
-      expect(parsed.signalingUrl, isNull);
+      expect(parsed.signalingUrl, InvitePayload.defaultSignalingUrl);
       expect(parsed.hostName, isEmpty);
     });
   });

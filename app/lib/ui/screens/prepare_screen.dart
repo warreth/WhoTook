@@ -37,84 +37,81 @@ class PrepareScreen extends ConsumerWidget {
     final l10n = context.l10n;
     final hasSharedTheme =
         !RoomThemeId.fromWire(state.roomThemeId).isClassic;
-    final skin = GameModeSkin.forMode(state.config.mode);
     final barColor = hasSharedTheme
-        ? colors.card
-        : (Theme.of(context).brightness == Brightness.dark
-              ? Color.alphaBlend(Colors.black.withValues(alpha: 0.42), skin.deep)
-              : skin.base);
+        ? colors.card.withValues(alpha: 0.88)
+        : Colors.transparent;
 
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      bottomNavigationBar: ColoredBox(
-        color: barColor,
-        child: SafeArea(
-          minimum: const EdgeInsets.fromLTRB(
-            AppSpacing.s20,
-            AppSpacing.s8,
-            AppSpacing.s20,
-            AppSpacing.s16,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              if (isHost && state.forceStartAvailable) ...<Widget>[
-                GameButton(
-                  label: l10n.forceStartMatch,
-                  icon: Icons.arrow_forward_rounded,
-                  fullWidth: true,
-                  onPressed: () => unawaited(coordinator.forceStartMatch()),
-                ),
-                const SizedBox(height: AppSpacing.s8),
-              ],
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: GameButton(
-                      label: state.config.mode == GameMode.makeItMeme
-                          ? l10n.memeVaultReroll
-                          : l10n.rerollAll,
-                      icon: Icons.refresh,
-                      sound: false,
-                      haptic: false,
-                      variant: GameButtonVariant.secondary,
-                      onPressed: state.localReady
-                          ? null
-                          : () => unawaited(
-                              isHost
-                                  ? coordinator.rerollCandidates()
-                                  : coordinator.clientRerollAll(),
-                            ),
-                    ),
+    return GameBackdrop(
+      mode: state.config.mode,
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        bottomNavigationBar: ColoredBox(
+          color: barColor,
+          child: SafeArea(
+            minimum: const EdgeInsets.fromLTRB(
+              AppSpacing.s20,
+              AppSpacing.s8,
+              AppSpacing.s20,
+              AppSpacing.s16,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                if (isHost && state.forceStartAvailable) ...<Widget>[
+                  GameButton(
+                    label: l10n.forceStartMatch,
+                    icon: Icons.arrow_forward_rounded,
+                    fullWidth: true,
+                    onPressed: () => unawaited(coordinator.forceStartMatch()),
                   ),
-                  const SizedBox(width: AppSpacing.s12),
-                  Expanded(
-                    child: GameButton(
-                      label: state.localReady
-                          ? (state.isHosting
-                                ? l10n.waitingForPlayersButton
-                                : l10n.ready)
-                          : state.config.mode == GameMode.makeItMeme
-                          ? l10n.memeVaultReady
-                          : l10n.ready,
-                      onPressed: state.localReady || state.candidates.isEmpty
-                          ? null
-                          : () => unawaited(
-                              isHost
-                                  ? coordinator.markLocalReady()
-                                  : coordinator.clientMarkReady(),
-                            ),
-                    ),
-                  ),
+                  const SizedBox(height: AppSpacing.s8),
                 ],
-              ),
-            ],
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: GameButton(
+                        label: state.config.mode == GameMode.makeItMeme
+                            ? l10n.memeVaultReroll
+                            : l10n.rerollAll,
+                        icon: Icons.refresh,
+                        sound: false,
+                        haptic: false,
+                        variant: GameButtonVariant.secondary,
+                        onPressed: state.localReady
+                            ? null
+                            : () => unawaited(
+                                isHost
+                                    ? coordinator.rerollCandidates()
+                                    : coordinator.clientRerollAll(),
+                              ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.s12),
+                    Expanded(
+                      child: GameButton(
+                        label: state.localReady
+                            ? (state.isHosting
+                                  ? l10n.waitingForPlayersButton
+                                  : l10n.ready)
+                            : state.config.mode == GameMode.makeItMeme
+                            ? l10n.memeVaultReady
+                            : l10n.ready,
+                        onPressed: state.localReady || state.candidates.isEmpty
+                            ? null
+                            : () => unawaited(
+                                isHost
+                                    ? coordinator.markLocalReady()
+                                    : coordinator.clientMarkReady(),
+                              ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
-      ),
-      body: GameBackdrop(
-        mode: state.config.mode,
-        child: SafeArea(
+        body: SafeArea(
           child: Center(
             child: ConstrainedBox(
               constraints: BoxConstraints(

@@ -32,10 +32,11 @@ class PhotoMemoryCache {
   }
 
   ImageProvider? providerFor(String photoId) {
-    final bytes = _bytes[photoId];
+    final bytes = bytesFor(photoId);
     if (bytes == null || bytes.isEmpty) return null;
-    final existing = _providers.remove(photoId);
-    final provider = existing ?? MemoryImage(bytes);
+    final existing = _providers[photoId];
+    if (existing != null) return existing;
+    final provider = MemoryImage(bytes);
     _providers[photoId] = provider;
     return provider;
   }

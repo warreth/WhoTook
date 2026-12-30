@@ -558,9 +558,9 @@ class HostGameEngine {
     if (_phase != RoundPhase.preparing) {
       throw const EngineException('wrong_phase', 'not preparing');
     }
-    // READY retries can arrive concurrently. Replacing the queue would wipe a
-    // planted photo, so the first verified submission wins.
-    if (_photoQueue.containsKey(playerId)) return;
+    // Once the player is Ready (or has planted), ignore concurrent retries so
+    // a planted photo can never be wiped. Before Ready, allow fresh rerolls.
+    if (player.ready || player.plantUsed) return;
     if (photos.length > _photosNeeded) {
       throw EngineException(
         'too_many_photos',
@@ -674,7 +674,11 @@ class HostGameEngine {
         'every approved photo has already been shown',
       );
     }
-    final target = unplayed[_random.nextInt(unplayed.length)];
+    // Keep the planted photo inside the slice this player is likely to draw
+    // during the remaining rounds.
+    final sliceSize = max(1, _roundsK ~/ max(1, _players.length));
+    final pool = unplayed.take(sliceSize).toList(growable: false);
+    final target = pool[_random.nextInt(pool.length)];
     queue[target] = photo.copyWith(
       photoId:
           'planted-${photo.photoId}-${DateTime.now().microsecondsSinceEpoch}',
@@ -1627,6 +1631,8 @@ class HostGameEngine {
     if (_phase != RoundPhase.extendPrompt) {
       throw const EngineException('wrong_phase', 'no extension running');
     }
+    final extraRounds = _roundsK - _deck.length;
+    final perPlayerNeed = max(1, (extraRounds / max(1, _players.length)).ceil());
     for (final player in _players.values) {
       final queue = _photoQueue[player.id] ?? const <PhotoCandidate>[];
       final cursor = _photoCursor[player.id] ?? 0;
@@ -1642,9 +1648,15 @@ class HostGameEngine {
           for (final p in extra)
             if (existingIds.add(p.photoId)) p,
         ];
+        if (combined.length < perPlayerNeed && queue.isNotEmpty) {
+          for (final p in queue) {
+            _usedPhotoIds.remove(p.photoId);
+            if (existingIds.add(p.photoId)) combined.add(p);
+          }
+        }
         _photoQueue[player.id] = combined;
         _photoCursor[player.id] = 0;
-      } else if (remaining.isNotEmpty) {
+      } else if (remaining.length >= perPlayerNeed) {
         _photoQueue[player.id] = List<PhotoCandidate>.of(remaining);
         _photoCursor[player.id] = 0;
       } else {
@@ -1657,8 +1669,10 @@ class HostGameEngine {
       player.ready = false;
     }
     _pendingExtension.clear();
-    final extraRounds = _roundsK - _deck.length;
     _buildDeck(extraRounds);
+    if (_deck.length < _roundsK) {
+      _roundsK = _deck.length;
+    }
     _phase = RoundPhase.countdown;
   }
 

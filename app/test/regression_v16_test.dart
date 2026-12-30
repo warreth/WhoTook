@@ -9,6 +9,7 @@ import 'package:whotook/core/diagnostics/bug_report_service.dart';
 import 'package:whotook/core/media/photo_memory_cache.dart';
 import 'package:whotook/core/media/photo_service.dart';
 import 'package:whotook/core/models/models.dart';
+import 'package:whotook/core/qr/invite_codec.dart';
 import 'package:whotook/core/storage/profile_stats_service.dart';
 import 'package:whotook/engine/host_game_engine.dart';
 import 'package:whotook/state/match_coordinator.dart';
@@ -368,6 +369,124 @@ void main() {
       cache.hasPhoto('lru-${PhotoMemoryCache.maxEntries + 9}'),
       isTrue,
     );
+    cache.clear();
+  });
+
+  test('compact v2 invite stays under 90 chars and parses legacy v1', () {
+    const invite = InvitePayload(
+      roomId: '6HTRHM',
+      hostId: 'host',
+      secret: 'SFRS0MrK3jKRnarB',
+      signalingUrl: 'https://signal.whotook.party',
+      hostName: 'laptop',
+    );
+    final v2Url = encodeInviteUrl(invite);
+    expect(v2Url.length, lessThan(90));
+    final parsedV2 = tryParseInvite(v2Url);
+    expect(parsedV2.roomId, '6HTRHM');
+    expect(parsedV2.secret, 'SFRS0MrK3jKRnarB');
+    expect(parsedV2.hostName, 'laptop');
+
+    final parsedV1 = tryParseInvite(encodeInviteUrlV1(invite));
+    expect(parsedV1.roomId, '6HTRHM');
+    expect(parsedV1.version, 1);
+  });
+
+  test('submitInitialPhotos allows overwrite before ready and plant targets drawn slice', () {
+    final engine = HostGameEngine(
+      config: const MatchConfig(roundsK: 4, roundSeconds: 8),
+      random: Random(23),
+      planterOverride: 'p0',
+    );
+    engine.addPlayer(id: 'p0', name: 'A', isHost: true);
+    engine.addPlayer(id: 'p1', name: 'B');
+    engine.startPrepare();
+    final needed = engine.photosNeeded;
+    final firstSet = _photos('p0', needed);
+    final rerolledSet = List<PhotoCandidate>.generate(
+      needed,
+      (i) => PhotoCandidate(
+        photoId: 'reroll-p0-$i',
+        localAssetId: 'reroll-asset-$i',
+        ownerId: 'p0',
+      ),
+    );
+    engine.submitInitialPhotos('p0', firstSet);
+    engine.submitInitialPhotos('p0', rerolledSet);
+    engine.markReady('p0');
+    engine.plantSecretPhoto(
+      'p0',
+      const PhotoCandidate(
+        photoId: 'secret-99',
+        localAssetId: 'secret-asset-99',
+        ownerId: 'p0',
+      ),
+    );
+    engine.submitInitialPhotos('p1', _photos('p1', needed));
+    engine.markReady('p1');
+    engine.startGame();
+
+    final p0Rounds = <String>[];
+    for (var i = 0; i < 4; i++) {
+      final entry = engine.startRound();
+      if (entry.ownerId == 'p0') p0Rounds.add(entry.photo.photoId);
+      engine.finishRound();
+      if (i < 3) engine.advanceAfterReveal();
+    }
+    expect(p0Rounds.any((id) => id.startsWith('planted-secret-99-')), isTrue);
+  });
+
+  test('commitExtension recycles used photos so deck length matches total rounds', () {
+    final engine = _readyEngine(players: 2, roundsK: 2);
+    engine.startGame();
+    for (var i = 0; i < 2; i++) {
+      engine.startRound();
+      engine.finishRound();
+      engine.advanceAfterReveal();
+    }
+    engine.extendGame(extraRounds: 5, extraPhotos: 1);
+    engine.submitExtensionPhotos('p0', <PhotoCandidate>[
+      const PhotoCandidate(
+        photoId: 'ext-p0-0',
+        localAssetId: 'ext-a-p0-0',
+        ownerId: 'p0',
+      ),
+    ]);
+    engine.submitExtensionPhotos('p1', <PhotoCandidate>[
+      const PhotoCandidate(
+        photoId: 'ext-p1-0',
+        localAssetId: 'ext-a-p1-0',
+        ownerId: 'p1',
+      ),
+    ]);
+    expect(engine.phase, RoundPhase.countdown);
+    expect(engine.totalRounds, 7);
+    var played = 0;
+    while (engine.phase == RoundPhase.countdown) {
+      engine.startRound();
+      engine.finishRound();
+      played += 1;
+      if (engine.currentRound < engine.totalRounds) {
+        engine.advanceAfterReveal();
+      } else {
+        break;
+      }
+    }
+    expect(played, 5);
+  });
+
+  test('PhotoMemoryCache.providerFor refreshes LRU recency', () {
+    final cache = PhotoMemoryCache.instance;
+    cache.clear();
+    final bytes = Uint8List.fromList(<int>[5, 6, 7, 8]);
+    for (var i = 0; i < PhotoMemoryCache.maxEntries; i++) {
+      cache.put('p-$i', bytes);
+    }
+    // Touch oldest entry via providerFor so it moves to MRU.
+    expect(cache.providerFor('p-0'), isNotNull);
+    cache.put('p-new', bytes);
+    expect(cache.hasPhoto('p-0'), isTrue);
+    expect(cache.hasPhoto('p-1'), isFalse);
     cache.clear();
   });
 }

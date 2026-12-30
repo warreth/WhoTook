@@ -2273,7 +2273,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roomThemeSpookyHalloween => 'Halloween';
 
   @override
-  String get roomThemeSpookyHalloweenBlurb => 'Pumpkin & moonlit night';
+  String get roomThemeSpookyHalloweenBlurb => 'Spooky moonlit night';
 
   @override
   String get roomThemeSummerVibes => 'Summer Vibes';

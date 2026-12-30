@@ -4018,7 +4018,7 @@ abstract class AppLocalizations {
   /// No description provided for @roomThemeSpookyHalloweenBlurb.
   ///
   /// In en, this message translates to:
-  /// **'Pumpkin & moonlit night'**
+  /// **'Spooky moonlit night'**
   String get roomThemeSpookyHalloweenBlurb;
 
   /// No description provided for @roomThemeSummerVibes.

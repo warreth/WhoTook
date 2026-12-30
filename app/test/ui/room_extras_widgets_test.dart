@@ -127,16 +127,40 @@ void main() {
     expect(find.text('PREVIEW'), findsNothing);
   });
 
-  testWidgets('soundboard pill shows on lobby and podium for everyone', (
-    tester,
-  ) async {
-    for (final phase in <RoundPhase>[RoundPhase.lobby, RoundPhase.podium]) {
-      await tester.pumpWidget(
-        _app(const SoundboardPill(), match: _round().copyWith(phase: phase)),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Soundboard'), findsOneWidget);
-    }
+  testWidgets('soundboard pill hides on lobby', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        const SoundboardPill(),
+        match: _round().copyWith(phase: RoundPhase.lobby),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Soundboard'), findsNothing);
+  });
+
+  testWidgets('soundboard pill hides in waiting room', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        const SoundboardPill(),
+        match: _round().copyWith(
+          phase: RoundPhase.guessing,
+          waitingForMatch: true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Show soundboard'), findsNothing);
+  });
+
+  testWidgets('soundboard pill shows on podium', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        const SoundboardPill(),
+        match: _round().copyWith(phase: RoundPhase.podium),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Soundboard'), findsOneWidget);
   });
 
   testWidgets('lobby soundboard chip opens live pads without paywall', (

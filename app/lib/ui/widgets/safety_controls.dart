@@ -307,7 +307,8 @@ class _ReportBlockSheetState extends ConsumerState<_ReportBlockSheet> {
     } else if (state.isHosting &&
         _removeFromRoom &&
         selectedPlayer != null &&
-        selectedPlayer.id != 'host') {
+        !selectedPlayer.isHost &&
+        selectedPlayer.id != state.localPlayerId) {
       await coordinator.kickPlayer(selectedPlayer.id);
     }
 
@@ -321,6 +322,7 @@ class _ReportBlockSheetState extends ConsumerState<_ReportBlockSheet> {
     );
 
     if (!mounted) return;
+    FocusScope.of(context).unfocus();
     setState(() {
       _submitting = false;
       _submitted = true;
@@ -349,51 +351,53 @@ class _ReportBlockSheetState extends ConsumerState<_ReportBlockSheet> {
           AppSpacing.s20 + bottomInset,
         ),
         child: _submitted
-            ? Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Icon(
-                    Icons.check_circle_outline,
-                    size: 40,
-                    color: colors.positive,
-                  ),
-                  const SizedBox(height: AppSpacing.s12),
-                  Text(
-                    l10n.reportSubmittedTitle,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
+            ? SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Icon(
+                      Icons.check_circle_outline,
+                      size: 40,
+                      color: colors.positive,
                     ),
-                  ),
-                  const SizedBox(height: AppSpacing.s8),
-                  Text(
-                    l10n.reportSubmittedBody,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13,
-                      height: 1.4,
-                      color: colors.ink2,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.s16),
-                  OutlinedButton.icon(
-                    onPressed: () => unawaited(
-                      openExternal(
-                        context,
-                        'mailto:$kSupportEmail?subject=WhoTook%20report',
+                    const SizedBox(height: AppSpacing.s12),
+                    Text(
+                      l10n.reportSubmittedTitle,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    icon: const Icon(Icons.mail_outline, size: 18),
-                    label: Text(l10n.openSupportEmail(kSupportEmail)),
-                  ),
-                  const SizedBox(height: AppSpacing.s8),
-                  PrimaryButton(
-                    label: l10n.close,
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ],
+                    const SizedBox(height: AppSpacing.s8),
+                    Text(
+                      l10n.reportSubmittedBody,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.4,
+                        color: colors.ink2,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.s16),
+                    OutlinedButton.icon(
+                      onPressed: () => unawaited(
+                        openExternal(
+                          context,
+                          'mailto:$kSupportEmail?subject=WhoTook%20report',
+                        ),
+                      ),
+                      icon: const Icon(Icons.mail_outline, size: 18),
+                      label: Text(l10n.openSupportEmail(kSupportEmail)),
+                    ),
+                    const SizedBox(height: AppSpacing.s8),
+                    PrimaryButton(
+                      label: l10n.close,
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  ],
+                ),
               )
             : SingleChildScrollView(
                 child: Column(
@@ -493,7 +497,10 @@ class _ReportBlockSheetState extends ConsumerState<_ReportBlockSheet> {
                     ),
                     if (state.isHosting &&
                         _selectedPlayerId != null &&
-                        _selectedPlayerId != 'host')
+                        _selectedPlayerId != state.localPlayerId &&
+                        !otherPlayers.any(
+                          (p) => p.id == _selectedPlayerId && p.isHost,
+                        ))
                       CheckboxListTile(
                         value: _removeFromRoom,
                         onChanged: (value) =>

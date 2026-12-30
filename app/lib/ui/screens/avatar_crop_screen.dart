@@ -113,8 +113,13 @@ class _AvatarCropScreenState extends ConsumerState<AvatarCropScreen> {
                   final available = constraints.maxWidth < constraints.maxHeight
                       ? constraints.maxWidth
                       : constraints.maxHeight;
-                  final cropSize = (available - AppSpacing.s24)
-                      .clamp(160.0, _cropSize);
+                  final maxDim = available > 24.0 ? available - 24.0 : available;
+                  final cropSize = maxDim <= 0.0
+                      ? 120.0
+                      : maxDim.clamp(
+                          maxDim < 160.0 ? maxDim : 160.0,
+                          _cropSize,
+                        );
                   return Center(
                     child: SizedBox.square(
                       dimension: cropSize,

@@ -63,10 +63,15 @@ class ModerationReportService {
       return const ModerationReportResult(submittedOnline: false);
     }
     final override = signalingOverrideUrl?.trim() ?? '';
-    final root = (override.isNotEmpty ? override : baseUrl).replaceAll(
+    var root = (override.isNotEmpty ? override : baseUrl).replaceAll(
       RegExp(r'/+$'),
       '',
     );
+    if (root.startsWith('wss://')) {
+      root = 'https://${root.substring(6)}';
+    } else if (root.startsWith('ws://')) {
+      root = 'http://${root.substring(5)}';
+    }
     final uri = Uri.tryParse('$root/api/v1/reports');
     if (uri == null || (uri.scheme != 'https' && uri.scheme != 'http')) {
       return const ModerationReportResult(submittedOnline: false);

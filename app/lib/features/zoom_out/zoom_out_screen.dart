@@ -424,9 +424,11 @@ class _ZoomAnswerGrid extends StatelessWidget {
       );
     }
     final grid = Column(mainAxisSize: MainAxisSize.min, children: rows);
-    if (options.length > 6) {
+    final maxGridHeight =
+        (MediaQuery.sizeOf(context).height * 0.32).clamp(112.0, 240.0);
+    if (options.length > 6 || maxGridHeight < 172.0) {
       return ConstrainedBox(
-        constraints: const BoxConstraints(maxHeight: 220),
+        constraints: BoxConstraints(maxHeight: maxGridHeight),
         child: SingleChildScrollView(child: grid),
       );
     }

@@ -82,16 +82,15 @@ Future<void> waitForDataChannelDrain({
 }) async {
   final pause = wait ?? Future<void>.delayed;
   Future<int> currentBuffered() async {
-    final syncAmount = readBufferedAmount();
-    if (syncAmount != null) return syncAmount;
     if (readBufferedAmountAsync != null) {
       try {
-        return (await readBufferedAmountAsync()) ?? 0;
+        final asyncAmount = await readBufferedAmountAsync();
+        if (asyncAmount != null) return asyncAmount;
       } on Object {
-        return 0;
+        // Fall back to the cached synchronous property below.
       }
     }
-    return 0;
+    return readBufferedAmount() ?? 0;
   }
 
   for (var i = 0; i < _kMaxBackpressureWaitIterations; i++) {
@@ -477,7 +476,9 @@ abstract class _WebRtcTransportBase {
         unawaited(onRemoteIce(parsed).catchError((Object _) {}));
       case 'peer_left':
       case 'host_disconnected':
-        _onSignalingClosed();
+        // Keep the signaling socket and keepalive alive so a reconnecting host
+        // can send a fresh offer without requiring the client to redial.
+        break;
       case 'room_closed':
         // Real room exits travel over the open DataChannel; a stray signaling
         // close frame must not tear down a healthy live P2P link.
@@ -713,7 +714,11 @@ class WebRtcHostTransport implements HostTransport {
   @override
   Future<void> start() async {
     if (_closed || _signaling != null) return;
-    final origin = _toWebSocketOrigin(invite.signalingUrl ?? '');
+    final fromInvite = invite.signalingUrl?.trim();
+    final rawBase = (fromInvite != null && fromInvite.isNotEmpty)
+        ? fromInvite
+        : iceClient.signalingUrl;
+    final origin = _toWebSocketOrigin(rawBase);
     final uri = Uri.parse(
       '${origin.replaceAll(RegExp(r'/+$'), '')}'
       '/room/${invite.roomId}?role=host&token=${invite.secret}',
@@ -827,6 +832,7 @@ class WebRtcHostTransport implements HostTransport {
       case 'peer_joined':
         final peerId = frame['peerId'] as String?;
         if (peerId == null) return;
+        if (_peers[peerId]?.isOpen == true) return;
         final gen = (_peerGenerations[peerId] ?? 0) + 1;
         _peerGenerations[peerId] = gen;
         final existing = _peers.remove(peerId);
@@ -902,7 +908,7 @@ class WebRtcHostTransport implements HostTransport {
       final expires = existing.expiresAtUtc;
       if (expires == null ||
           expires.isAfter(
-            DateTime.now().toUtc().add(const Duration(minutes: 10)),
+            DateTime.now().toUtc().add(const Duration(minutes: 3)),
           )) {
         return Future.value(existing);
       }
@@ -972,14 +978,19 @@ class WebRtcHostTransport implements HostTransport {
 
   @override
   Future<void> broadcast(WireMessage message) async {
-    for (final peer in List<WebRtcHostPeer>.of(_peers.values)) {
-      if (!peer.isOpen) continue;
-      try {
-        await peer.send(message);
-      } on TransportException {
-        // A peer that is closing must not abort delivery to healthy peers.
-      }
-    }
+    final peers = List<WebRtcHostPeer>.of(_peers.values)
+        .where((peer) => peer.isOpen)
+        .toList(growable: false);
+    if (peers.isEmpty) return;
+    await Future.wait(
+      peers.map((peer) async {
+        try {
+          await peer.send(message);
+        } on TransportException {
+          // A peer that is closing must not abort delivery to healthy peers.
+        }
+      }),
+    );
   }
 
   @override
@@ -1196,51 +1207,80 @@ class WebRtcClientTransport extends _WebRtcTransportBase
       _usesRelay ? ConnectionMode.webrtcTurn : ConnectionMode.webrtcP2p;
 
   @override
+  Uri get signalingUri {
+    final fromInvite = invite.signalingUrl?.trim();
+    final base = (fromInvite != null && fromInvite.isNotEmpty)
+        ? fromInvite
+        : iceClient.signalingUrl;
+    if (base.isEmpty) {
+      throw const TransportException(
+        'no_signaling',
+        'invite has no signaling url',
+      );
+    }
+    final origin = base.replaceFirst(RegExp(r'^http'), 'ws');
+    return Uri.parse(
+      '${origin.replaceAll(RegExp(r'/+$'), '')}/room/${invite.roomId}'
+      '?role=$role&token=${invite.secret}',
+    );
+  }
+
+  Object _connectFailureException({bool timedOut = false}) {
+    final notice = _turnNotice;
+    if (notice != null && notice.reason.isNotEmpty) {
+      return TurnQuotaBlockedException(notice);
+    }
+    final reason = _config?.reason;
+    if (reason == 'TURN_NOT_CONFIGURED' || reason == 'TURN_UNAVAILABLE') {
+      return const TransportException(
+        'relay_unavailable',
+        'the relay is not available',
+      );
+    }
+    if (timedOut) {
+      final relayFailure = relayRequiredForTimeout(_config);
+      if (relayFailure != null) return relayFailure;
+      return const TransportException('ice_failed', 'peer connection failed');
+    }
+    return const TransportException('disconnected', 'connection closed');
+  }
+
+  @override
   Future<void> connect() async {
     _remoteDescriptionSet = false;
     _pendingRemoteIce.clear();
     _channelOpen = Completer<void>();
-    _config = await _fetchIce();
-    if (_disposed) return;
-    final reason = _config!.reason;
-    if (!_config!.turnAllowed &&
-        (reason == 'DAILY_TURN_LIMIT_REACHED' ||
-            reason == 'GLOBAL_TURN_LIMIT_REACHED')) {
-      _turnNotice = TurnLimitNotice(
-        reason: reason!,
-        dailyLimit: _config!.dailyLimit,
-        usedToday: _config!.usedToday,
-        retryAtUtc: _config!.retryAtUtc ?? DateTime.now().toUtc(),
+    try {
+      _config = await _fetchIce();
+      if (_disposed) return;
+      final reason = _config!.reason;
+      if (!_config!.turnAllowed &&
+          (reason == 'DAILY_TURN_LIMIT_REACHED' ||
+              reason == 'GLOBAL_TURN_LIMIT_REACHED')) {
+        _turnNotice = TurnLimitNotice(
+          reason: reason!,
+          dailyLimit: _config!.dailyLimit,
+          usedToday: _config!.usedToday,
+          retryAtUtc: _config!.retryAtUtc ?? DateTime.now().toUtc(),
+        );
+      } else if (_config!.dailyLimit > 0) {
+        _turnNotice = TurnLimitNotice(
+          reason: '',
+          dailyLimit: _config!.dailyLimit,
+          usedToday: _config!.usedToday,
+          retryAtUtc: _config!.retryAtUtc ?? DateTime.now().toUtc(),
+        );
+      }
+      await openSignaling();
+      if (_disposed) return;
+      await _channelOpen!.future.timeout(
+        iceTimeout,
+        onTimeout: () => throw _connectFailureException(timedOut: true),
       );
-    } else if (_config!.dailyLimit > 0) {
-      _turnNotice = TurnLimitNotice(
-        reason: '',
-        dailyLimit: _config!.dailyLimit,
-        usedToday: _config!.usedToday,
-        retryAtUtc: _config!.retryAtUtc ?? DateTime.now().toUtc(),
-      );
+    } on Object {
+      await close();
+      rethrow;
     }
-    await openSignaling();
-    if (_disposed) return;
-    await _channelOpen!.future.timeout(
-      iceTimeout,
-      onTimeout: () {
-        final notice = _turnNotice;
-        if (notice != null && notice.reason.isNotEmpty) {
-          throw TurnQuotaBlockedException(notice);
-        }
-        final reason = _config?.reason;
-        if (reason == 'TURN_NOT_CONFIGURED' || reason == 'TURN_UNAVAILABLE') {
-          throw const TransportException(
-            'relay_unavailable',
-            'the relay is not available',
-          );
-        }
-        final relayFailure = relayRequiredForTimeout(_config);
-        if (relayFailure != null) throw relayFailure;
-        throw const TransportException('ice_failed', 'peer connection failed');
-      },
-    );
   }
 
   /// Distinguishes a missing/unavailable relay from a generic ICE timeout so
@@ -1293,6 +1333,40 @@ class WebRtcClientTransport extends _WebRtcTransportBase
   @override
   Future<void> onOffer(Map<String, dynamic> frame) async {
     if (_disposed) return;
+    final payload = frame['payload'] as Map<String, dynamic>? ?? const {};
+    final existingPeer = _peer;
+    final existingChannel = _channel;
+    if (existingPeer != null &&
+        existingChannel != null &&
+        existingChannel.state == RTCDataChannelState.RTCDataChannelOpen) {
+      try {
+        await existingPeer.setRemoteDescription(
+          RTCSessionDescription(
+            payload['sdp'] as String?,
+            payload['type'] as String?,
+          ),
+        );
+        if (_disposed) return;
+        _remoteDescriptionSet = true;
+        for (final candidate in List<RTCIceCandidate>.from(_pendingRemoteIce)) {
+          await existingPeer.addCandidate(candidate);
+        }
+        _pendingRemoteIce.clear();
+        final answer = await existingPeer.createAnswer();
+        if (_disposed) return;
+        await existingPeer.setLocalDescription(answer);
+        sendSignal(
+          'answer',
+          to: 'host',
+          payload: <String, dynamic>{'sdp': answer.sdp, 'type': answer.type},
+        );
+        unawaited(_detectRelay());
+        return;
+      } on Object {
+        // Fall through to full peer recreation below.
+      }
+    }
+
     final oldChannel = _channel;
     final oldPeer = _peer;
     _channel = null;
@@ -1314,7 +1388,6 @@ class WebRtcClientTransport extends _WebRtcTransportBase
     await oldPeer?.close();
     if (_disposed) return;
 
-    final payload = frame['payload'] as Map<String, dynamic>? ?? const {};
     final peer = await createPeerConnection(
       (_config ??
               const IceConfig(
@@ -1336,8 +1409,15 @@ class WebRtcClientTransport extends _WebRtcTransportBase
       attachChannel(
         channel,
         onOpen: () {
-          final open = _channelOpen;
-          if (open != null && !open.isCompleted) open.complete();
+          unawaited(() async {
+            try {
+              await _detectRelay().timeout(const Duration(milliseconds: 500));
+            } on Object {
+              // Best-effort relay detection must not stall channel open.
+            }
+            final open = _channelOpen;
+            if (open != null && !open.isCompleted) open.complete();
+          }());
         },
       );
     };
@@ -1422,9 +1502,7 @@ class WebRtcClientTransport extends _WebRtcTransportBase
   void _fireDisconnected() {
     final open = _channelOpen;
     if (open != null && !open.isCompleted) {
-      open.completeError(
-        const TransportException('disconnected', 'connection closed'),
-      );
+      open.completeError(_connectFailureException());
     }
     super._fireDisconnected();
   }

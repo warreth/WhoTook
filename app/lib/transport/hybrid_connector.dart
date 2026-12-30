@@ -89,8 +89,11 @@ class HybridConnector {
     var onlineSettled = false;
     var completedRetries = 0;
 
-    Future<ClientTransport?> tryLocalRetryOnce(int attemptIndex) async {
-      if (cancelled) return null;
+    Future<ClientTransport?> tryLocalRetryOnce(
+      int attemptIndex, {
+      bool allowAfterCancel = false,
+    }) async {
+      if (cancelled && !allowAfterCancel) return null;
       var endpoints = inviteEndpoints;
       if (attemptIndex == 0 && !discoverLan) {
         try {
@@ -105,7 +108,7 @@ class HybridConnector {
           // Ignore mDNS errors during background LAN retry.
         }
       }
-      if (cancelled || endpoints.isEmpty) return null;
+      if ((cancelled && !allowAfterCancel) || endpoints.isEmpty) return null;
       return _raceLocal(invite, endpoints);
     }
 
@@ -185,12 +188,10 @@ class HybridConnector {
     // If online failed quickly (e.g., offline airplane hotspot) before a LAN
     // retry had a chance to run, give LAN one final probe after a short wait.
     if (completedRetries == 0 && maxLocalRetries > 0) {
-      cancelled = false;
       if (localRetryDelay > Duration.zero) {
         await Future<void>.delayed(localRetryDelay);
       }
-      final finalLocal = await tryLocalRetryOnce(0);
-      cancelled = true;
+      final finalLocal = await tryLocalRetryOnce(0, allowAfterCancel: true);
       if (finalLocal != null) return finalLocal;
     }
 

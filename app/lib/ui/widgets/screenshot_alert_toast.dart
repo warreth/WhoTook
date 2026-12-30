@@ -112,7 +112,7 @@ class _ScreenshotAlertToastState extends ConsumerState<ScreenshotAlertToast> {
                     Icon(
                       Icons.camera_alt_outlined,
                       size: 16,
-                      color: colors.accent,
+                      color: colors.bg,
                     ),
                     const SizedBox(width: AppSpacing.s4),
                     Flexible(

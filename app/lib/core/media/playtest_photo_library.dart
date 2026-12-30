@@ -69,11 +69,17 @@ class PlaytestPhotoLibrary implements PhotoLibraryService {
     bool requireDate = false,
   }) async {
     final result = <PickedPhoto>[];
-    for (var attempt = 0; result.length < count && attempt < 64; attempt++) {
-      final index = (_serial + attempt) % _assets.length;
+    final start = _serial;
+    final available = List<int>.generate(
+      _assets.length,
+      (i) => (start + i) % _assets.length,
+    )..shuffle();
+    final usedNames = <String>{};
+    for (final index in available) {
+      if (result.length >= count) break;
       final asset = _assets[index];
-      final unique = '${asset.replaceAll('.', '-')}-${_serial++}';
-      final localAssetId = 'playtest-$unique';
+      if (!usedNames.add(asset)) continue;
+      final localAssetId = 'playtest-${asset.replaceAll('.', '-')}-$start';
       if (excludeAssetIds.contains(localAssetId)) continue;
       final photo = PickedPhoto(
         assetId: localAssetId,
@@ -83,6 +89,7 @@ class PlaytestPhotoLibrary implements PhotoLibraryService {
       _byAsset[localAssetId] = photo;
       result.add(photo);
     }
+    _serial += 1;
     return result;
   }
 

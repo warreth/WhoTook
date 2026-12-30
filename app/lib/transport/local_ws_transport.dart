@@ -100,11 +100,15 @@ class BonsoirMdnsDiscoverer extends MdnsDiscoverer {
     BonsoirDiscovery? discovery;
     StreamSubscription<BonsoirDiscoveryEvent>? sub;
     Timer? timer;
+    Timer? settleTimer;
 
     bool matches(BonsoirService service) =>
-        service.name == 'WhoTook-$roomId' || service.attributes['room'] == roomId;
+        service.name == 'WhoTook-$roomId' ||
+        service.name.startsWith('WhoTook-$roomId ') ||
+        service.attributes['room'] == roomId;
 
     void finish() {
+      settleTimer?.cancel();
       if (!completer.isCompleted) {
         completer.complete(List<String>.unmodifiable(endpoints));
       }
@@ -134,7 +138,7 @@ class BonsoirMdnsDiscoverer extends MdnsDiscoverer {
               }
             }
             if (endpoints.isNotEmpty) {
-              finish();
+              settleTimer ??= Timer(const Duration(milliseconds: 350), finish);
             }
           default:
             break;
@@ -146,6 +150,7 @@ class BonsoirMdnsDiscoverer extends MdnsDiscoverer {
       return List<String>.unmodifiable(endpoints);
     } finally {
       timer?.cancel();
+      settleTimer?.cancel();
       await sub?.cancel();
       try {
         await discovery?.stop();
@@ -349,10 +354,22 @@ class LocalWsHostTransport implements HostTransport {
       await subscription.cancel();
     }
     _subscriptions.clear();
-    for (final socket in _sockets.values) {
-      await socket.close(1001, 'host closed');
+    final socketSubs = _socketSubs.values.toList(growable: false);
+    _socketSubs.clear();
+    for (final sub in socketSubs) {
+      await sub.cancel();
     }
+    final sockets = _sockets.values.toList(growable: false);
     _sockets.clear();
+    for (final socket in sockets) {
+      try {
+        await socket
+            .close(1001, 'host closed')
+            .timeout(const Duration(milliseconds: 500));
+      } on Object {
+        // Ignore timeouts or already-closed peer sockets during shutdown.
+      }
+    }
     await _advertiser.stop();
     await _server?.close(force: true);
     _server = null;
@@ -381,6 +398,7 @@ class LocalWsClientTransport implements ClientTransport {
 
   WebSocket? _socket;
   StreamSubscription<dynamic>? _subscription;
+  bool _closed = false;
 
   @override
   ConnectionMode get mode => ConnectionMode.localLan;
@@ -409,6 +427,10 @@ class LocalWsClientTransport implements ClientTransport {
         'LAN host unreachable',
       ),
     );
+    if (_closed) {
+      await socket.close(1000, 'bye').catchError((Object _) {});
+      return;
+    }
     socket.pingInterval = const Duration(seconds: 5);
     _socket = socket;
     _subscription = socket.listen(
@@ -447,9 +469,11 @@ class LocalWsClientTransport implements ClientTransport {
 
   @override
   Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
     await _subscription?.cancel();
     _subscription = null;
-    await _socket?.close(1000, 'bye');
+    await _socket?.close(1000, 'bye').catchError((Object _) {});
     _socket = null;
     await _messages.close();
     await _disconnected.close();

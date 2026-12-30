@@ -220,7 +220,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 child: Column(
                   children: <Widget>[
                     SwitchListTile(
-                      value: settings?.musicEnabled ?? true,
+                      value: settings?.musicEnabled ?? false,
                       onChanged: (value) {
                         unawaited(
                           _settings.apply(

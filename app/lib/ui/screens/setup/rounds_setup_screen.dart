@@ -22,7 +22,9 @@ class RoundsSetupScreen extends ConsumerWidget {
     final l10n = context.l10n;
     final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.25;
     final width = MediaQuery.sizeOf(context).width;
-    final aspectRatio = largeText ? 0.92 : (width < 360 ? 0.96 : 1.12);
+    final aspectRatio = largeText
+        ? 0.92
+        : (width >= 560 ? 2.0 : (width < 360 ? 0.96 : 1.12));
     final roundsGrid = GridView.count(
       crossAxisCount: 2,
       shrinkWrap: true,

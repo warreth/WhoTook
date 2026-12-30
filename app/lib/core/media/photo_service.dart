@@ -257,6 +257,7 @@ class DevicePhotoLibraryService implements PhotoLibraryService {
     // without flooding memory or native threads.
     final indices = stratifiedSampleIndices(total, count, _random);
     final attempted = <int>{};
+    final seenAssetIds = <String>{...excludeAssetIds};
     final picked = <PickedPhoto>[];
     const batchSize = 3;
     for (var start = 0; start < indices.length; start += batchSize) {
@@ -266,14 +267,16 @@ class DevicePhotoLibraryService implements PhotoLibraryService {
           (index) => _photoAt(
             ranges: ranges,
             index: index,
-            excludeAssetIds: excludeAssetIds,
+            excludeAssetIds: seenAssetIds,
             requireDate: requireDate,
             attempted: attempted,
           ),
         ),
       );
       for (final photo in results) {
-        if (photo != null) picked.add(photo);
+        if (photo != null && seenAssetIds.add(photo.assetId)) {
+          picked.add(photo);
+        }
       }
     }
 
@@ -287,11 +290,13 @@ class DevicePhotoLibraryService implements PhotoLibraryService {
       final photo = await _photoAt(
         ranges: ranges,
         index: _random.nextInt(total),
-        excludeAssetIds: excludeAssetIds,
+        excludeAssetIds: seenAssetIds,
         requireDate: requireDate,
         attempted: attempted,
       );
-      if (photo != null) picked.add(photo);
+      if (photo != null && seenAssetIds.add(photo.assetId)) {
+        picked.add(photo);
+      }
     }
     picked.shuffle(_random);
     return picked;
