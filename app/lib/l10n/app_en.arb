@@ -1276,5 +1276,19 @@
   "tipSeasonalThemes": "Did you know? Themes change automatically for Winter, Halloween and Summer. The host can switch anytime.",
   "tipSoundboardShared": "Tip: Everyone in the room shares a 5-second cooldown on the live soundboard.",
   "tipPrivatePhotos": "Did you know? Photos shrink on your phone, strip location data, and never sit on a server.",
-  "tipExtraAnimations": "Tip: You can toggle falling snow and extra theme animations in Settings."
+  "tipExtraAnimations": "Tip: You can toggle falling snow and extra theme animations in Settings.",
+  "managePrivateAlbums": "Choose albums",
+  "searchAlbumsHint": "Search albums...",
+  "excludedAlbumsOnly": "Excluded",
+  "allAlbumsFilter": "All",
+  "clearExcludedAlbums": "Clear all",
+  "noMatchingAlbums": "No albums match your search.",
+  "albumsTotalCount": "{count} albums",
+  "@albumsTotalCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

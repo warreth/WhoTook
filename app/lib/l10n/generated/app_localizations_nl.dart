@@ -2413,4 +2413,27 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get tipExtraAnimations =>
       'Tip: Vallende sneeuw en extra animaties kun je aan- of uitzetten bij Instellingen.';
+
+  @override
+  String get managePrivateAlbums => 'Albums kiezen';
+
+  @override
+  String get searchAlbumsHint => 'Zoek albums...';
+
+  @override
+  String get excludedAlbumsOnly => 'Uitgesloten';
+
+  @override
+  String get allAlbumsFilter => 'Alle';
+
+  @override
+  String get clearExcludedAlbums => 'Alles wissen';
+
+  @override
+  String get noMatchingAlbums => 'Geen albums gevonden.';
+
+  @override
+  String albumsTotalCount(int count) {
+    return '$count albums';
+  }
 }

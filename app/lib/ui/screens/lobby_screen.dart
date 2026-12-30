@@ -25,6 +25,7 @@ import '../widgets/online_hint.dart';
 import '../widgets/lobby_room_bar.dart';
 import '../widgets/room_qr_dialog.dart';
 import '../widgets/safety_controls.dart';
+import '../widgets/soundboard_overlay.dart';
 import 'avatar_crop_screen.dart';
 
 class LobbyScreen extends ConsumerWidget {
@@ -94,6 +95,12 @@ class LobbyScreen extends ConsumerWidget {
                 ),
               ),
               icon: const Icon(Icons.qr_code_2),
+            ),
+          if (!demo)
+            IconButton(
+              tooltip: l10n.lobbySoundboardLabel,
+              onPressed: () => unawaited(showSoundboardSheet(context)),
+              icon: const Icon(Icons.graphic_eq),
             ),
           const AudioToggleButtons(),
           IconButton(

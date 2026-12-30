@@ -2531,9 +2531,6 @@ class MatchCoordinator {
         await _broadcastLobby();
       case WireType.screenshotTaken:
         _onRemoteScreenshot(_playerIdFor(clientId), payload);
-      case WireType.partyPass:
-        // Kept as a no-op for wire compatibility with older clients.
-        break;
       case WireType.roomTheme:
         // Only the host may change the shared room theme; ignore client pushes.
         break;

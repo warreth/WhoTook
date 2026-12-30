@@ -1204,18 +1204,6 @@ class _AnimatedThemeParticlesPainter extends CustomPainter {
           _fill.color = color;
           canvas.drawCircle(Offset.zero, 3.5 * shape.scale, _fill);
       }
-    } else if (skin.id == 'caption-match') {
-      switch (shape.kind) {
-        case 0:
-          _speechBubble(canvas, color, 24 * shape.scale);
-        case 1:
-          _quoteCard(canvas, color, 22 * shape.scale);
-        case 2:
-          _star(canvas, color, 10 * shape.scale);
-        default:
-          _fill.color = color;
-          canvas.drawCircle(Offset.zero, 3.5 * shape.scale, _fill);
-      }
     } else {
       switch (shape.kind) {
         case 0:
@@ -1391,58 +1379,6 @@ class _AnimatedThemeParticlesPainter extends CustomPainter {
     );
     _fill.color = color;
     canvas.drawCircle(Offset(-size * 0.52, size * 0.7), size * 0.1, _fill);
-  }
-
-  void _speechBubble(Canvas canvas, Color color, double size) {
-    _stroke
-      ..color = color
-      ..strokeWidth = 2.0
-      ..strokeJoin = StrokeJoin.round;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromCenter(
-          center: Offset.zero,
-          width: size * 1.15,
-          height: size * 0.78,
-        ),
-        Radius.circular(size * 0.24),
-      ),
-      _stroke,
-    );
-    final tail = Path()
-      ..moveTo(-size * 0.25, size * 0.39)
-      ..lineTo(-size * 0.42, size * 0.65)
-      ..lineTo(-size * 0.02, size * 0.39);
-    canvas.drawPath(tail, _stroke);
-  }
-
-  void _quoteCard(Canvas canvas, Color color, double size) {
-    _fill.color = color.withValues(alpha: color.a * 0.75);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromCenter(
-          center: Offset.zero,
-          width: size * 1.1,
-          height: size * 0.85,
-        ),
-        const Radius.circular(4),
-      ),
-      _fill,
-    );
-    _stroke
-      ..color = color
-      ..strokeWidth = 2.0
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(
-      Offset(-size * 0.32, -size * 0.12),
-      Offset(size * 0.32, -size * 0.12),
-      _stroke,
-    );
-    canvas.drawLine(
-      Offset(-size * 0.32, size * 0.14),
-      Offset(size * 0.16, size * 0.14),
-      _stroke,
-    );
   }
 
   void _star(Canvas canvas, Color color, double radius) {

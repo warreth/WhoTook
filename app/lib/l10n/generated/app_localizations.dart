@@ -4236,6 +4236,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tip: You can toggle falling snow and extra theme animations in Settings.'**
   String get tipExtraAnimations;
+
+  /// No description provided for @managePrivateAlbums.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose albums'**
+  String get managePrivateAlbums;
+
+  /// No description provided for @searchAlbumsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search albums...'**
+  String get searchAlbumsHint;
+
+  /// No description provided for @excludedAlbumsOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Excluded'**
+  String get excludedAlbumsOnly;
+
+  /// No description provided for @allAlbumsFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get allAlbumsFilter;
+
+  /// No description provided for @clearExcludedAlbums.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get clearExcludedAlbums;
+
+  /// No description provided for @noMatchingAlbums.
+  ///
+  /// In en, this message translates to:
+  /// **'No albums match your search.'**
+  String get noMatchingAlbums;
+
+  /// No description provided for @albumsTotalCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} albums'**
+  String albumsTotalCount(int count);
 }
 
 class _AppLocalizationsDelegate

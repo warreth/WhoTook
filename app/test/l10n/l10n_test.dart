@@ -163,6 +163,7 @@ void main() {
       'soundLaughTrack',
       'templateDating',
       'sabotageStickerEmoji',
+      'albumsTotalCount',
     };
     final untranslated = <String>[];
     for (final key in en.keys) {

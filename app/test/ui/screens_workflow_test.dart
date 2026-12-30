@@ -162,6 +162,84 @@ void main() {
     expect(find.text('Reset to default'), findsOneWidget);
   });
 
+  testWidgets('private albums sheet searches, toggles exclusion, and clears all', (
+    tester,
+  ) async {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    final settings = _RecordingSettings(const AppSettings(nickname: 'Bram'));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appSettingsProvider.overrideWith(() => settings),
+          photoLibraryProvider.overrideWithValue(TestPhotoLibrary()),
+        ],
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          debugShowCheckedModeBanner: false,
+          theme: buildWhoTookTheme(Brightness.light),
+          home: const SettingsScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final chooseTile = find.text('Choose albums');
+    await tester.dragUntilVisible(
+      chooseTile,
+      find.byType(ListView),
+      const Offset(0, -240),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(chooseTile);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Camera'), findsOneWidget);
+    expect(find.text('Screenshots'), findsOneWidget);
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Search albums...'),
+      'screen',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Screenshots'), findsOneWidget);
+    expect(find.text('Camera'), findsNothing);
+
+    await tester.tap(find.widgetWithText(CheckboxListTile, 'Screenshots'));
+    await tester.pumpAndSettle();
+    expect(
+      settings.state.value?.excludedAlbumIds,
+      contains('screenshots'),
+    );
+
+    await tester.tap(find.text('Clear all'));
+    await tester.pumpAndSettle();
+    expect(settings.state.value?.excludedAlbumIds, isEmpty);
+  });
+
+  testWidgets('lobby app bar shows quick soundboard button', (tester) async {
+    final lobbyState = MatchUiState(
+      isHosting: true,
+      roomId: 'K7M9P4',
+      inviteUrl: 'https://whotook.party/j#2.K7M9P4.0123456789abcdef',
+      localPlayerId: 'host',
+      connectionMode: ConnectionMode.localLan,
+      phase: RoundPhase.lobby,
+      players: _players(),
+    );
+    await _pumpMatchScreen(tester, const LobbyScreen(), lobbyState);
+    final button = find.descendant(
+      of: find.byType(AppBar),
+      matching: find.byIcon(Icons.graphic_eq),
+    );
+    expect(button, findsOneWidget);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.text('Live Soundboard'), findsOneWidget);
+  });
+
   testWidgets('non-host players can open the join QR from lobby and controls', (
     tester,
   ) async {

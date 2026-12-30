@@ -759,5 +759,12 @@
   "tipSeasonalThemes": "Wist je dat? Thema's veranderen vanzelf met Winter, Halloween en Zomer. De host kan altijd wisselen.",
   "tipSoundboardShared": "Tip: Het hele groepje deelt één pauze van 5 seconden op het soundboard.",
   "tipPrivatePhotos": "Wist je dat? Foto's verkleinen op je telefoon, verliezen locatiedata en staan nooit op een server.",
-  "tipExtraAnimations": "Tip: Vallende sneeuw en extra animaties kun je aan- of uitzetten bij Instellingen."
+  "tipExtraAnimations": "Tip: Vallende sneeuw en extra animaties kun je aan- of uitzetten bij Instellingen.",
+  "managePrivateAlbums": "Albums kiezen",
+  "searchAlbumsHint": "Zoek albums...",
+  "excludedAlbumsOnly": "Uitgesloten",
+  "allAlbumsFilter": "Alle",
+  "clearExcludedAlbums": "Alles wissen",
+  "noMatchingAlbums": "Geen albums gevonden.",
+  "albumsTotalCount": "{count} albums"
 }

@@ -106,7 +106,6 @@ void main() {
         'screenshot_alert',
         'sound_effect',
         'room_theme',
-        'party_pass',
         'avatar_update',
         'round_reveal',
         'meme_assignment',

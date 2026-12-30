@@ -27,7 +27,6 @@ abstract final class WireType {
   static const String screenshotAlert = 'screenshot_alert';
   static const String soundEffect = 'sound_effect';
   static const String roomTheme = 'room_theme';
-  static const String partyPass = 'party_pass';
   static const String avatarUpdate = 'avatar_update';
   static const String roundReveal = 'round_reveal';
   static const String memeAssignment = 'meme_assignment';
@@ -71,7 +70,6 @@ abstract final class WireType {
     screenshotAlert,
     soundEffect,
     roomTheme,
-    partyPass,
     avatarUpdate,
     roundReveal,
     memeAssignment,

@@ -7,7 +7,7 @@ enum PartySound {
   crickets(wireId: 'crickets', asset: 'soundboard_crickets'),
   sadTrombone(wireId: 'sad_trombone', asset: 'soundboard_sad_trombone'),
   drumroll(wireId: 'drumroll', asset: 'soundboard_drumroll'),
-  laughTrack(wireId: 'laugh_track', asset: 'soundboard_laugh_track');
+  laughTrack(wireId: 'laugh_track', asset: 'soundboard_ba_dum_tss');
 
   const PartySound({required this.wireId, required this.asset});
 
@@ -17,6 +17,7 @@ enum PartySound {
   final String asset;
 
   static PartySound? fromWire(String? id) {
+    if (id == 'ba_dum_tss') return PartySound.laughTrack;
     for (final sound in PartySound.values) {
       if (sound.wireId == id) return sound;
     }

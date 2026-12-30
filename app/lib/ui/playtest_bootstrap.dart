@@ -71,7 +71,6 @@ class _PlaytestBootstrapState extends ConsumerState<PlaytestBootstrap> {
     'classic' => GameMode.classic,
     'meme' || 'makeItMeme' => GameMode.makeItMeme,
     'sabotage' || 'photoSabotage' => GameMode.photoSabotage,
-    'time' || 'timeTraveler' => GameMode.classic,
     'zoom' || 'zoomOut' => GameMode.zoomOut,
     _ => GameMode.mixedParty,
   };

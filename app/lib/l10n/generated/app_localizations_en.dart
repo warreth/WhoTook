@@ -2405,4 +2405,27 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tipExtraAnimations =>
       'Tip: You can toggle falling snow and extra theme animations in Settings.';
+
+  @override
+  String get managePrivateAlbums => 'Choose albums';
+
+  @override
+  String get searchAlbumsHint => 'Search albums...';
+
+  @override
+  String get excludedAlbumsOnly => 'Excluded';
+
+  @override
+  String get allAlbumsFilter => 'All';
+
+  @override
+  String get clearExcludedAlbums => 'Clear all';
+
+  @override
+  String get noMatchingAlbums => 'No albums match your search.';
+
+  @override
+  String albumsTotalCount(int count) {
+    return '$count albums';
+  }
 }

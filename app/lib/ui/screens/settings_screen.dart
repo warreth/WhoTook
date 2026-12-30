@@ -389,40 +389,93 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 SurfaceCard(
                   padding: EdgeInsets.zero,
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
-                      for (final album in _albums!)
-                        CheckboxListTile(
-                          value:
-                              settings?.excludedAlbumIds.contains(album.id) ??
-                              false,
-                          onChanged: (checked) {
-                            unawaited(
-                              _settings.apply((current) {
-                                final excluded = Set<String>.of(
-                                  current.excludedAlbumIds,
-                                );
-                                if (checked ?? false) {
-                                  excluded.add(album.id);
-                                } else {
-                                  excluded.remove(album.id);
-                                }
-                                return current.copyWith(
-                                  excludedAlbumIds: excluded,
-                                );
-                              }),
-                            );
-                          },
-                          title: Text(
-                            album.name,
-                            style: const TextStyle(fontSize: 14),
-                          ),
-                          subtitle: Text(
-                            l10n.photosCount(album.assetCount),
-                            style: TextStyle(fontSize: 12, color: colors.ink3),
-                          ),
-                          controlAffinity: ListTileControlAffinity.trailing,
-                          dense: true,
+                      ListTile(
+                        minTileHeight: 60,
+                        leading: const Icon(
+                          Icons.photo_library_outlined,
+                          size: 20,
                         ),
+                        title: Text(
+                          l10n.managePrivateAlbums,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        subtitle: Text(
+                          '${l10n.albumsTotalCount(_albums!.length)} · ${l10n.excludedCount(settings?.excludedAlbumIds.length ?? 0)}',
+                          style: TextStyle(fontSize: 12, color: colors.ink2),
+                        ),
+                        trailing: const Icon(Icons.chevron_right, size: 20),
+                        onTap: () => unawaited(
+                          _openPrivateAlbumsSheet(context, _albums!),
+                        ),
+                      ),
+                      if ((settings?.excludedAlbumIds ?? const <String>{})
+                          .isNotEmpty) ...<Widget>[
+                        Divider(height: 1, color: colors.hairline),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.s16,
+                            AppSpacing.s12,
+                            AppSpacing.s16,
+                            AppSpacing.s12,
+                          ),
+                          child: Builder(
+                            builder: (context) {
+                              final excludedIds = settings!.excludedAlbumIds;
+                              final matched = _albums!
+                                  .where((a) => excludedIds.contains(a.id))
+                                  .toList(growable: false);
+                              final shown = matched.take(5).toList();
+                              final extraCount =
+                                  excludedIds.length - shown.length;
+                              return Wrap(
+                                spacing: AppSpacing.s8,
+                                runSpacing: AppSpacing.s8,
+                                children: <Widget>[
+                                  for (final album in shown)
+                                    InputChip(
+                                      label: Text(
+                                        album.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontSize: 12),
+                                      ),
+                                      onDeleted: () => unawaited(
+                                        _settings.apply((current) {
+                                          final next = Set<String>.of(
+                                            current.excludedAlbumIds,
+                                          )..remove(album.id);
+                                          return current.copyWith(
+                                            excludedAlbumIds: next,
+                                          );
+                                        }),
+                                      ),
+                                      visualDensity: VisualDensity.compact,
+                                    ),
+                                  if (extraCount > 0)
+                                    ActionChip(
+                                      label: Text(
+                                        '+$extraCount',
+                                        style: const TextStyle(fontSize: 12),
+                                      ),
+                                      onPressed: () => unawaited(
+                                        _openPrivateAlbumsSheet(
+                                          context,
+                                          _albums!,
+                                        ),
+                                      ),
+                                      visualDensity: VisualDensity.compact,
+                                    ),
+                                ],
+                              );
+                            },
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -773,6 +826,222 @@ class _StatPill extends StatelessWidget {
             style: TextStyle(fontSize: 10.5, color: colors.ink2),
           ),
         ],
+      ),
+    );
+  }
+}
+
+Future<void> _openPrivateAlbumsSheet(
+  BuildContext context,
+  List<AlbumSummary> albums,
+) {
+  final container = ProviderScope.containerOf(context, listen: false);
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (_) => UncontrolledProviderScope(
+      container: container,
+      child: _PrivateAlbumsSheet(albums: albums),
+    ),
+  );
+}
+
+class _PrivateAlbumsSheet extends ConsumerStatefulWidget {
+  const _PrivateAlbumsSheet({required this.albums});
+
+  final List<AlbumSummary> albums;
+
+  @override
+  ConsumerState<_PrivateAlbumsSheet> createState() =>
+      _PrivateAlbumsSheetState();
+}
+
+class _PrivateAlbumsSheetState extends ConsumerState<_PrivateAlbumsSheet> {
+  final TextEditingController _search = TextEditingController();
+  bool _excludedOnly = false;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = WhoTookColors.of(context);
+    final l10n = context.l10n;
+    final settingsCtrl = ref.read(appSettingsProvider.notifier);
+    final excluded =
+        ref.watch(appSettingsProvider).value?.excludedAlbumIds ??
+        const <String>{};
+    final query = _search.text.trim().toLowerCase();
+
+    final filtered = widget.albums.where((album) {
+      if (_excludedOnly && !excluded.contains(album.id)) return false;
+      if (query.isNotEmpty && !album.name.toLowerCase().contains(query)) {
+        return false;
+      }
+      return true;
+    }).toList()
+      ..sort((a, b) {
+        final aEx = excluded.contains(a.id);
+        final bEx = excluded.contains(b.id);
+        if (aEx != bEx) return aEx ? -1 : 1;
+        return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      });
+
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.85;
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+
+    return SizedBox(
+      height: maxHeight,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: bottomInset),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s20,
+                0,
+                AppSpacing.s12,
+                AppSpacing.s8,
+              ),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      l10n.privateAlbums,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  if (excluded.isNotEmpty)
+                    TextButton(
+                      onPressed: () => unawaited(
+                        settingsCtrl.apply(
+                          (current) =>
+                              current.copyWith(excludedAlbumIds: <String>{}),
+                        ),
+                      ),
+                      child: Text(l10n.clearExcludedAlbums),
+                    ),
+                  IconButton(
+                    tooltip: l10n.close,
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close, size: 22),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s20),
+              child: TextField(
+                controller: _search,
+                onChanged: (_) => setState(() {}),
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: l10n.searchAlbumsHint,
+                  prefixIcon: const Icon(Icons.search, size: 20),
+                  suffixIcon: _search.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: l10n.close,
+                          onPressed: () {
+                            _search.clear();
+                            setState(() {});
+                          },
+                          icon: const Icon(Icons.clear, size: 18),
+                        ),
+                  isDense: true,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadii.rControl),
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s20,
+                AppSpacing.s8,
+                AppSpacing.s20,
+                AppSpacing.s8,
+              ),
+              child: Wrap(
+                spacing: AppSpacing.s8,
+                children: <Widget>[
+                  ChoiceChip(
+                    label: Text(
+                      '${l10n.allAlbumsFilter} (${widget.albums.length})',
+                    ),
+                    selected: !_excludedOnly,
+                    onSelected: (_) => setState(() => _excludedOnly = false),
+                  ),
+                  ChoiceChip(
+                    label: Text(
+                      '${l10n.excludedAlbumsOnly} (${excluded.length})',
+                    ),
+                    selected: _excludedOnly,
+                    onSelected: (_) => setState(() => _excludedOnly = true),
+                  ),
+                ],
+              ),
+            ),
+            Divider(height: 1, color: colors.hairline),
+            Expanded(
+              child: filtered.isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.s24),
+                        child: Text(
+                          l10n.noMatchingAlbums,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 13, color: colors.ink2),
+                        ),
+                      ),
+                    )
+                  : ListView.builder(
+                      itemCount: filtered.length,
+                      itemBuilder: (context, index) {
+                        final album = filtered[index];
+                        final checked = excluded.contains(album.id);
+                        return CheckboxListTile(
+                          value: checked,
+                          onChanged: (value) {
+                            unawaited(
+                              settingsCtrl.apply((current) {
+                                final next = Set<String>.of(
+                                  current.excludedAlbumIds,
+                                );
+                                if (value ?? false) {
+                                  next.add(album.id);
+                                } else {
+                                  next.remove(album.id);
+                                }
+                                return current.copyWith(excludedAlbumIds: next);
+                              }),
+                            );
+                          },
+                          title: Text(
+                            album.name,
+                            style: const TextStyle(fontSize: 14),
+                          ),
+                          subtitle: Text(
+                            l10n.photosCount(album.assetCount),
+                            style: TextStyle(fontSize: 12, color: colors.ink3),
+                          ),
+                          controlAffinity: ListTileControlAffinity.trailing,
+                          dense: true,
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }
